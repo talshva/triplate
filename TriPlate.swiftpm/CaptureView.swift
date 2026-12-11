@@ -10,6 +10,7 @@ struct CaptureView: View {
     @State private var note: String?
     @State private var noteGood = false
     @State private var confirmSkip = false
+    @State private var factIndex = Int.random(in: 0..<PlateLogic.facts.count)
 
     private var t: Wording { Wording(he: lang == "he") }
 
@@ -36,6 +37,7 @@ struct CaptureView: View {
 
                     cameraBox
                     zoomRow
+                    factBox
 
                     HStack(spacing: 10) {
                         StatBox(value: "\(store.points)", caption: t("נקודות", "Points"))
@@ -84,6 +86,7 @@ struct CaptureView: View {
         let wanted = store.targetLabel
         let outcome = store.process(read)
         if let cardID = outcome.cardID {
+            factIndex = (factIndex + 1) % PlateLogic.facts.count
             // The celebration takes over; the camera resumes when it closes.
             Task { @MainActor in
                 let state = await Registry.lookup(read.digits)
@@ -93,7 +96,11 @@ struct CaptureView: View {
             }
             return
         }
-        let (text, good) = message(outcome, wanted: wanted, read: read)
+        factIndex = (factIndex + 1) % PlateLogic.facts.count
+        var (text, good) = message(outcome, wanted: wanted, read: read)
+        if let hint = PlateLogic.hint(for: read.digits) {
+            text += "\n" + (lang == "he" ? hint.he : hint.en)
+        }
         withAnimation { note = text; noteGood = good }
         if good {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -176,6 +183,31 @@ struct CaptureView: View {
         }
         .aspectRatio(4.0 / 3.0, contentMode: .fit)
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 2))
+    }
+
+    private var factBox: some View {
+        let fact = PlateLogic.facts[factIndex % PlateLogic.facts.count]
+        return HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "lightbulb.fill")
+                .foregroundColor(Theme.plate)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(t("הידעתם?", "Did you know?"))
+                    .font(.caption.weight(.heavy))
+                    .foregroundColor(Theme.plate)
+                Text(lang == "he" ? fact.he : fact.en)
+                    .font(.subheadline)
+                    .foregroundColor(Theme.chalk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Theme.panel)
+        .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+        .id(factIndex)
+        .transition(.opacity)
+        .animation(.easeInOut(duration: 0.3), value: factIndex)
+        .onTapGesture { factIndex = (factIndex + 1) % PlateLogic.facts.count }
     }
 
     private var zoomRow: some View {

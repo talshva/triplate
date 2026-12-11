@@ -150,4 +150,43 @@ enum PlateLogic {
         guard let i = matches.firstIndex(of: true) else { return nil }
         return Rarity(points: kinds[i].points, he: kinds[i].he, en: kinds[i].en)
     }
+
+    // MARK: Facts
+
+    /// Facts about Israeli plates, shown one at a time on the Capture screen.
+    static let facts: [(he: String, en: String)] = [
+        ("מספר הרישוי של מונית מסתיים תמיד ב-25 או ב-26.",
+         "A taxi's plate number always ends in 25 or 26."),
+        ("בלוחיות החדשות, שתי הספרות האחרונות הן מספר סדרה: 01 התחילה ביולי 2017, 02 ביולי 2019, וכך הלאה.",
+         "On new plates, the last two digits are a series number: 01 began in July 2017, 02 in July 2019, and so on."),
+        ("הסדרה מתקדמת לפי קצב המכירות של כל יבואן, ולכן יבואנים שונים נמצאים בסדרות שונות באותה שנה.",
+         "Each importer moves to the next series at its own sales pace, so different importers are on different series in the same year."),
+        ("ב-1980 עברו הלוחיות לשבע ספרות, והסיומת סימנה את שנת הייצור. בשנות ה-90 השיטה בוטלה.",
+         "In 1980 plates went to seven digits, and the ending marked the production year. The system was dropped in the 1990s."),
+        ("הרבה רכבי ייבוא אישי ומשאיות מסתיימים ב-00.",
+         "Many self-imported cars and trucks end in 00."),
+        ("אצל אוטובוסים הסיומת משתנה, אבל רבים מהם מסתיימים ב-01.",
+         "Bus endings vary, but many end in 01."),
+        ("ב-1958 היו לכל הרכבים בישראל חמש ספרות, עם סדרת מספרים לכל אזור. ב-1961 עברו לשש ספרות.",
+         "In 1958 every car in Israel had five digits, with a number series per region. In 1961 plates went to six digits."),
+        ("רכב אספנות שיוצר עד 1960 יכול לקבל לוחית היסטורית בת חמש ספרות.",
+         "A collector car built up to 1960 can get a historic five-digit plate."),
+        ("הסיכוי ללוחית ישנה שכל הספרות בה זהות הוא 1 למיליון.",
+         "The odds of an old plate with all digits the same are 1 in a million.")
+    ]
+
+    /// What a plate's ending says about the vehicle, when it says something.
+    static func hint(for digits: String) -> (he: String, en: String)? {
+        let ending = String(digits.suffix(2))
+        if ending == "25" || ending == "26" {
+            return ("סיומת \(ending): זו כנראה מונית!", "Ending \(ending): probably a taxi!")
+        }
+        if ending == "00" {
+            return ("סיומת 00: אולי ייבוא אישי או משאית.", "Ending 00: maybe a self-import or a truck.")
+        }
+        if digits.count == 8, let series = Int(ending), (1...9).contains(series) {
+            return ("סדרה \(ending) של הלוחיות החדשות.", "Series \(ending) of the new plates.")
+        }
+        return nil
+    }
 }
