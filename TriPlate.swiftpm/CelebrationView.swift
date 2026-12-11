@@ -1,0 +1,112 @@
+import SwiftUI
+import UIKit
+
+/// Shown over everything when a number is found or a rare plate is caught:
+/// confetti, the card, and then the card shrinks into the Collection tab.
+struct CelebrationView: View {
+    let card: CarCard
+    let done: () -> Void
+    @AppStorage("lang") private var lang = "he"
+    @State private var showCard = false
+    @State private var genie = false
+    @State private var fade = false
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        let title = card.number.map { t("מצאתם את \($0)!", "You found \($0)!") } ?? t("לוחית נדירה!", "Rare plate!")
+        return GeometryReader { geo in
+            ZStack {
+                Color.black.opacity(fade ? 0 : 0.8)
+                if !genie {
+                    ConfettiView()
+                        .allowsHitTesting(false)
+                }
+                VStack(spacing: 18) {
+                    Text(title)
+                        .font(.system(size: 36, weight: .heavy, design: .rounded))
+                        .foregroundColor(Theme.plate)
+                        .scaleEffect(showCard ? 1 : 0.4)
+                        .opacity(genie ? 0 : 1)
+                    StickerCard(card: card, large: true)
+                        .frame(width: min(270, geo.size.width - 60))
+                        .rotationEffect(.degrees(showCard && !genie ? -3 : 0))
+                        .scaleEffect(x: genie ? 0.05 : (showCard ? 1 : 0.2),
+                                     y: genie ? 0.02 : (showCard ? 1 : 0.2),
+                                     anchor: .bottom)
+                        .offset(y: genie ? geo.size.height * 0.55 : 0)
+                        .opacity(showCard ? (genie ? 0.3 : 1) : 0)
+                    Text(t("נכנס לאוסף…", "Adding to your collection…"))
+                        .font(.subheadline)
+                        .foregroundColor(Theme.muted)
+                        .opacity(showCard && !genie ? 1 : 0)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .ignoresSafeArea()
+        .contentShape(Rectangle())
+        .onTapGesture { collect() }
+        .onAppear {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.6).delay(0.25)) { showCard = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { collect() }
+        }
+    }
+
+    /// The card is pulled down into the Collection tab, then the overlay closes.
+    private func collect() {
+        guard showCard, !genie else { return }
+        withAnimation(.easeIn(duration: 0.6)) { genie = true }
+        withAnimation(.easeOut(duration: 0.3).delay(0.45)) { fade = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            done()
+        }
+    }
+}
+
+/// Falling confetti, drawn frame by frame.
+struct ConfettiView: View {
+    private struct Piece {
+        let x: CGFloat
+        let delay: Double
+        let speed: CGFloat
+        let spin: Double
+        let drift: CGFloat
+        let color: Color
+        let width: CGFloat
+        let height: CGFloat
+    }
+
+    @State private var start = Date()
+    @State private var pieces: [Piece] = (0..<110).map { _ in
+        Piece(x: .random(in: 0...1),
+              delay: .random(in: 0...0.8),
+              speed: .random(in: 240...520),
+              spin: .random(in: 2...9),
+              drift: .random(in: -50...50),
+              color: [Theme.plate, Theme.go, Theme.signBlue, Theme.chalk, Color.red].randomElement() ?? Theme.plate,
+              width: .random(in: 6...11),
+              height: .random(in: 10...18))
+    }
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            Canvas { context, size in
+                let elapsed = timeline.date.timeIntervalSince(start)
+                for piece in pieces {
+                    let life = elapsed - piece.delay
+                    guard life > 0 else { continue }
+                    let y = -20 + CGFloat(life) * piece.speed
+                    if y > size.height + 20 { continue }
+                    let x = piece.x * size.width + CGFloat(sin(life * 3)) * piece.drift
+                    var c = context
+                    c.translateBy(x: x, y: y)
+                    c.rotate(by: .radians(life * piece.spin))
+                    c.fill(Path(CGRect(x: -piece.width / 2, y: -piece.height / 2, width: piece.width, height: piece.height)),
+                           with: .color(piece.color))
+                }
+            }
+        }
+    }
+}

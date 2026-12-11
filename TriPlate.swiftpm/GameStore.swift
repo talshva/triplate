@@ -50,6 +50,8 @@ final class GameStore: ObservableObject {
     }
 
     @Published private(set) var saved: Saved
+    /// The card being celebrated on screen right now. Not saved.
+    @Published var celebration: UUID?
 
     private static let key = "triplate.game.v1"
 
@@ -125,19 +127,26 @@ final class GameStore: ObservableObject {
                 saved.scoredCars.append(car)
                 saved.points += rare.points
                 out.rarePoints = rare.points
-                card.rareHe = rare.he
-                card.rareEn = rare.en
                 card.points += rare.points
-                keepCard = true
+                if rare.collectible {
+                    card.rareHe = rare.he
+                    card.rareEn = rare.en
+                    keepCard = true
+                }
             }
         }
 
         if keepCard {
             saved.cards.insert(card, at: 0)
             out.cardID = card.id
+            celebration = card.id
         }
         save()
         return out
+    }
+
+    func card(_ id: UUID) -> CarCard? {
+        saved.cards.first { $0.id == id }
     }
 
     func attach(_ info: CarInfo, to cardID: UUID) {

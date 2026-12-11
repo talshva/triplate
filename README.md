@@ -6,12 +6,13 @@ This repository holds the iPhone app. It is an early version: progress is kept o
 
 ## What the app does
 
-- **Hunt:** shows the next target number on a yellow plate, your progress out of 1000, points, finds this week and your day streak.
-- **Scan:** opens the back camera with pinch and slider zoom and reads a plate inside the yellow frame, on the phone. The picture is not saved or uploaded.
+- **Opening:** a short animation of a car driving away, then a nickname, then a guide to the three tabs (first time only).
+- **Capture (main tab):** the next number to find, the camera with pinch and slider zoom, points, day streak and skips. Plates are read on the phone; pictures are not saved or uploaded.
 - **Which digits count:** the middle three of an old plate (12-345-67), the first or last three of a new plate (123-45-678).
-- **Skip:** seeing the number just before your target on three different cars earns one skip, to use now or keep.
-- **Rare plates:** all digits the same, a perfect run, a palindrome and so on score extra points, once per car.
-- **Album:** every find and every rare plate adds a sticker with the car's make, model, year and colour from the Transport Ministry's open registry on data.gov.il.
+- **Celebration:** finding the number, or catching a rare plate, plays confetti and shows the car card, which then drops into the collection.
+- **Skip:** the number before your target on three different cars earns one skip, to use now or keep.
+- **Collection:** a progress tab of found numbers and a rare tab with the rare-plate points table. Car details come from the Transport Ministry's open registry on data.gov.il.
+- **Leaderboard:** your nickname, points and weekly race. The global board is not connected yet.
 - **Privacy:** the full plate number is sent to the registry for the lookup and is not kept. To tell cars apart the phone keeps only a one-way fingerprint.
 
 ## Run it on your iPhone

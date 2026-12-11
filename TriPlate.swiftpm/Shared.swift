@@ -110,3 +110,97 @@ struct LogoPlate: View {
             .environment(\.layoutDirection, .leftToRight)
     }
 }
+
+/// A small boxed figure with a caption.
+struct StatBox: View {
+    let value: String
+    let caption: String
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(value)
+                .font(.system(size: 22, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(Theme.chalk)
+            Text(caption)
+                .font(.caption)
+                .foregroundColor(Theme.muted)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(Theme.panel)
+        .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+    }
+}
+
+/// A car card in the album: the number it advanced, the car, and any rare pattern.
+/// It never shows the full plate.
+struct StickerCard: View {
+    let card: CarCard
+    var large = false
+    @AppStorage("lang") private var lang = "he"
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        let rare = lang == "he" ? card.rareHe : card.rareEn
+        let details = [card.year.map { String($0) } ?? "", card.color].filter { !$0.isEmpty }
+        return VStack(spacing: large ? 10 : 6) {
+            if let number = card.number {
+                NumberPlate(text: number, size: large ? 52 : 28)
+            } else {
+                Image(systemName: "sparkles")
+                    .font(.system(size: large ? 46 : 26, weight: .bold))
+                    .foregroundColor(Theme.signBlue)
+            }
+            Text(card.make.isEmpty ? t("רכב", "Car") : card.make)
+                .font(large ? .title3.weight(.heavy) : .subheadline.weight(.bold))
+                .foregroundColor(Theme.ink)
+                .multilineTextAlignment(.center)
+            if !card.model.isEmpty {
+                Text(card.model)
+                    .font(large ? .body : .caption)
+                    .foregroundColor(Theme.ink.opacity(0.75))
+                    .multilineTextAlignment(.center)
+            }
+            if !details.isEmpty {
+                Text(details.joined(separator: " · "))
+                    .font(large ? .body : .caption)
+                    .foregroundColor(Theme.ink.opacity(0.75))
+            }
+            if let rare = rare {
+                Text(rare)
+                    .font((large ? Font.subheadline : Font.caption).weight(.bold))
+                    .foregroundColor(Theme.chalk)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Theme.signBlue)
+            }
+            HStack {
+                Text(card.date, style: .date)
+                Spacer()
+                Text(t("+\(card.points) נק׳", "+\(card.points) pts"))
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundColor(Theme.ink.opacity(0.6))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(large ? 18 : 10)
+        .background(Theme.chalk)
+        .overlay(Rectangle().stroke(Theme.ink, lineWidth: large ? 3 : 2))
+    }
+}
+
+/// The language switch used on several screens.
+struct LanguageButton: View {
+    @AppStorage("lang") private var lang = "he"
+
+    var body: some View {
+        Button(lang == "he" ? "EN" : "עב") { lang = lang == "he" ? "en" : "he" }
+            .font(.system(size: 15, weight: .bold))
+            .foregroundColor(Theme.chalk)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .overlay(Rectangle().stroke(Theme.line, lineWidth: 1.5))
+    }
+}

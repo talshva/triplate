@@ -1,0 +1,202 @@
+import SwiftUI
+import UIKit
+
+/// The main tab: the number to find, the camera, and a short note after each read.
+struct CaptureView: View {
+    @EnvironmentObject private var store: GameStore
+    @AppStorage("lang") private var lang = "he"
+    @StateObject private var cam = CameraModel()
+    @State private var pinchStart: CGFloat = 1
+    @State private var note: String?
+    @State private var noteGood = false
+    @State private var confirmSkip = false
+
+    private var t: Wording { Wording(he: lang == "he") }
+
+    var body: some View {
+        ZStack {
+            Theme.asphalt.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 14) {
+                    HStack(spacing: 8) {
+                        LogoPlate(size: 15)
+                        Text("TriPlate")
+                            .font(.system(size: 20, weight: .heavy, design: .rounded))
+                            .foregroundColor(Theme.chalk)
+                        Spacer()
+                        LanguageButton()
+                            .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
+                    }
+                    .environment(\.layoutDirection, .leftToRight)
+
+                    VStack(spacing: 8) {
+                        Text(store.finished ? t("סיימתם את המסע! עכשיו רק לוחיות נדירות.", "Hunt complete! Now it's rare plates only.")
+                                            : t("המספר הבא למציאה", "Next number to find"))
+                            .font(.headline)
+                            .foregroundColor(Theme.muted)
+                        NumberPlate(text: store.targetLabel, size: 60)
+                            .id(store.targetLabel)
+                            .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity),
+                                                    removal: .opacity))
+                        ProgressView(value: Double(min(store.target, 1000)), total: 1000)
+                            .tint(Theme.go)
+                    }
+                    .animation(.spring(response: 0.5, dampingFraction: 0.6), value: store.targetLabel)
+
+                    cameraBox
+                    zoomRow
+
+                    HStack(spacing: 10) {
+                        StatBox(value: "\(store.points)", caption: t("נקודות", "Points"))
+                        StatBox(value: "\(store.streak)", caption: t("ימים ברצף", "Day streak"))
+                        Button(action: { if store.skips > 0 { confirmSkip = true } }) {
+                            StatBox(value: "\(store.skips)", caption: store.skips > 0 ? t("דילוג: הקישו", "Skip: tap") : t("דילוגים", "Skips"))
+                                .overlay(Rectangle().stroke(store.skips > 0 ? Theme.go : .clear, lineWidth: 2))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if !store.finished, store.target > 0, store.skips == 0 {
+                        Text(t("ראיתם את \(GameStore.label(store.target - 1)) על \(min(store.lastSeen, 3)) מתוך 3 מכוניות שונות. שלוש נותנות דילוג.",
+                               "Seen \(GameStore.label(store.target - 1)) on \(min(store.lastSeen, 3)) of 3 different cars. Three earn a skip."))
+                            .font(.footnote)
+                            .foregroundColor(Theme.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Text(t("התמונה נקראת על הטלפון ולא נשמרת. מספר הלוחית המלא נשלח רק למאגר משרד התחבורה, לקבלת פרטי הרכב, ולא נשמר.",
+                           "The picture is read on the phone and is not saved. The full plate number is sent only to the Transport Ministry registry, for the car's details, and is not kept."))
+                        .font(.footnote)
+                        .foregroundColor(Theme.muted)
+                }
+                .padding(16)
+            }
+        }
+        .onAppear {
+            cam.start()
+            if store.celebration == nil { cam.resume() }
+        }
+        .onDisappear { cam.stop() }
+        .onChange(of: cam.found) { read in
+            guard let read = read else { return }
+            handle(read)
+        }
+        .onChange(of: store.celebration) { id in
+            if id == nil { cam.resume() }
+        }
+        .confirmationDialog(t("לדלג על \(store.targetLabel)?", "Skip \(store.targetLabel)?"),
+                            isPresented: $confirmSkip, titleVisibility: .visible) {
+            Button(t("דלגו", "Skip it")) { store.useSkip() }
+            Button(t("ביטול", "Cancel"), role: .cancel) {}
+        }
+    }
+
+    private func handle(_ read: PlateRead) {
+        let wanted = store.targetLabel
+        let outcome = store.process(read)
+        if let cardID = outcome.cardID {
+            // The celebration takes over; the camera resumes when it closes.
+            Task { @MainActor in
+                let state = await Registry.lookup(read.digits)
+                if case .found(let info) = state {
+                    store.attach(info, to: cardID)
+                }
+            }
+            return
+        }
+        let (text, good) = message(outcome, wanted: wanted, read: read)
+        withAnimation { note = text; noteGood = good }
+        if good {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            withAnimation { note = nil }
+            if store.celebration == nil { cam.resume() }
+        }
+    }
+
+    private func message(_ o: ScanOutcome, wanted: String, read: PlateRead) -> (String, Bool) {
+        if o.alreadyUsed {
+            return (t("המכונית הזו כבר נספרה. חפשו מכונית אחרת עם \(wanted).",
+                      "This car already counted. Find another car with \(wanted)."), false)
+        }
+        if o.skipEarned {
+            return (t("\(o.lastNumber ?? "") על 3 מכוניות שונות. קיבלתם דילוג!",
+                      "\(o.lastNumber ?? "") on 3 different cars. You earned a skip!"), true)
+        }
+        if let last = o.lastNumber {
+            return (t("שוב \(last): \(min(o.lastSeen, 3)) מתוך 3 לדילוג",
+                      "\(last) again: \(min(o.lastSeen, 3)) of 3 towards a skip"), false)
+        }
+        if let rare = o.rarity {
+            return o.rarePoints > 0
+                ? (t("\(rare.he) · +\(rare.points) נק׳", "\(rare.en) · +\(rare.points) pts"), true)
+                : (t("\(rare.he) · כבר קיבלתם עליה נקודות", "\(rare.en) · already scored"), false)
+        }
+        let seen = read.countingNumbers.joined(separator: " / ")
+        return store.finished ? (t("נקרא: \(seen)", "Read: \(seen)"), false)
+                              : (t("\(seen) · לא \(wanted)", "\(seen) · not \(wanted)"), false)
+    }
+
+    private var cameraBox: some View {
+        GeometryReader { geo in
+            ZStack {
+                if cam.denied {
+                    Text(t("אין גישה למצלמה. אפשרו אותה בהגדרות > TriPlate.",
+                           "No camera access. Allow it in Settings > TriPlate."))
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(Theme.chalk)
+                        .padding()
+                } else {
+                    CameraPreview(session: cam.session)
+                    // The guide box matches the band of the picture that is searched.
+                    Rectangle()
+                        .stroke(cam.found == nil ? Theme.plate : Theme.go,
+                                style: StrokeStyle(lineWidth: 3, dash: cam.found == nil ? [10, 6] : []))
+                        .frame(width: geo.size.width * 0.92, height: geo.size.height * 0.66)
+                    Text(String(format: "%.1f×", cam.zoom))
+                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .foregroundColor(Theme.chalk)
+                        .padding(6)
+                        .background(Color.black.opacity(0.55))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .padding(8)
+                        .environment(\.layoutDirection, .leftToRight)
+                    if let note = note {
+                        Text(note)
+                            .font(.headline)
+                            .foregroundColor(noteGood ? Theme.ink : Theme.chalk)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(noteGood ? Theme.go : Color.black.opacity(0.75))
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                            .padding(10)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .background(Color.black)
+            .clipped()
+            .gesture(
+                MagnificationGesture()
+                    .onChanged { scale in cam.setZoom(pinchStart * scale) }
+                    .onEnded { _ in pinchStart = cam.zoom }
+            )
+        }
+        .aspectRatio(4.0 / 3.0, contentMode: .fit)
+        .overlay(Rectangle().stroke(Theme.line, lineWidth: 2))
+    }
+
+    private var zoomRow: some View {
+        HStack(spacing: 12) {
+            Text(t("זום", "Zoom"))
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(Theme.chalk)
+            Slider(value: Binding(get: { cam.zoom },
+                                  set: { value in cam.setZoom(value); pinchStart = value }),
+                   in: 1...max(cam.maxZoom, 2))
+                .tint(Theme.plate)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+}

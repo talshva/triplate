@@ -28,13 +28,24 @@ struct PlateRead: Identifiable, Equatable {
         zip(groups, countingFlags).filter { $0.1 }.map { $0.0 }
     }
 
-    var rarity: Rarity? { PlateLogic.rarity(of: digits, counting: countingNumbers) }
+    var rarity: Rarity? { PlateLogic.rarity(of: digits) }
 }
 
 struct Rarity: Equatable {
     let points: Int
     let he: String
     let en: String
+    /// Rare enough to earn its own card in the album and a celebration.
+    var collectible: Bool { points >= 30 }
+}
+
+/// One row of the rare-plate table.
+struct RareKind {
+    let points: Int
+    let he: String
+    let en: String
+    let example: String
+    let odds: String
 }
 
 enum PlateLogic {
@@ -65,29 +76,78 @@ enum PlateLogic {
         return out
     }
 
-    static func rarity(of digits: String, counting: [String]) -> Rarity? {
+    /// Best first. A plate scores only its best match. Odds are for old 7-digit plates.
+    static let kinds: [RareKind] = [
+        RareKind(points: 5000, he: "רצף מלא", en: "Full straight", example: "12-345-67", odds: "1:1,250,000"),
+        RareKind(points: 4000, he: "כל הספרות זהות", en: "All the same", example: "77-777-77", odds: "1:1,000,000"),
+        RareKind(points: 1500, he: "זיגזג מלא", en: "Full zigzag", example: "35-353-53", odds: "1:111,000"),
+        RareKind(points: 1000, he: "רצף של 6", en: "Straight of 6", example: "81-234-56", odds: "1:52,000"),
+        RareKind(points: 1000, he: "6 זהות ברצף", en: "6 of a kind", example: "40-000-00", odds: "1:53,000"),
+        RareKind(points: 300, he: "קפיצות של 2", en: "Jumps of 2", example: "13-579-24", odds: "1:8,300"),
+        RareKind(points: 200, he: "5 זהות ברצף", en: "5 of a kind", example: "18-888-82", odds: "1:3,600"),
+        RareKind(points: 200, he: "רצף של 5", en: "Straight of 5", example: "93-456-71", odds: "1:2,900"),
+        RareKind(points: 100, he: "פלינדרום", en: "Palindrome", example: "12-343-21", odds: "1:1,000"),
+        RareKind(points: 100, he: "תאומים", en: "Twins", example: "401-45-401", odds: "1:1,000"),
+        RareKind(points: 80, he: "רק שתי ספרות", en: "Only two digits", example: "55-855-58", odds: "1:640"),
+        RareKind(points: 50, he: "זיגזג", en: "Zigzag", example: "40-404-91", odds: "1:400"),
+        RareKind(points: 40, he: "4 זהות ברצף", en: "4 of a kind", example: "26-666-19", odds: "1:270"),
+        RareKind(points: 30, he: "פול האוס", en: "Full house", example: "33-888-14", odds: "1:200"),
+        RareKind(points: 5, he: "3 זהות ברצף", en: "3 in a row", example: "50-222-71", odds: "1:22"),
+        RareKind(points: 5, he: "שני זוגות", en: "Two pairs", example: "41-155-60", odds: "1:29")
+    ]
+
+    static func rarity(of digits: String) -> Rarity? {
         let d = digits.compactMap { $0.wholeNumberValue }
-        guard d.count == digits.count, d.count >= 7 else { return nil }
-        let distinct = Set(d)
-        if distinct.count == 1 {
-            return Rarity(points: 1000, he: "כל הספרות זהות", en: "All digits the same")
+        let n = d.count
+        guard n == digits.count, n >= 7 else { return nil }
+
+        /// Longest stretch of consecutive positions where `ok` holds.
+        func longest(_ count: Int, _ ok: (Int) -> Bool) -> Int {
+            var best = 0
+            var current = 0
+            for i in 0..<count {
+                current = ok(i) ? current + 1 : 0
+                best = max(best, current)
+            }
+            return best
         }
-        let steps = zip(d, d.dropFirst()).map { $1 - $0 }
-        if steps.allSatisfy({ $0 == 1 }) || steps.allSatisfy({ $0 == -1 }) {
-            return Rarity(points: 1000, he: "רצף מושלם", en: "Perfect run")
+        func steps(_ step: Int) -> Int {
+            max(longest(n - 1, { d[$0 + 1] - d[$0] == step }),
+                longest(n - 1, { d[$0 + 1] - d[$0] == -step })) + 1
         }
-        if d == Array(d.reversed()) {
-            return Rarity(points: 300, he: "פלינדרום", en: "Palindrome")
+        let same = longest(n - 1, { d[$0 + 1] == d[$0] }) + 1
+        let straight = steps(1)
+        let jumps = steps(2)
+        let zigzag = longest(n - 2, { d[$0 + 2] == d[$0] && d[$0 + 1] != d[$0] }) + 2
+        let fullHouse = (0...(n - 5)).contains { i in
+            (d[i] == d[i + 1] && d[i + 1] != d[i + 2] && d[i + 2] == d[i + 3] && d[i + 3] == d[i + 4]) ||
+            (d[i] == d[i + 1] && d[i + 1] == d[i + 2] && d[i + 2] != d[i + 3] && d[i + 3] == d[i + 4])
         }
-        if distinct.count == 2 {
-            return Rarity(points: 300, he: "רק שתי ספרות שונות", en: "Only two different digits")
+        let twoPairs = (0...(n - 4)).contains { i in
+            d[i] == d[i + 1] && d[i + 1] != d[i + 2] && d[i + 2] == d[i + 3]
         }
-        if counting.contains(where: { Set($0).count == 1 }) {
-            return Rarity(points: 100, he: "שלישייה זהה", en: "Triple digits")
-        }
-        if digits.count == 7, digits.prefix(2) == digits.suffix(2) {
-            return Rarity(points: 100, he: "קצוות תואמים", en: "Matching ends")
-        }
-        return nil
+        let twins = n == 8 && Array(d[0..<3]) == Array(d[5..<8])
+
+        // Same order as `kinds`.
+        let matches: [Bool] = [
+            straight == n,
+            same == n,
+            zigzag == n,
+            straight >= 6,
+            same >= 6,
+            jumps >= 5,
+            same >= 5,
+            straight >= 5,
+            d == Array(d.reversed()),
+            twins,
+            Set(d).count == 2,
+            zigzag >= 5,
+            same >= 4,
+            fullHouse,
+            same >= 3,
+            twoPairs
+        ]
+        guard let i = matches.firstIndex(of: true) else { return nil }
+        return Rarity(points: kinds[i].points, he: kinds[i].he, en: kinds[i].en)
     }
 }
