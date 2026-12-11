@@ -36,6 +36,8 @@ func appearanceScheme(_ appearance: String) -> ColorScheme? {
 struct PlateView: View {
     let read: PlateRead
     let size: CGFloat
+    /// Fills the counting groups with green, to show which digits count.
+    var highlight = false
 
     var body: some View {
         let band = size * 0.62
@@ -51,6 +53,7 @@ struct PlateView: View {
                     .monospacedDigit()
                     .foregroundColor(Theme.ink)
                     .padding(.horizontal, size * 0.08)
+                    .background(highlight && read.countingFlags[index] ? Theme.go.opacity(0.75) : Color.clear)
                     .overlay(
                         Rectangle()
                             .stroke(Theme.ink, lineWidth: max(1.5, size * 0.06))

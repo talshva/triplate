@@ -75,13 +75,31 @@ struct CoachOverlay: View {
     }
 
     private let steps: [Step] = [
-        Step(he: ("צילום", "מצאו לוחיות לפי הסדר: 000, 001, 002… עד 999.\nבלוחית מהסוג הישן (12-345-67): 3 הספרות האמצעיות.\nבלוחית מהסוג החדש (123-45-678): 3 הספרות הראשונות או 3 האחרונות."),
-             en: ("Capture", "Find plates in order: 000, 001, 002… up to 999.\nOn the old type of plate (12-345-67): the middle 3 digits.\nOn the new type (123-45-678): the first 3 or the last 3 digits.")),
+        Step(he: ("צילום", "מצאו לוחיות לפי הסדר: 000, 001, 002… עד 999.\nאלה הספרות שאנחנו מצלמים:"),
+             en: ("Capture", "Find plates in order: 000, 001, 002… up to 999.\nThese are the digits we capture:")),
         Step(he: ("אוסף", "כל מציאה הופכת לכרטיס רכב. לוחיות נדירות שוות בונוס."),
              en: ("Collection", "Every find becomes a car card. Rare plates earn a bonus.")),
         Step(he: ("טבלה", "הנקודות שלכם מול שאר השחקנים, והמרוץ השבועי."),
              en: ("Leaderboard", "Your points against other players, and the weekly race."))
     ]
+
+    /// An old and a new plate with the counting digits highlighted.
+    private func examplePlates(_ t: Wording) -> some View {
+        VStack(spacing: 12) {
+            VStack(spacing: 4) {
+                PlateView(read: PlateRead(digits: "1234567"), size: 26, highlight: true)
+                Text(t("סוג ישן: 3 האמצעיות", "Old type: the middle 3"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(Theme.muted)
+            }
+            VStack(spacing: 4) {
+                PlateView(read: PlateRead(digits: "12345601"), size: 26, highlight: true)
+                Text(t("סוג חדש: 3 הראשונות או 3 האחרונות", "New type: the first 3 or the last 3"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(Theme.muted)
+            }
+        }
+    }
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -111,6 +129,9 @@ struct CoachOverlay: View {
                         .foregroundColor(Theme.chalk)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                    if step == 0 {
+                        examplePlates(t)
+                    }
                     Button(action: next) {
                         Text(last ? t("יאללה, מתחילים", "Let's go") : t("הבא", "Next"))
                             .font(.headline)
