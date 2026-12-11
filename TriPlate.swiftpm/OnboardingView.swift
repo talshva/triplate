@@ -61,76 +61,88 @@ struct NicknameView: View {
     }
 }
 
-/// The first-time guide to the three tabs, with a skip button.
-struct IntroView: View {
-    let done: () -> Void
+/// The first-time walkthrough. It sits over the real tabs and asks the player
+/// to tap each tab in turn: Collection, then Leaderboard, then back to Capture.
+struct CoachOverlay: View {
+    let step: Int
+    let skip: () -> Void
     @AppStorage("lang") private var lang = "he"
-    @State private var page = 0
+    @State private var bounce = false
 
-    private struct Page {
+    private struct Step {
+        let he: (title: String, text: String, next: String)
+        let en: (title: String, text: String, next: String)
         let icon: String
-        let he: (String, String)
-        let en: (String, String)
     }
 
-    private let pages: [Page] = [
-        Page(icon: "camera.viewfinder",
-             he: ("צילום", "מצאו לוחיות לפי הסדר, מ-000 עד 999. כוונו את המצלמה והאפליקציה תקרא את הלוחית.\n\nבלוחית ישנה (12-345-67) נספרות שלוש הספרות האמצעיות. בלוחית חדשה (123-45-678) שלוש הראשונות או שלוש האחרונות.\n\nראיתם את המספר האחרון שלכם על 3 מכוניות שונות? קיבלתם דילוג."),
-             en: ("Capture", "Find plates in order, from 000 to 999. Point the camera and the app reads the plate.\n\nOn an old plate (12-345-67) the middle three digits count. On a new plate (123-45-678), the first three or the last three.\n\nSeen your last number on 3 different cars? You earn a skip.")),
-        Page(icon: "square.grid.2x2.fill",
-             he: ("אוסף", "כל מספר שמצאתם הופך לכרטיס עם פרטי הרכב: יצרן, דגם, שנה וצבע.\n\nלוחיות נדירות, כמו 77-777-77 או 12-345-67, נכנסות ללשונית משלהן ושוות נקודות בונוס."),
-             en: ("Collection", "Every number you find becomes a card with the car's details: make, model, year and colour.\n\nRare plates, like 77-777-77 or 12-345-67, get their own tab and are worth bonus points.")),
-        Page(icon: "trophy.fill",
-             he: ("טבלה", "צברו נקודות ממציאות ומלוחיות נדירות, והתחרו בכל העולם ובמרוץ השבועי.\n\nהתמונות לא נשמרות ולא נשלחות. מספר הלוחית המלא לא נשמר."),
-             en: ("Leaderboard", "Earn points from finds and rare plates, and compete worldwide and in the weekly race.\n\nPictures are not saved or sent. The full plate number is not kept."))
+    private let steps: [Step] = [
+        Step(he: ("צילום", "כאן מחפשים. המספר הבא מופיע על הלוחית הגדולה: כוונו את המצלמה ללוחית והאפליקציה תקרא אותה.\n\nבלוחית ישנה (12-345-67) נספרות שלוש הספרות האמצעיות. בלוחית חדשה (123-45-678) שלוש הראשונות או שלוש האחרונות.", "אוסף"),
+             en: ("Capture", "This is where you hunt. The next number is on the big plate: point the camera at a plate and the app reads it.\n\nOn an old plate (12-345-67) the middle three digits count. On a new plate (123-45-678), the first three or the last three.", "Collection"),
+             icon: "square.grid.2x2.fill"),
+        Step(he: ("אוסף", "כל מספר שמצאתם הופך לכרטיס עם פרטי הרכב. לוחיות נדירות, כמו 77-777-77, נכנסות ללשונית משלהן ושוות נקודות בונוס.", "טבלה"),
+             en: ("Collection", "Every number you find becomes a card with the car's details. Rare plates, like 77-777-77, get their own tab and earn bonus points.", "Leaderboard"),
+             icon: "trophy.fill"),
+        Step(he: ("טבלה", "כאן רואים את הנקודות שלכם מול שאר השחקנים, ואת המרוץ השבועי.", "צילום"),
+             en: ("Leaderboard", "See your points against other players, and the weekly race.", "Capture"),
+             icon: "camera.viewfinder")
     ]
 
     var body: some View {
         let t = Wording(he: lang == "he")
-        let last = page == pages.count - 1
-        return VStack(spacing: 18) {
-            HStack {
-                LanguageButton()
-                Spacer()
-                Button(t("דלגו", "Skip"), action: done)
-                    .font(.headline)
-                    .foregroundColor(Theme.muted)
-            }
-            TabView(selection: $page) {
-                ForEach(pages.indices, id: \.self) { i in
-                    let content = lang == "he" ? pages[i].he : pages[i].en
-                    VStack(spacing: 20) {
-                        Image(systemName: pages[i].icon)
-                            .font(.system(size: 64, weight: .bold))
-                            .foregroundColor(Theme.ink)
-                            .frame(width: 128, height: 128)
-                            .background(Theme.plate)
-                            .overlay(Rectangle().stroke(Theme.ink, lineWidth: 4).padding(4))
-                        Text(content.0)
-                            .font(.largeTitle.weight(.heavy))
-                            .foregroundColor(Theme.chalk)
-                        Text(content.1)
-                            .font(.body)
-                            .foregroundColor(Theme.chalk.opacity(0.9))
-                            .multilineTextAlignment(.center)
+        let current = steps[min(step, steps.count - 1)]
+        let content = lang == "he" ? current.he : current.en
+        let last = step >= steps.count - 1
+        return VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
+                Color.black.opacity(0.72)
+                    .ignoresSafeArea(edges: .top)
+                VStack(spacing: 14) {
+                    HStack {
+                        Text("\(step + 1)/\(steps.count)")
+                            .font(.caption.weight(.bold))
+                            .foregroundColor(Theme.muted)
                         Spacer()
+                        Button(t("דלגו", "Skip"), action: skip)
+                            .font(.headline)
+                            .foregroundColor(Theme.muted)
                     }
-                    .padding(.top, 20)
-                    .tag(i)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            Button(action: {
-                if last { done() } else { withAnimation { page += 1 } }
-            }) {
-                Text(last ? t("יאללה, מתחילים", "Let's go") : t("הבא", "Next"))
+                    Text(content.title)
+                        .font(.title.weight(.heavy))
+                        .foregroundColor(Theme.chalk)
+                    Text(content.text)
+                        .foregroundColor(Theme.chalk)
+                        .multilineTextAlignment(.center)
+                    HStack(spacing: 6) {
+                        Text(last ? t("כדי להתחיל, הקישו על", "To start, tap") : t("עכשיו הקישו על", "Now tap"))
+                        Image(systemName: current.icon)
+                        Text(content.next)
+                            .fontWeight(.heavy)
+                        Text(t("למטה", "below"))
+                    }
                     .font(.headline)
                     .foregroundColor(Theme.ink)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
                     .background(Theme.plate)
+                    Image(systemName: "arrow.down")
+                        .font(.system(size: 30, weight: .heavy))
+                        .foregroundColor(Theme.plate)
+                        .offset(y: bounce ? 8 : -2)
+                }
+                .padding(18)
+                .background(Theme.panel)
+                .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
+                .padding(16)
             }
+            .contentShape(Rectangle())
+            .onTapGesture {}
+            // Leaves the tab bar free to tap.
+            Color.clear
+                .frame(height: 49)
+                .allowsHitTesting(false)
         }
-        .padding(24)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { bounce = true }
+        }
     }
 }

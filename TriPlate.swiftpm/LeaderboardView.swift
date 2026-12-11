@@ -4,9 +4,6 @@ struct LeaderboardView: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
-    @State private var editing = false
-    @State private var draft = ""
-    @State private var confirmReset = false
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -15,9 +12,7 @@ struct LeaderboardView: View {
             Theme.asphalt.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(t("טבלה", "Leaderboard"))
-                        .font(.system(size: 26, weight: .heavy, design: .rounded))
-                        .foregroundColor(Theme.chalk)
+                    TopBar { TabTitle(text: t("טבלה", "Leaderboard")) }
 
                     HStack(spacing: 12) {
                         Text("1")
@@ -43,8 +38,8 @@ struct LeaderboardView: View {
                     .background(Theme.panel)
                     .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
 
-                    Text(t("הטבלה העולמית עוד לא מחוברת. בינתיים מופיעים כאן רק אתם, והתוצאות נשמרות על הטלפון.",
-                           "The global board is not connected yet. For now only you appear here, and results are kept on this phone."))
+                    Text(t("טבלת השחקנים עוד לא מחוברת. בינתיים מופיעים כאן רק אתם, והתוצאות נשמרות על הטלפון.",
+                           "The players' board is not connected yet. For now only you appear here, and results are kept on this phone."))
                         .font(.footnote)
                         .foregroundColor(Theme.muted)
 
@@ -56,46 +51,9 @@ struct LeaderboardView: View {
                         StatBox(value: "\(store.weekPoints)", caption: t("נקודות", "Points"))
                         StatBox(value: "\(store.streak)", caption: t("ימים ברצף", "Day streak"))
                     }
-
-                    if editing {
-                        HStack {
-                            TextField(t("כינוי", "Nickname"), text: $draft)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .foregroundColor(Theme.chalk)
-                                .padding(10)
-                                .background(Theme.panel)
-                                .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
-                            Button(t("שמירה", "Save")) {
-                                let name = draft.trimmingCharacters(in: .whitespaces)
-                                if !name.isEmpty { nickname = String(name.prefix(16)) }
-                                editing = false
-                            }
-                            .foregroundColor(Theme.plate)
-                        }
-                    } else {
-                        Button(t("שינוי כינוי", "Change nickname")) {
-                            draft = nickname
-                            editing = true
-                        }
-                        .foregroundColor(Theme.plate)
-                    }
-
-                    Button(role: .destructive, action: { confirmReset = true }) {
-                        Text(t("איפוס ההתקדמות", "Reset progress"))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
-                    }
-                    .padding(.top, 20)
                 }
                 .padding(16)
             }
-        }
-        .confirmationDialog(t("למחוק את כל ההתקדמות, הנקודות והאוסף?", "Delete all progress, points and the collection?"),
-                            isPresented: $confirmReset, titleVisibility: .visible) {
-            Button(t("מחקו הכול", "Delete everything"), role: .destructive) { store.reset() }
-            Button(t("ביטול", "Cancel"), role: .cancel) {}
         }
     }
 }

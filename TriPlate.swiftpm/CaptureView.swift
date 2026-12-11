@@ -18,16 +18,7 @@ struct CaptureView: View {
             Theme.asphalt.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 14) {
-                    HStack(spacing: 8) {
-                        LogoPlate(size: 15)
-                        Text("TriPlate")
-                            .font(.system(size: 20, weight: .heavy, design: .rounded))
-                            .foregroundColor(Theme.chalk)
-                        Spacer()
-                        LanguageButton()
-                            .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
-                    }
-                    .environment(\.layoutDirection, .leftToRight)
+                    TopBar { LogoTitle() }
 
                     VStack(spacing: 8) {
                         Text(store.finished ? t("סיימתם את המסע! עכשיו רק לוחיות נדירות.", "Hunt complete! Now it's rare plates only.")
@@ -163,7 +154,7 @@ struct CaptureView: View {
                     if let note = note {
                         Text(note)
                             .font(.headline)
-                            .foregroundColor(noteGood ? Theme.ink : Theme.chalk)
+                            .foregroundColor(noteGood ? Theme.ink : .white)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)

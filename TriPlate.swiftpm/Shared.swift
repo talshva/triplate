@@ -1,15 +1,35 @@
 import SwiftUI
+import UIKit
 
 enum Theme {
-    static let asphalt = Color(red: 0.13, green: 0.14, blue: 0.17)
-    static let panel = Color(red: 0.19, green: 0.21, blue: 0.25)
-    static let line = Color(red: 0.33, green: 0.36, blue: 0.42)
+    /// A colour that follows the light or dark appearance.
+    private static func dynamic(_ dark: (CGFloat, CGFloat, CGFloat), _ light: (CGFloat, CGFloat, CGFloat)) -> Color {
+        Color(UIColor { traits in
+            let c = traits.userInterfaceStyle == .light ? light : dark
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
+
+    static let asphalt = dynamic((0.13, 0.14, 0.17), (0.94, 0.93, 0.90))
+    static let panel = dynamic((0.19, 0.21, 0.25), (1.0, 1.0, 1.0))
+    static let line = dynamic((0.33, 0.36, 0.42), (0.78, 0.78, 0.80))
+    static let chalk = dynamic((0.95, 0.94, 0.90), (0.10, 0.10, 0.12))
+    static let muted = dynamic((0.68, 0.70, 0.75), (0.38, 0.40, 0.45))
+    // These stay the same in both appearances.
     static let plate = Color(red: 0.98, green: 0.79, blue: 0.02)
     static let signBlue = Color(red: 0.11, green: 0.30, blue: 0.64)
     static let go = Color(red: 0.25, green: 0.78, blue: 0.47)
     static let ink = Color(red: 0.07, green: 0.07, blue: 0.08)
-    static let chalk = Color(red: 0.95, green: 0.94, blue: 0.90)
-    static let muted = Color(red: 0.68, green: 0.70, blue: 0.75)
+    static let paper = Color(red: 0.97, green: 0.96, blue: 0.92)
+}
+
+/// The appearance chosen in settings: "system", "dark" or "light".
+func colorScheme(for appearance: String) -> ColorScheme? {
+    switch appearance {
+    case "dark": return .dark
+    case "light": return .light
+    default: return nil
+    }
 }
 
 /// An Israeli plate: blue band, yellow field, black digits. The groups that count for the game are boxed.
@@ -186,7 +206,7 @@ struct StickerCard: View {
         }
         .frame(maxWidth: .infinity)
         .padding(large ? 18 : 10)
-        .background(Theme.chalk)
+        .background(Theme.paper)
         .overlay(Rectangle().stroke(Theme.ink, lineWidth: large ? 3 : 2))
     }
 }
@@ -202,5 +222,69 @@ struct LanguageButton: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .overlay(Rectangle().stroke(Theme.line, lineWidth: 1.5))
+    }
+}
+
+/// The bar at the top of every tab: title, rules, settings and language.
+struct TopBar<Title: View>: View {
+    @EnvironmentObject private var store: GameStore
+    @State private var showRules = false
+    @State private var showSettings = false
+    private let title: Title
+
+    init(@ViewBuilder title: () -> Title) {
+        self.title = title()
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            title
+            Spacer()
+            barButton("list.number") { showRules = true }
+            barButton("gearshape.fill") { showSettings = true }
+            LanguageButton()
+        }
+        .sheet(isPresented: $showRules) {
+            RulesView()
+                .environmentObject(store)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+                .environmentObject(store)
+        }
+    }
+
+    private func barButton(_ icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(Theme.chalk)
+                .frame(width: 34, height: 32)
+                .overlay(Rectangle().stroke(Theme.line, lineWidth: 1.5))
+        }
+    }
+}
+
+/// The app logo next to its name, used as the Capture tab's title.
+struct LogoTitle: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            LogoPlate(size: 15)
+            Text("TriPlate")
+                .font(.system(size: 20, weight: .heavy, design: .rounded))
+                .foregroundColor(Theme.chalk)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// A large tab title.
+struct TabTitle: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 26, weight: .heavy, design: .rounded))
+            .foregroundColor(Theme.chalk)
     }
 }

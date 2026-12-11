@@ -14,9 +14,7 @@ struct CollectionView: View {
             Theme.asphalt.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(t("אוסף", "Collection"))
-                        .font(.system(size: 26, weight: .heavy, design: .rounded))
-                        .foregroundColor(Theme.chalk)
+                    TopBar { TabTitle(text: t("אוסף", "Collection")) }
                     Picker("", selection: $section) {
                         Text(t("התקדמות · \(finds.count)", "Progress · \(finds.count)")).tag(0)
                         Text(t("נדירות · \(rares.count)", "Rare · \(rares.count)")).tag(1)
@@ -35,7 +33,7 @@ struct CollectionView: View {
                                 .foregroundColor(Theme.muted)
                         }
                         grid(rares)
-                        rareTable(t)
+                        RareTable()
                     }
                 }
                 .padding(16)
@@ -50,9 +48,15 @@ struct CollectionView: View {
             }
         }
     }
+}
 
-    private func rareTable(_ t: Wording) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+/// The rare-plate points table, shown in the Rare tab and in the rules.
+struct RareTable: View {
+    @AppStorage("lang") private var lang = "he"
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        return VStack(alignment: .leading, spacing: 0) {
             Text(t("טבלת הנדירות", "Rare plate table"))
                 .font(.headline)
                 .foregroundColor(Theme.chalk)

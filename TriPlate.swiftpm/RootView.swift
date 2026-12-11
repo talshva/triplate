@@ -7,7 +7,9 @@ struct RootView: View {
     @AppStorage("nickname") private var nickname = ""
     @AppStorage("introSeen") private var introSeen = false
     @State private var splashDone = false
+    @AppStorage("appearance") private var appearance = "system"
     @State private var tab = 0
+    @State private var coachStep = 0
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -21,11 +23,6 @@ struct RootView: View {
             } else if nickname.trimmingCharacters(in: .whitespaces).isEmpty {
                 NicknameView()
                     .transition(.opacity)
-            } else if !introSeen {
-                IntroView {
-                    withAnimation(.easeInOut(duration: 0.35)) { introSeen = true }
-                }
-                .transition(.opacity)
             } else {
                 TabView(selection: $tab) {
                     CaptureView()
@@ -40,6 +37,12 @@ struct RootView: View {
                 }
                 .tint(Theme.plate)
                 .overlay {
+                    if !introSeen {
+                        CoachOverlay(step: coachStep) { finishCoach() }
+                            .transition(.opacity)
+                    }
+                }
+                .overlay {
                     if let id = store.celebration, let card = store.card(id) {
                         CelebrationView(card: card) { store.celebration = nil }
                             .id(id)
@@ -48,6 +51,28 @@ struct RootView: View {
             }
         }
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(colorScheme(for: appearance))
+        .onChange(of: tab) { newTab in
+            guard !introSeen else { return }
+            // The walkthrough asks for Collection, then Leaderboard, then Capture.
+            let wanted = [1, 2, 0]
+            guard coachStep < wanted.count, newTab == wanted[coachStep] else { return }
+            if coachStep == wanted.count - 1 {
+                finishCoach()
+            } else {
+                withAnimation { coachStep += 1 }
+            }
+        }
+        .onChange(of: introSeen) { seen in
+            // "Help" in settings starts the walkthrough again.
+            if !seen {
+                tab = 0
+                coachStep = 0
+            }
+        }
+    }
+
+    private func finishCoach() {
+        withAnimation(.easeInOut(duration: 0.3)) { introSeen = true }
     }
 }
