@@ -159,8 +159,6 @@ enum PlateLogic {
          "A taxi's plate number always ends in 25 or 26."),
         ("בלוחיות החדשות, שתי הספרות האחרונות הן מספר סדרה: 01 התחילה ביולי 2017, 02 ביולי 2019, 03 ב-2022 ו-04 ב-2024.",
          "On new plates, the last two digits are a series number: 01 began in July 2017, 02 in July 2019, 03 in 2022 and 04 in 2024."),
-        ("הסדרה מתקדמת לפי קצב המכירות של כל יבואן, ולכן יבואנים שונים נמצאים בסדרות שונות באותה שנה.",
-         "Each importer moves to the next series at its own sales pace, so different importers are on different series in the same year."),
         ("ב-1980 עברו הלוחיות לשבע ספרות, והסיומת סימנה את שנת הייצור. בשנות ה-90 השיטה בוטלה.",
          "In 1980 plates went to seven digits, and the ending marked the production year. The system was dropped in the 1990s."),
         ("מוניות לשעבר, רכבים דיפלומטיים לשעבר ורכבי ייבוא אישי נרשמים ישירות במשרד הרישוי, והמספר שלהם תמיד מתחיל ב-9.",
@@ -173,8 +171,20 @@ enum PlateLogic {
          "In 1958 every car in Israel had five digits, with a number series per region. In 1961 plates went to six digits."),
         ("רכב אספנות שיוצר עד 1960 יכול לקבל לוחית היסטורית בת חמש ספרות.",
          "A collector car built up to 1960 can get a historic five-digit plate."),
-        ("הסיכוי ללוחית ישנה שכל הספרות בה זהות הוא 1 למיליון.",
-         "The odds of an old plate with all digits the same are 1 in a million.")
+        ("יש רק 10 לוחיות ישנות שכל הספרות בהן זהות, מ-00-000-00 עד 99-999-99. סיכוי של 1 למיליון.",
+         "Only 10 old plates have all digits the same, from 00-000-00 to 99-999-99. Odds of 1 in a million."),
+        ("יש רק 8 לוחיות ישנות עם רצף מלא, כמו 12-345-67 או 76-543-21.",
+         "Only 8 old plates are a full straight, like 12-345-67 or 76-543-21."),
+        ("בערך 1 מכל 1,000 לוחיות ישנות היא פלינדרום, כמו 12-343-21.",
+         "About 1 in 1,000 old plates is a palindrome, like 12-343-21."),
+        ("בערך 1 מכל 22 לוחיות ישנות יש שלוש ספרות זהות ברצף.",
+         "About 1 in 22 old plates has three identical digits in a row."),
+        ("כל מספר בין 000 ל-999 מופיע בערך על 1 מכל 1,000 לוחיות ישנות.",
+         "Each number from 000 to 999 appears on about 1 in 1,000 old plates."),
+        ("בלוחיות החדשות, שלוש הספרות האחרונות הן תמיד מספר שמסתיים ב-01 עד 04, כמו 401 או 903.",
+         "On new plates, the last three digits always end in 01 to 04, like 401 or 903."),
+        ("בלוחית בת 8 ספרות יש מקום ל-100 מיליון מספרים, פי 10 מהלוחית הישנה.",
+         "An 8-digit plate has room for 100 million numbers, 10 times the old plate.")
     ]
 
     /// What a plate's ending says about the vehicle, when it says something.
