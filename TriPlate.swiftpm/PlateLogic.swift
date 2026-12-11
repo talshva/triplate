@@ -181,12 +181,6 @@ enum PlateLogic {
         if ending == "25" || ending == "26" {
             return ("סיומת \(ending): זו כנראה מונית!", "Ending \(ending): probably a taxi!")
         }
-        if ending == "00" {
-            return ("סיומת 00: אולי ייבוא אישי או משאית.", "Ending 00: maybe a self-import or a truck.")
-        }
-        if digits.count == 8, let series = Int(ending), (1...9).contains(series) {
-            return ("סדרה \(ending) של הלוחיות החדשות.", "Series \(ending) of the new plates.")
-        }
         return nil
     }
 }
