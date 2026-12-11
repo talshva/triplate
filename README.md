@@ -6,7 +6,7 @@ This repository holds the iPhone app. It is an early version: progress is kept o
 
 ## What the app does
 
-- **Opening:** a full-screen black-and-white animation of a car driving away while its yellow plate counts from 000 to 999. Then a nickname and, the first time, a walkthrough that has you tap each tab.
+- **Opening:** a full-screen loading animation: a car drives left to right while the plate counts from 000 to 999. Then a nickname and, the first time, a walkthrough that has you tap each tab.
 - **Top bar:** rules and scoring, settings (appearance, nickname, share, help, about, clear progress) and language.
 - **Capture (main tab):** the next number to find, the camera with pinch and slider zoom, points, day streak and skips. Plates are read on the phone; pictures are not saved or uploaded.
 - **Which digits count:** the middle three of an old plate (12-345-67), the first or last three of a new plate (123-45-678).
