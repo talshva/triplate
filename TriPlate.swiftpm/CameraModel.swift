@@ -1,0 +1,224 @@
+import AVFoundation
+import SwiftUI
+import UIKit
+import Vision
+
+/// Runs the back camera and reads plates from the live picture, on the phone.
+/// Frames are analysed in memory and then dropped; nothing is saved or uploaded.
+final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate {
+    @Published var denied = false
+    @Published var found: PlateRead?
+    @Published var lastText = ""
+    @Published var framesRead = 0
+    @Published var zoom: CGFloat = 1
+    @Published var maxZoom: CGFloat = 5
+
+    let session = AVCaptureSession()
+
+    /// The band of the picture that is searched, in Vision's coordinates (origin bottom-left).
+    /// The on-screen guide box is drawn to match it.
+    static let searchArea = CGRect(x: 0.04, y: 0.36, width: 0.92, height: 0.28)
+
+    private let sessionQueue = DispatchQueue(label: "triplate.session")
+    private let videoQueue = DispatchQueue(label: "triplate.video")
+    private var device: AVCaptureDevice?
+    private var baseZoom: CGFloat = 1
+    private var configured = false
+
+    // Touched only on videoQueue.
+    private var paused = false
+    private var lastRun = Date.distantPast
+    private var votes: [(digits: String, time: Date)] = []
+    private var frameCount = 0
+
+    func start() {
+        AVCaptureDevice.requestAccess(for: .video) { granted in
+            DispatchQueue.main.async { self.denied = !granted }
+            guard granted else { return }
+            self.sessionQueue.async {
+                if !self.configured { self.configure() }
+                if !self.session.isRunning { self.session.startRunning() }
+            }
+        }
+    }
+
+    func resume() {
+        found = nil
+        videoQueue.async {
+            self.votes.removeAll()
+            self.paused = false
+        }
+    }
+
+    /// `value` is what the player sees: 1 is the normal lens.
+    func setZoom(_ value: CGFloat) {
+        let clamped = min(max(value, 1), maxZoom)
+        zoom = clamped
+        guard let device = device else { return }
+        let base = baseZoom
+        sessionQueue.async {
+            do {
+                try device.lockForConfiguration()
+                device.videoZoomFactor = min(clamped * base, device.activeFormat.videoMaxZoomFactor)
+                device.unlockForConfiguration()
+            } catch {}
+        }
+    }
+
+    private func configure() {
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        session.sessionPreset = .hd1920x1080
+
+        // Prefer a multi-lens camera so zooming in can switch to the telephoto lens.
+        let types: [AVCaptureDevice.DeviceType] = [.builtInTripleCamera, .builtInDualCamera, .builtInDualWideCamera, .builtInWideAngleCamera]
+        let discovery = AVCaptureDevice.DiscoverySession(deviceTypes: types, mediaType: .video, position: .back)
+        guard let camera = discovery.devices.first,
+              let input = try? AVCaptureDeviceInput(device: camera),
+              session.canAddInput(input) else { return }
+        session.addInput(input)
+
+        let output = AVCaptureVideoDataOutput()
+        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+        output.alwaysDiscardsLateVideoFrames = true
+        output.setSampleBufferDelegate(self, queue: videoQueue)
+        guard session.canAddOutput(output) else { return }
+        session.addOutput(output)
+        if let connection = output.connection(with: .video), connection.isVideoOrientationSupported {
+            connection.videoOrientation = .portrait
+        }
+
+        // Cameras that include the ultra-wide lens start zoomed out; find the factor of the normal lens.
+        var base: CGFloat = 1
+        if camera.deviceType == .builtInTripleCamera || camera.deviceType == .builtInDualWideCamera,
+           let first = camera.virtualDeviceSwitchOverVideoZoomFactors.first {
+            base = CGFloat(truncating: first)
+        }
+        let limit = max(2, min(10, camera.activeFormat.videoMaxZoomFactor / base))
+        do {
+            try camera.lockForConfiguration()
+            camera.videoZoomFactor = min(base, camera.activeFormat.videoMaxZoomFactor)
+            if camera.isFocusModeSupported(.continuousAutoFocus) { camera.focusMode = .continuousAutoFocus }
+            camera.unlockForConfiguration()
+        } catch {}
+
+        device = camera
+        baseZoom = base
+        configured = true
+        DispatchQueue.main.async {
+            self.maxZoom = limit
+            self.zoom = 1
+        }
+    }
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        if paused { return }
+        let now = Date()
+        if now.timeIntervalSince(lastRun) < 0.1 { return }
+        lastRun = now
+        guard let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        request.recognitionLanguages = ["en-US"]
+        request.regionOfInterest = CameraModel.searchArea
+        let handler = VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up, options: [:])
+        do { try handler.perform([request]) } catch { return }
+        frameCount += 1
+
+        var seen = ""
+        var accepted: String?
+        for observation in request.results ?? [] {
+            guard let candidate = observation.topCandidates(1).first else { continue }
+            guard let digits = PlateLogic.digits(from: candidate.string) else { continue }
+            // The box is relative to the search area; convert it to the whole picture.
+            let area = CameraModel.searchArea
+            let box = observation.boundingBox
+            let whole = CGRect(x: area.minX + box.minX * area.width,
+                               y: area.minY + box.minY * area.height,
+                               width: box.width * area.width,
+                               height: box.height * area.height)
+            let yellow = CameraModel.yellowShare(in: pixels, rect: whole)
+            seen = candidate.string + String(format: "  (yellow %.0f%%)", yellow * 100)
+            // Private Israeli plates are yellow; this rejects phone numbers on signs and vans.
+            if yellow >= 0.3 {
+                accepted = digits
+                break
+            }
+        }
+
+        let count = frameCount
+        DispatchQueue.main.async {
+            self.framesRead = count
+            if !seen.isEmpty { self.lastText = seen }
+        }
+        guard let digits = accepted else { return }
+
+        // Confirm only when two readings within a short time agree.
+        votes.append((digits, now))
+        votes.removeAll { now.timeIntervalSince($0.time) > 1.6 }
+        if votes.filter({ $0.digits == digits }).count >= 2 {
+            paused = true
+            votes.removeAll()
+            DispatchQueue.main.async {
+                self.found = PlateRead(digits: digits)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            }
+        }
+    }
+
+    /// Share of sampled pixels inside `rect` that are plate yellow. `rect` is normalised with the origin at the bottom-left.
+    private static func yellowShare(in buffer: CVPixelBuffer, rect: CGRect) -> Double {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return 0 }
+        let width = CVPixelBufferGetWidth(buffer)
+        let height = CVPixelBufferGetHeight(buffer)
+        let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+        let x0 = max(0, Int(rect.minX * CGFloat(width)))
+        let x1 = min(width - 1, Int(rect.maxX * CGFloat(width)))
+        let y0 = max(0, Int((1 - rect.maxY) * CGFloat(height)))
+        let y1 = min(height - 1, Int((1 - rect.minY) * CGFloat(height)))
+        if x1 <= x0 || y1 <= y0 { return 0 }
+        let bytes = base.assumingMemoryBound(to: UInt8.self)
+        let stepX = max(1, (x1 - x0) / 40)
+        let stepY = max(1, (y1 - y0) / 12)
+        var total = 0
+        var yellow = 0
+        var y = y0
+        while y <= y1 {
+            var x = x0
+            while x <= x1 {
+                let offset = y * rowBytes + x * 4
+                let b = Int(bytes[offset])
+                let g = Int(bytes[offset + 1])
+                let r = Int(bytes[offset + 2])
+                total += 1
+                if r > 110, g > 85, b * 100 < min(r, g) * 62, (r + g) / 2 - b > 45 { yellow += 1 }
+                x += stepX
+            }
+            y += stepY
+        }
+        return total == 0 ? 0 : Double(yellow) / Double(total)
+    }
+}
+
+/// Shows the live camera picture.
+struct CameraPreview: UIViewRepresentable {
+    let session: AVCaptureSession
+
+    final class PreviewView: UIView {
+        override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+        var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+    }
+
+    func makeUIView(context: Context) -> PreviewView {
+        let view = PreviewView()
+        view.previewLayer.session = session
+        view.previewLayer.videoGravity = .resizeAspectFill
+        return view
+    }
+
+    func updateUIView(_ uiView: PreviewView, context: Context) {}
+}
