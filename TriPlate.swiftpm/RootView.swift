@@ -51,7 +51,7 @@ struct RootView: View {
             }
         }
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
-        .preferredColorScheme(colorScheme(for: appearance))
+        .preferredColorScheme(appearanceScheme(appearance))
         .onChange(of: tab) { newTab in
             guard !introSeen else { return }
             // The walkthrough asks for Collection, then Leaderboard, then Capture.

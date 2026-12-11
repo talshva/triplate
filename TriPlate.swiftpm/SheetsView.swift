@@ -76,7 +76,7 @@ struct RulesView: View {
             }
         }
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
-        .preferredColorScheme(colorScheme(for: appearance))
+        .preferredColorScheme(appearanceScheme(appearance))
     }
 }
 
@@ -169,7 +169,7 @@ struct SettingsView: View {
             Button(t("ביטול", "Cancel"), role: .cancel) {}
         }
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
-        .preferredColorScheme(colorScheme(for: appearance))
+        .preferredColorScheme(appearanceScheme(appearance))
     }
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
