@@ -157,8 +157,8 @@ enum PlateLogic {
     static let facts: [(he: String, en: String)] = [
         ("מספר הרישוי של מונית מסתיים תמיד ב-25 או ב-26.",
          "A taxi's plate number always ends in 25 or 26."),
-        ("בלוחיות החדשות, שתי הספרות האחרונות הן מספר סדרה: 01 התחילה ביולי 2017, 02 ביולי 2019, 03 ב-2022, ו-04 כבר נראתה על הכביש ב-2024.",
-         "On new plates, the last two digits are a series number: 01 began in July 2017, 02 in July 2019, 03 in 2022, and 04 was already on the road in 2024."),
+        ("בלוחיות החדשות, שתי הספרות האחרונות הן מספר סדרה: 01 התחילה ביולי 2017, 02 ביולי 2019, 03 ב-2022 ו-04 ב-2024.",
+         "On new plates, the last two digits are a series number: 01 began in July 2017, 02 in July 2019, 03 in 2022 and 04 in 2024."),
         ("הסדרה מתקדמת לפי קצב המכירות של כל יבואן, ולכן יבואנים שונים נמצאים בסדרות שונות באותה שנה.",
          "Each importer moves to the next series at its own sales pace, so different importers are on different series in the same year."),
         ("ב-1980 עברו הלוחיות לשבע ספרות, והסיומת סימנה את שנת הייצור. בשנות ה-90 השיטה בוטלה.",
