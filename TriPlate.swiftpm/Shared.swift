@@ -24,7 +24,7 @@ enum Theme {
 }
 
 /// The appearance chosen in settings: "system", "dark" or "light".
-func colorScheme(for appearance: String) -> ColorScheme? {
+func appearanceScheme(_ appearance: String) -> ColorScheme? {
     switch appearance {
     case "dark": return .dark
     case "light": return .light
