@@ -88,13 +88,13 @@ struct CoachOverlay: View {
         VStack(spacing: 12) {
             VStack(spacing: 4) {
                 PlateView(read: PlateRead(digits: "1234567"), size: 26, highlight: true)
-                Text(t("סוג ישן: 3 האמצעיות", "Old type: the middle 3"))
+                Text(t("בלוחית ישנה: 3 האמצעיות", "Old plate: the middle 3"))
                     .font(.caption.weight(.semibold))
                     .foregroundColor(Theme.muted)
             }
             VStack(spacing: 4) {
                 PlateView(read: PlateRead(digits: "12345601"), size: 26, highlight: true)
-                Text(t("סוג חדש: 3 הראשונות או 3 האחרונות", "New type: the first 3 or the last 3"))
+                Text(t("בלוחית חדשה: 3 הראשונות או 3 האחרונות", "New plate: the first 3 or the last 3"))
                     .font(.caption.weight(.semibold))
                     .foregroundColor(Theme.muted)
             }
