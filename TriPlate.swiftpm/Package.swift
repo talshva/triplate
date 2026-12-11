@@ -17,7 +17,7 @@ let package = Package(
             bundleIdentifier: "com.talshva.triplate",
             displayVersion: "0.1",
             bundleVersion: "1",
-            appIcon: .placeholder(icon: .car),
+            appIcon: .asset("AppIcon"),
             accentColor: .presetColor(.yellow),
             supportedDeviceFamilies: [
                 .phone

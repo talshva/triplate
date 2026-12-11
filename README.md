@@ -2,15 +2,17 @@
 
 A game of spotting Israeli licence plates in order, from 000 to 999.
 
-This repository currently holds the **plate reader test app** for iPhone. It checks whether a phone can read plates on real cars well enough to make camera-only proof practical.
+This repository holds the iPhone app. It is an early version: progress is kept on the phone and there is no online leaderboard yet.
 
-## What the test app does
+## What the app does
 
-- Shows the back camera with pinch and slider zoom.
-- Reads a plate inside the yellow frame, on the phone. The picture is not saved or uploaded.
-- Shows which digits count for the game: the middle three of an old plate (12-345-67), the first and last three of a new plate (123-45-678).
-- Flags rare patterns (all digits the same, a perfect run, a palindrome and so on).
-- Looks the car up in the Transport Ministry's open registry on data.gov.il (make, model, year, colour). Only the plate number is sent.
+- **Hunt:** shows the next target number on a yellow plate, your progress out of 1000, points, finds this week and your day streak.
+- **Scan:** opens the back camera with pinch and slider zoom and reads a plate inside the yellow frame, on the phone. The picture is not saved or uploaded.
+- **Which digits count:** the middle three of an old plate (12-345-67), the first or last three of a new plate (123-45-678).
+- **Skip:** seeing the number just before your target on three different cars earns one skip, to use now or keep.
+- **Rare plates:** all digits the same, a perfect run, a palindrome and so on score extra points, once per car.
+- **Album:** every find and every rare plate adds a sticker with the car's make, model, year and colour from the Transport Ministry's open registry on data.gov.il.
+- **Privacy:** the full plate number is sent to the registry for the lookup and is not kept. To tell cars apart the phone keeps only a one-way fingerprint.
 
 ## Run it on your iPhone
 
