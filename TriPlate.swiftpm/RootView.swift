@@ -38,7 +38,7 @@ struct RootView: View {
                 .tint(Theme.plate)
                 .overlay {
                     if !introSeen {
-                        CoachOverlay(step: coachStep) { finishCoach() }
+                        CoachOverlay(step: coachStep, next: nextCoach, skip: finishCoach)
                             .transition(.opacity)
                     }
                 }
@@ -52,17 +52,6 @@ struct RootView: View {
         }
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))
-        .onChange(of: tab) { newTab in
-            guard !introSeen else { return }
-            // The walkthrough asks for Collection, then Leaderboard, then Capture.
-            let wanted = [1, 2, 0]
-            guard coachStep < wanted.count, newTab == wanted[coachStep] else { return }
-            if coachStep == wanted.count - 1 {
-                finishCoach()
-            } else {
-                withAnimation { coachStep += 1 }
-            }
-        }
         .onChange(of: introSeen) { seen in
             // "Help" in settings starts the walkthrough again.
             if !seen {
@@ -72,7 +61,21 @@ struct RootView: View {
         }
     }
 
+    /// Next shows the following tab; the last step returns to Capture and starts the game.
+    private func nextCoach() {
+        if coachStep < 2 {
+            withAnimation {
+                coachStep += 1
+                tab = coachStep
+            }
+        } else {
+            tab = 0
+            finishCoach()
+        }
+    }
+
     private func finishCoach() {
+        tab = 0
         withAnimation(.easeInOut(duration: 0.3)) { introSeen = true }
     }
 }

@@ -61,30 +61,26 @@ struct NicknameView: View {
     }
 }
 
-/// The first-time walkthrough. It sits over the real tabs and asks the player
-/// to tap each tab in turn: Collection, then Leaderboard, then back to Capture.
+/// The first-time walkthrough. It sits over the real tabs; Next moves to the
+/// following tab (Collection, then Leaderboard) and the last step starts the game.
 struct CoachOverlay: View {
     let step: Int
+    let next: () -> Void
     let skip: () -> Void
     @AppStorage("lang") private var lang = "he"
-    @State private var bounce = false
 
     private struct Step {
-        let he: (title: String, text: String, next: String)
-        let en: (title: String, text: String, next: String)
-        let icon: String
+        let he: (title: String, text: String)
+        let en: (title: String, text: String)
     }
 
     private let steps: [Step] = [
-        Step(he: ("צילום", "כאן מחפשים. המספר הבא מופיע על הלוחית הגדולה: כוונו את המצלמה ללוחית והאפליקציה תקרא אותה.\n\nבלוחית ישנה (12-345-67) נספרות שלוש הספרות האמצעיות. בלוחית חדשה (123-45-678) שלוש הראשונות או שלוש האחרונות.", "אוסף"),
-             en: ("Capture", "This is where you hunt. The next number is on the big plate: point the camera at a plate and the app reads it.\n\nOn an old plate (12-345-67) the middle three digits count. On a new plate (123-45-678), the first three or the last three.", "Collection"),
-             icon: "square.grid.2x2.fill"),
-        Step(he: ("אוסף", "כל מספר שמצאתם הופך לכרטיס עם פרטי הרכב. לוחיות נדירות, כמו 77-777-77, נכנסות ללשונית משלהן ושוות נקודות בונוס.", "טבלה"),
-             en: ("Collection", "Every number you find becomes a card with the car's details. Rare plates, like 77-777-77, get their own tab and earn bonus points.", "Leaderboard"),
-             icon: "trophy.fill"),
-        Step(he: ("טבלה", "כאן רואים את הנקודות שלכם מול שאר השחקנים, ואת המרוץ השבועי.", "צילום"),
-             en: ("Leaderboard", "See your points against other players, and the weekly race.", "Capture"),
-             icon: "camera.viewfinder")
+        Step(he: ("צילום", "מצאו לוחיות לפי הסדר: 000, 001, 002… עד 999.\nלוחית ישנה: 3 הספרות האמצעיות.\nלוחית חדשה: 3 הראשונות או 3 האחרונות."),
+             en: ("Capture", "Find plates in order: 000, 001, 002… up to 999.\nOld plate: the middle 3 digits.\nNew plate: the first 3 or the last 3.")),
+        Step(he: ("אוסף", "כל מציאה הופכת לכרטיס רכב. לוחיות נדירות שוות בונוס."),
+             en: ("Collection", "Every find becomes a car card. Rare plates earn a bonus.")),
+        Step(he: ("טבלה", "הנקודות שלכם מול שאר השחקנים, והמרוץ השבועי."),
+             en: ("Leaderboard", "Your points against other players, and the weekly race."))
     ]
 
     var body: some View {
@@ -102,9 +98,11 @@ struct CoachOverlay: View {
                             .font(.caption.weight(.bold))
                             .foregroundColor(Theme.muted)
                         Spacer()
-                        Button(t("דלגו", "Skip"), action: skip)
-                            .font(.headline)
-                            .foregroundColor(Theme.muted)
+                        if !last {
+                            Button(t("דלגו", "Skip"), action: skip)
+                                .font(.headline)
+                                .foregroundColor(Theme.muted)
+                        }
                     }
                     Text(content.title)
                         .font(.title.weight(.heavy))
@@ -112,22 +110,15 @@ struct CoachOverlay: View {
                     Text(content.text)
                         .foregroundColor(Theme.chalk)
                         .multilineTextAlignment(.center)
-                    HStack(spacing: 6) {
-                        Text(last ? t("כדי להתחיל, הקישו על", "To start, tap") : t("עכשיו הקישו על", "Now tap"))
-                        Image(systemName: current.icon)
-                        Text(content.next)
-                            .fontWeight(.heavy)
-                        Text(t("למטה", "below"))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(action: next) {
+                        Text(last ? t("יאללה, מתחילים", "Let's go") : t("הבא", "Next"))
+                            .font(.headline)
+                            .foregroundColor(Theme.ink)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Theme.plate)
                     }
-                    .font(.headline)
-                    .foregroundColor(Theme.ink)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Theme.plate)
-                    Image(systemName: "arrow.down")
-                        .font(.system(size: 30, weight: .heavy))
-                        .foregroundColor(Theme.plate)
-                        .offset(y: bounce ? 8 : -2)
                 }
                 .padding(18)
                 .background(Theme.panel)
@@ -136,13 +127,9 @@ struct CoachOverlay: View {
             }
             .contentShape(Rectangle())
             .onTapGesture {}
-            // Leaves the tab bar free to tap.
+            // The tab bar stays visible so the player sees each tab light up.
             Color.clear
                 .frame(height: 49)
-                .allowsHitTesting(false)
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { bounce = true }
         }
     }
 }
