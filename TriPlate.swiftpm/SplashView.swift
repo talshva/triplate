@@ -13,7 +13,7 @@ struct SplashView: View {
             let elapsed = timeline.date.timeIntervalSince(start)
             let progress = min(max((elapsed - delay) / duration, 0), 1)
             GeometryReader { geo in
-                Scene(progress: progress, size: geo.size)
+                LoadingScene(progress: progress, size: geo.size)
             }
         }
         .ignoresSafeArea()
@@ -27,7 +27,7 @@ struct SplashView: View {
     }
 }
 
-private struct Scene: View {
+private struct LoadingScene: View {
     let progress: Double
     let size: CGSize
 
