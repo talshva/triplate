@@ -75,8 +75,8 @@ struct CoachOverlay: View {
     }
 
     private let steps: [Step] = [
-        Step(he: ("צילום", "מצאו לוחיות לפי הסדר: 000, 001, 002… עד 999.\nלוחית ישנה: 3 הספרות האמצעיות.\nלוחית חדשה: 3 הראשונות או 3 האחרונות."),
-             en: ("Capture", "Find plates in order: 000, 001, 002… up to 999.\nOld plate: the middle 3 digits.\nNew plate: the first 3 or the last 3.")),
+        Step(he: ("צילום", "מצאו לוחיות לפי הסדר: 000, 001, 002… עד 999.\nבלוחית מהסוג הישן (12-345-67): 3 הספרות האמצעיות.\nבלוחית מהסוג החדש (123-45-678): 3 הספרות הראשונות או 3 האחרונות."),
+             en: ("Capture", "Find plates in order: 000, 001, 002… up to 999.\nOn the old type of plate (12-345-67): the middle 3 digits.\nOn the new type (123-45-678): the first 3 or the last 3 digits.")),
         Step(he: ("אוסף", "כל מציאה הופכת לכרטיס רכב. לוחיות נדירות שוות בונוס."),
              en: ("Collection", "Every find becomes a car card. Rare plates earn a bonus.")),
         Step(he: ("טבלה", "הנקודות שלכם מול שאר השחקנים, והמרוץ השבועי."),
