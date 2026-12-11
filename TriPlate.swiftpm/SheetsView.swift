@@ -89,6 +89,7 @@ struct SettingsView: View {
     @AppStorage("introSeen") private var introSeen = false
     @State private var draft = ""
     @State private var confirmReset = false
+    @State private var testTarget = ""  // TEMP (testing)
 
     private var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
@@ -150,6 +151,31 @@ struct SettingsView: View {
                             .font(.subheadline)
                             .foregroundColor(Theme.chalk.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    // TEMP (testing): choose the next number. Remove before release.
+                    group(t("בדיקה: המספר הבא", "Testing: next number")) {
+                        HStack {
+                            TextField("000–999", text: $testTarget)
+                                .keyboardType(.numberPad)
+                                .font(.system(size: 18, weight: .bold, design: .monospaced))
+                                .foregroundColor(Theme.chalk)
+                                .padding(10)
+                                .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+                                .environment(\.layoutDirection, .leftToRight)
+                            Button(t("קבעו", "Set")) {
+                                if let n = Int(testTarget), (0...999).contains(n) {
+                                    store.setTarget(n)
+                                    testTarget = ""
+                                }
+                            }
+                            .font(.headline)
+                            .foregroundColor(Theme.plate)
+                            .disabled(Int(testTarget).map { !(0...999).contains($0) } ?? true)
+                        }
+                        Text(t("עכשיו: \(store.targetLabel)", "Now: \(store.targetLabel)"))
+                            .font(.caption)
+                            .foregroundColor(Theme.muted)
                     }
 
                     row(t("יציאה מהחשבון · בקרוב", "Log out · coming soon"), icon: "rectangle.portrait.and.arrow.right")

@@ -167,6 +167,14 @@ final class GameStore: ObservableObject {
         save()
     }
 
+    // TEMP (testing): jump straight to any target. Remove before release.
+    func setTarget(_ number: Int) {
+        saved.target = min(max(number, 0), 999)
+        saved.lastCars = []
+        saved.skipGivenForLast = false
+        save()
+    }
+
     func reset() {
         saved = Saved()
         save()
