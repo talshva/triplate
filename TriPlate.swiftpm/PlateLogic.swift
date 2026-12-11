@@ -177,12 +177,6 @@ enum PlateLogic {
          "Only 8 old plates are a full straight, like 12-345-67 or 76-543-21."),
         ("בערך 1 מכל 1,000 לוחיות ישנות היא פלינדרום, כמו 12-343-21.",
          "About 1 in 1,000 old plates is a palindrome, like 12-343-21."),
-        ("בערך 1 מכל 22 לוחיות ישנות יש שלוש ספרות זהות ברצף.",
-         "About 1 in 22 old plates has three identical digits in a row."),
-        ("כל מספר בין 000 ל-999 מופיע בערך על 1 מכל 1,000 לוחיות ישנות.",
-         "Each number from 000 to 999 appears on about 1 in 1,000 old plates."),
-        ("ברוב הלוחיות החדשות, שלוש הספרות האחרונות הן מספר שמסתיים ב-01 עד 04, כמו 401 או 903.",
-         "On most new plates, the last three digits end in 01 to 04, like 401 or 903."),
         ("בלוחית בת 8 ספרות יש מקום ל-100 מיליון מספרים, פי 10 מהלוחית הישנה.",
          "An 8-digit plate has room for 100 million numbers, 10 times the old plate.")
     ]
