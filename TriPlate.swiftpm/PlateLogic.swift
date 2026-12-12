@@ -108,6 +108,9 @@ enum PlateLogic {
         RareKind(points: 2_500, he: "סימטריה דו-ספרתית", en: "Two-digit symmetry",
                  heRule: "רק שתי ספרות, ונקראת אותו דבר מהסוף או ש-3 הראשונות זהות ל-3 האחרונות", enRule: "Only two digits, and it reads the same backwards or the first 3 match the last 3",
                  example: "30303303", oneIn: 25_000),
+        RareKind(points: 2_400, he: "קבוצות אחידות", en: "Solid groups",
+                 heRule: "כל קבוצה בלוחית בנויה מספרה אחת, כמו 55-777-66", enRule: "Every group of the plate is one repeated digit, like 55-777-66",
+                 example: "5577766", oneIn: 24_000),
         RareKind(points: 650, he: "קפיצות של 2", en: "Jumps of 2",
                  heRule: "5 ספרות צמודות בקפיצות של 2", enRule: "5 digits in a row going up or down by two",
                  example: "1357924", oneIn: 6_400),
@@ -178,6 +181,7 @@ enum PlateLogic {
         var groups: [[Int]] = []
         var start = 0
         for size in sizes { groups.append(Array(d[start..<(start + size)])); start += size }
+        let solidGroups = groups.allSatisfy { Set($0).count == 1 }
         let fullHouse = (0..<2).contains { k in
             let a = groups[k], b = groups[k + 1]
             return a.count != b.count && Set(a).count == 1 && Set(b).count == 1 && a[0] != b[0]
@@ -204,6 +208,7 @@ enum PlateLogic {
             straight >= 6,
             same >= 6,
             Set(d).count == 2 && (d == Array(d.reversed()) || twins),
+            solidGroups,
             jumps >= 5,
             Set(d).count == 2,
             twoTrios,
