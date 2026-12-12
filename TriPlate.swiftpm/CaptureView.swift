@@ -26,8 +26,8 @@ struct CaptureView: View {
                     TopBar { LogoTitle() }
 
                     VStack(spacing: 8) {
-                        Text(store.laps > 0 ? t("המספר הבא למציאה · סיבוב \(store.laps + 1)", "Next number to find · lap \(store.laps + 1)")
-                                            : t("המספר הבא למציאה", "Next number to find"))
+                        Text(store.laps > 0 ? t("המספר הבא · סיבוב \(store.laps + 1)", "Next number · lap \(store.laps + 1)")
+                                            : t("המספר הבא", "Next number"))
                             .font(.headline)
                             .foregroundColor(Theme.muted)
                         NumberPlate(text: store.targetLabel, size: 60)
@@ -70,10 +70,6 @@ struct CaptureView: View {
                             .foregroundColor(Theme.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    Text(t("התמונה נקראת על הטלפון ולא נשמרת. מספר הלוחית המלא נשלח רק למאגר משרד התחבורה, לקבלת פרטי הרכב. הוא נשמר רק בלוחיות נדירות, באוסף שעל הטלפון.",
-                           "The picture is read on the phone and is not saved. The full plate number is sent only to the Transport Ministry registry, for the car's details. It is kept only for rare plates, in the collection on this phone."))
-                        .font(.footnote)
-                        .foregroundColor(Theme.muted)
                 }
                 .padding(16)
             }

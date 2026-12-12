@@ -88,7 +88,7 @@ enum PlateLogic {
                  heRule: "כל הספרות עולות או יורדות באחת", enRule: "Every digit goes up or down by one",
                  example: "1234567", oneIn: 2_400_000),
         RareKind(points: 150_000, he: "פאי", en: "Pi",
-                 heRule: "6 הספרות הראשונות של π: 314159. יש רק 3 כאלה בארץ", enRule: "The first 6 digits of π: 314159. Only 3 exist in Israel",
+                 heRule: "π = 3.14159… והספרות 314159 מופיעות בלוחית. יש רק 3 כאלה בארץ", enRule: "π = 3.14159… and the digits 314159 appear on the plate. Only 3 exist in Israel",
                  example: "31415901", oneIn: 1_600_000),
         RareKind(points: 120_000, he: "כל הספרות זהות", en: "All the same",
                  heRule: "אותה ספרה בכל הלוחית", enRule: "The same digit everywhere",

@@ -58,22 +58,21 @@ struct RulesView: View {
                     InfoBox(title: t("אילו ספרות נספרות", "Which digits count"),
                             text: t("לוחית ישנה (12-345-67): שלוש הספרות האמצעיות.\nלוחית חדשה (123-45-678): שלוש הראשונות או שלוש האחרונות.",
                                     "Old plate (12-345-67): the middle three digits.\nNew plate (123-45-678): the first three or the last three."))
-                    InfoBox(title: t("מציאה: 5 עד 245 נקודות", "A find: 5 to 245 points"),
-                            text: t("מספר שמופיע על פחות רכבים שווה יותר. 601 נמצא על 76,391 רכבים ושווה 5 נקודות, 056 רק על 1,948 ושווה 245. מספר רגיל שווה בערך 90. כל רכב מקדם אתכם פעם אחת בכל סיבוב.",
-                                    "A number that's on fewer cars is worth more. 601 is on 76,391 cars and worth 5 points; 056 is on only 1,948 and worth 245. A typical number is worth about 90. Each car can move you forward once per lap."))
+                    InfoBox(title: t("נקודות על מציאה", "Points for a find"),
+                            text: t("מספר נדיר שווה יותר. כמה הוא שווה כתוב מתחת למספר הבא.",
+                                    "A rare number is worth more. Its value is shown under the next number."))
                     InfoBox(title: t("סיבוב שלם: \(GameStore.lapBonus.formatted()) נקודות", "Full lap: \(GameStore.lapBonus.formatted()) points"),
-                            text: t("מצאתם את 999? זה סיבוב שלם: מקבלים בונוס ענק, והמסע מתחיל שוב מ-000. סיבוב הוא אלף מציאות של עבודה, ולכן הוא שווה יותר מכל לוחית נדירה.",
-                                    "Found 999? That's a full lap: a huge bonus, and the hunt starts again from 000. A lap is a thousand finds of hard work, so it is worth more than any rare plate."))
+                            text: t("מצאתם את 999? מקבלים בונוס ענק ומתחילים שוב מ-000.",
+                                    "Found 999? You get a huge bonus and start again from 000."))
                     InfoBox(title: t("דילוג", "Skip"),
-                            text: t("ראיתם את המספר האחרון שמצאתם על 3 מכוניות שונות? קיבלתם דילוג. אפשר להשתמש בו מיד או לשמור אותו. מחזיקים דילוג אחד בכל פעם.",
-                                    "Seen the last number you found on 3 different cars? You earn a skip. Use it now or keep it. You hold one skip at a time."))
+                            text: t("ראיתם את המספר האחרון שמצאתם על 3 מכוניות שונות? קיבלתם דילוג, לשימוש מיד או אחר כך.",
+                                    "Seen the last number you found on 3 different cars? You earn a skip, to use now or later."))
                     InfoBox(title: t("לוחיות נדירות", "Rare plates"),
-                            text: t("לוחית עם דפוס מיוחד שווה נקודות בונוס, גם אם היא לא המספר שאתם מחפשים. כל רכב מקבל רק את ההתאמה הטובה ביותר, פעם אחת.",
-                                    "A plate with a special pattern earns bonus points, even when it isn't the number you're after. Each car scores only its best match, once."))
-                    RareTable()
+                            text: t("לוחית עם דפוס מיוחד שווה בונוס, גם אם היא לא המספר שאתם מחפשים. הטבלה המלאה בלשונית אוסף.",
+                                    "A plate with a special pattern earns a bonus, even if it isn't the number you're after. The full table is in the Collection tab."))
                     InfoBox(title: t("המרוץ השבועי", "Weekly race"),
-                            text: t("המציאות והנקודות מתאפסות בכל שבוע לטבלה השבועית. ימים ברצף נספרים כשיש לפחות מציאה אחת ביום.",
-                                    "Finds and points start fresh each week for the weekly table. A day counts toward your streak when you make at least one find."))
+                            text: t("כל שבוע מתחיל מאפס. מציאה אחת ביום שומרת על הרצף.",
+                                    "Each week starts from zero. One find a day keeps your streak going."))
                 }
                 .padding(16)
             }
@@ -150,7 +149,7 @@ struct SettingsView: View {
                         introSeen = false
                         dismiss()
                     }) {
-                        row(t("עזרה: הצגת ההדרכה מחדש", "Help: show the walkthrough again"), icon: "questionmark.circle")
+                        row(t("איך משחקים?", "How to play"), icon: "questionmark.circle")
                     }
 
                     group(t("אודות", "About")) {

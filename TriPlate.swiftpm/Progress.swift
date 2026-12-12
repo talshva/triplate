@@ -102,8 +102,8 @@ struct WallView: View {
         let target = store.target
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
-                legend(Theme.plate, t("נמצא", "Found"))
-                legend(Theme.go, t("היעד", "Target"))
+                legend(Theme.go, t("נמצא", "Found"))
+                legend(Theme.plate, t("המספר הבא", "Next"))
                 legend(Theme.line, t("דילוג", "Skipped"))
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 10), spacing: 3) {
@@ -115,7 +115,7 @@ struct WallView: View {
                         .foregroundColor(found || n == target ? Theme.ink : Theme.muted)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
-                        .background(n == target ? Theme.go : (found ? Theme.plate : (isSkipped ? Theme.line : Theme.panel)))
+                        .background(n == target ? Theme.plate : (found ? Theme.go : (isSkipped ? Theme.line : Theme.panel)))
                 }
             }
             .environment(\.layoutDirection, .leftToRight)
