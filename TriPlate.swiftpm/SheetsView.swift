@@ -59,8 +59,8 @@ struct RulesView: View {
                             text: t("לוחית ישנה (12-345-67): שלוש הספרות האמצעיות.\nלוחית חדשה (123-45-678): שלוש הראשונות או שלוש האחרונות.",
                                     "Old plate (12-345-67): the middle three digits.\nNew plate (123-45-678): the first three or the last three."))
                     InfoBox(title: t("נקודות על מציאה", "Points for a find"),
-                            text: t("מספר נדיר שווה יותר. כמה הוא שווה כתוב מתחת למספר הבא.",
-                                    "A rare number is worth more. Its value is shown under the next number."))
+                            text: t("\(GameStore.oldPlatePoints) בלוחית ישנה, \(GameStore.newPlatePoints) בלוחית חדשה.",
+                                    "\(GameStore.oldPlatePoints) on an old plate, \(GameStore.newPlatePoints) on a new one."))
                     InfoBox(title: t("סיבוב שלם: \(GameStore.lapBonus.formatted()) נקודות", "Full lap: \(GameStore.lapBonus.formatted()) points"),
                             text: t("מצאתם את 999? מקבלים בונוס ענק ומתחילים שוב מ-000.",
                                     "Found 999? You get a huge bonus and start again from 000."))

@@ -37,8 +37,9 @@ struct ScanOutcome: Equatable {
 }
 
 final class GameStore: ObservableObject {
-    /// Points for finding the current target: harder numbers (on fewer cars) are worth more.
-    var targetPoints: Int { NumberOdds.findPoints(saved.target) }
+    /// Points for a find. Old plates are rarer than new ones, so they are worth a little more.
+    static let oldPlatePoints = 100
+    static let newPlatePoints = 75
     /// A lap is a thousand finds of steady effort, so it is worth more than any single lucky plate.
     static let lapBonus = 500_000
     static let sightingsForSkip = 3
@@ -119,7 +120,7 @@ final class GameStore: ObservableObject {
                 saved.findCars.append(car)
                 saved.lastCars = [car]
                 saved.skipGivenForLast = false
-                let worth = NumberOdds.findPoints(saved.target)
+                let worth = read.digits.count == 7 ? GameStore.oldPlatePoints : GameStore.newPlatePoints
                 saved.points += worth
                 card.number = out.foundNumber
                 card.points += worth

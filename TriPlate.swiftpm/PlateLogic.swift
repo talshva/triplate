@@ -114,6 +114,9 @@ enum PlateLogic {
         RareKind(points: 400, he: "רק שתי ספרות", en: "Only two digits",
                  heRule: "כל הלוחית בנויה משתי ספרות בלבד", enRule: "The whole plate uses just two digits",
                  example: "5585558", oneIn: 3_900),
+        RareKind(points: 400, he: "שתי שלישיות", en: "Two trios",
+                 heRule: "שתי שלישיות של ספרות זהות, כמו 222 ו-777", enRule: "Two runs of three identical digits, like 222 and 777",
+                 example: "2225777", oneIn: 3_900),
         RareKind(points: 350, he: "5 זהות", en: "5 of a kind",
                  heRule: "5 ספרות זהות צמודות", enRule: "5 identical digits side by side",
                  example: "1888882", oneIn: 3_600),
@@ -126,15 +129,15 @@ enum PlateLogic {
         RareKind(points: 180, he: "תאומים", en: "Twins",
                  heRule: "בלוחית חדשה: 3 הראשונות זהות ל-3 האחרונות", enRule: "New plate: the first 3 match the last 3",
                  example: "40145401", oneIn: 1_800),
+        RareKind(points: 80, he: "פול האוס", en: "Full house",
+                 heRule: "זוג ושלישייה בקבוצות הלוחית, כמו 22-333", enRule: "A pair and a triple in the plate's own groups, like 22-333",
+                 example: "2233314", oneIn: 800),
         RareKind(points: 35, he: "זיגזג", en: "Zigzag",
                  heRule: "5 ספרות צמודות לפחות ששתיים מהן מתחלפות", enRule: "At least 5 digits in a row with two taking turns",
                  example: "4040491", oneIn: 330),
         RareKind(points: 30, he: "4 זהות", en: "4 of a kind",
                  heRule: "4 ספרות זהות צמודות", enRule: "4 identical digits side by side",
                  example: "2666619", oneIn: 290),
-        RareKind(points: 20, he: "פול האוס", en: "Full house",
-                 heRule: "זוג ושלישייה צמודים", enRule: "A pair and a triple side by side",
-                 example: "3388814", oneIn: 200),
         RareKind(points: 3, he: "3 זהות", en: "3 of a kind",
                  heRule: "3 ספרות זהות צמודות", enRule: "3 identical digits side by side",
                  example: "5022271", oneIn: 27),
@@ -169,10 +172,23 @@ enum PlateLogic {
         let straight = steps(1)
         let jumps = steps(2)
         let zigzag = longest(n - 2, { d[$0 + 2] == d[$0] && d[$0 + 1] != d[$0] }) + 2
-        let fullHouse = (0...(n - 5)).contains { i in
-            (d[i] == d[i + 1] && d[i + 1] != d[i + 2] && d[i + 2] == d[i + 3] && d[i + 3] == d[i + 4]) ||
-            (d[i] == d[i + 1] && d[i + 1] == d[i + 2] && d[i + 2] != d[i + 3] && d[i + 3] == d[i + 4])
+        // Full house: one of the plate's groups is a pair and the next a triple (or the other way),
+        // of two different digits, e.g. 22-333-xx or 444-55-xxx.
+        let sizes = n == 7 ? [2, 3, 2] : [3, 2, 3]
+        var groups: [[Int]] = []
+        var start = 0
+        for size in sizes { groups.append(Array(d[start..<(start + size)])); start += size }
+        let fullHouse = (0..<2).contains { k in
+            let a = groups[k], b = groups[k + 1]
+            return a.count != b.count && Set(a).count == 1 && Set(b).count == 1 && a[0] != b[0]
         }
+        // Two trios: two separate runs of three or more identical digits.
+        var runs: [Int] = []
+        var run = 1
+        for i in 1...n {
+            if i < n && d[i] == d[i - 1] { run += 1 } else { runs.append(run); run = 1 }
+        }
+        let twoTrios = runs.filter { $0 >= 3 }.count >= 2
         let twoPairs = (0...(n - 4)).contains { i in
             d[i] == d[i + 1] && d[i + 1] != d[i + 2] && d[i + 2] == d[i + 3]
         }
@@ -190,13 +206,14 @@ enum PlateLogic {
             Set(d).count == 2 && (d == Array(d.reversed()) || twins),
             jumps >= 5,
             Set(d).count == 2,
+            twoTrios,
             same >= 5,
             straight >= 5,
             d == Array(d.reversed()),
             twins,
+            fullHouse,
             zigzag >= 5,
             same >= 4,
-            fullHouse,
             same >= 3,
             twoPairs,
             Set(d).count == n
