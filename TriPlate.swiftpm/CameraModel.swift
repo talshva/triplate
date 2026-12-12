@@ -481,7 +481,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 total += 1
                 // Judged by proportions, so a plate in shade or at night still counts as yellow.
                 let warm = (r + g) / 2
-                if r > 35, g > 28, g * 100 > r * 55, b * 100 < min(r, g) * 62, warm - b > max(12, warm / 4) { yellow += 1 }
+                if r > 12, g > 10, g * 100 > r * 40, b * 100 < min(r, g) * 65, warm - b > max(6, warm / 5) { yellow += 1 }
                 x += stepX
             }
             y += stepY
