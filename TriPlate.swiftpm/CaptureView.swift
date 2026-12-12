@@ -11,6 +11,7 @@ struct CaptureView: View {
     @State private var note: String?
     @State private var noteGood = false
     @State private var confirmSkip = false
+    @State private var noteToken = 0
     @State private var factIndex = Int.random(in: 0..<PlateLogic.facts.count)
 
     private var t: Wording { Wording(he: lang == "he") }
@@ -131,14 +132,17 @@ struct CaptureView: View {
         show(text, good: good)
     }
 
-    private func show(_ text: String, good: Bool, seconds: Double = 1.8) {
+    /// Shows a note on the camera and goes straight back to scanning; the note fades by itself.
+    private func show(_ text: String, good: Bool, seconds: Double = 2.5) {
+        noteToken += 1
+        let token = noteToken
         withAnimation { note = text; noteGood = good }
         if good {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
+        if store.celebration == nil { cam.resume() }
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
-            withAnimation { note = nil }
-            if store.celebration == nil { cam.resume() }
+            if token == noteToken { withAnimation { note = nil } }
         }
     }
 

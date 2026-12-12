@@ -29,6 +29,9 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     // Touched only on videoQueue.
     private var paused = false
     private var lastRun = Date.distantPast
+    /// Plates reported in the last few seconds, so the same plate isn't reported again
+    /// while it is still in front of the camera.
+    private var recent: [String: Date] = [:]
     private var votes: [(digits: String, time: Date)] = []
     private var frameCount = 0
     private let ciContext = CIContext()
@@ -239,7 +242,10 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         // Confirm only when two readings within a short time agree.
         votes.append((digits, now))
         votes.removeAll { now.timeIntervalSince($0.time) > 2.5 }
+        recent = recent.filter { now.timeIntervalSince($0.value) < 6 }
+        if recent[digits] != nil { return }
         if votes.filter({ $0.digits == digits }).count >= 2 {
+            recent[digits] = now
             paused = true
             votes.removeAll()
             DispatchQueue.main.async {
