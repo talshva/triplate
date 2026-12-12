@@ -141,6 +141,9 @@ enum PlateLogic {
         RareKind(points: 30, he: "4 זהות", en: "4 of a kind",
                  heRule: "4 ספרות זהות צמודות", enRule: "4 identical digits side by side",
                  example: "2666619", oneIn: 290),
+        RareKind(points: 25, he: "זוגות בקצוות", en: "Pairs at the ends",
+                 heRule: "שתי קבוצות של זוג ספרות זהות, כמו 55-328-66", enRule: "Two groups that are each a pair, like 55-328-66",
+                 example: "5532866", oneIn: 240),
         RareKind(points: 3, he: "3 זהות", en: "3 of a kind",
                  heRule: "3 ספרות זהות צמודות", enRule: "3 identical digits side by side",
                  example: "5022271", oneIn: 27),
@@ -182,6 +185,7 @@ enum PlateLogic {
         var start = 0
         for size in sizes { groups.append(Array(d[start..<(start + size)])); start += size }
         let solidGroups = groups.allSatisfy { Set($0).count == 1 }
+        let groupPairs = groups.filter { $0.count == 2 && $0[0] == $0[1] }.count >= 2
         let fullHouse = (0..<2).contains { k in
             let a = groups[k], b = groups[k + 1]
             return a.count != b.count && Set(a).count == 1 && Set(b).count == 1 && a[0] != b[0]
@@ -219,6 +223,7 @@ enum PlateLogic {
             fullHouse,
             zigzag >= 5,
             same >= 4,
+            groupPairs,
             same >= 3,
             twoPairs,
             Set(d).count == n
