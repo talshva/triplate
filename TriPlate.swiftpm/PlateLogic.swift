@@ -83,6 +83,9 @@ enum PlateLogic {
     /// Best first. A plate scores only its best match. Odds are for old 7-digit plates.
     /// Points follow the odds: about 1 point for every 10 plates you would have to look at.
     static let kinds: [RareKind] = [
+        RareKind(points: 200_000, he: "פאי", en: "Pi",
+                 heRule: "6 הספרות הראשונות של π: 314159. יש רק 3 כאלה בארץ", enRule: "The first 6 digits of π: 314159. Only 3 exist in Israel",
+                 example: "31415901", oneIn: 1_000_000),
         RareKind(points: 200_000, he: "יחס הזהב", en: "Golden ratio",
                  heRule: "הספרות הראשונות של יחס הזהב: 1.618033", enRule: "The first digits of the golden ratio: 1.618033",
                  example: "1618033", oneIn: 10_000_000),
@@ -95,6 +98,9 @@ enum PlateLogic {
         RareKind(points: 10_000, he: "זיגזג מלא", en: "Full zigzag",
                  heRule: "שתי ספרות מתחלפות לכל האורך", enRule: "Two digits take turns all the way",
                  example: "3535353", oneIn: 111_000),
+        RareKind(points: 10_000, he: "פאי קטן", en: "Little pi",
+                 heRule: "5 הספרות הראשונות של π: 31415", enRule: "The first 5 digits of π: 31415",
+                 example: "3141537", oneIn: 90_000),
         RareKind(points: 5_000, he: "רצף של 6", en: "Straight of 6",
                  heRule: "6 ספרות צמודות שעולות או יורדות באחת", enRule: "6 digits in a row going up or down by one",
                  example: "8123456", oneIn: 52_000),
@@ -176,10 +182,12 @@ enum PlateLogic {
 
         // Same order as `kinds`.
         let matches: [Bool] = [
+            digits.contains("314159"),
             digits == "1618033",
             straight == n,
             same == n,
             zigzag == n,
+            digits.contains("31415"),
             straight >= 6,
             same >= 6,
             (1..<n).allSatisfy { d[$0] > d[$0 - 1] } || (1..<n).allSatisfy { d[$0] < d[$0 - 1] },
