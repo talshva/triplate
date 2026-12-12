@@ -61,8 +61,8 @@ struct RareTable: View {
                 .font(.headline)
                 .foregroundColor(Theme.chalk)
                 .padding(.bottom, 4)
-            Text(t("הנקודות לפי הסיכוי: בערך נקודה אחת על כל 10 לוחיות שצריך לראות עד שמוצאים. כל רכב מקבל רק את ההתאמה הטובה ביותר שלו, פעם אחת. הסיכויים הם ללוחית ישנה.",
-                   "Points follow the odds: about 1 point for every 10 plates you'd have to see to find one. Each car scores only its best match, once. Odds are for old plates."))
+            Text(t("הסיכויים נספרו מכל הרכבים הרשומים בארץ. הנקודות לפי הסיכוי: בערך נקודה אחת על כל 10 רכבים שצריך לראות עד שמוצאים. כל רכב מקבל רק את ההתאמה הטובה ביותר שלו, פעם אחת.",
+                   "Odds are counted from every registered vehicle in Israel. Points follow the odds: about 1 point for every 10 cars you'd have to see to find one. Each car scores only its best match, once."))
                 .font(.footnote)
                 .foregroundColor(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
