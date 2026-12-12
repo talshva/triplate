@@ -4,6 +4,7 @@ import UIKit
 /// The main tab: the number to find, the camera, and a short note after each read.
 struct CaptureView: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var drive: DriveMonitor
     @AppStorage("lang") private var lang = "he"
     @StateObject private var cam = CameraModel()
     @State private var pinchStart: CGFloat = 1
@@ -36,6 +37,13 @@ struct CaptureView: View {
                     .animation(.spring(response: 0.5, dampingFraction: 0.6), value: store.targetLabel)
 
                     cameraBox
+                    // TEMP (testing): what the reader last saw. Remove before release.
+                    Text(cam.lastText.isEmpty ? t("עדיין לא נקרא טקסט", "No text read yet") : cam.lastText)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(Theme.muted)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .environment(\.layoutDirection, .leftToRight)
                     zoomRow
                     factBox
 
@@ -64,10 +72,14 @@ struct CaptureView: View {
             }
         }
         .onAppear {
+            if drive.locked { return }
             cam.start()
             if store.celebration == nil { cam.resume() }
         }
         .onDisappear { cam.stop() }
+        .onChange(of: drive.locked) { locked in
+            if locked { cam.stop() } else { cam.start() }
+        }
         .onChange(of: cam.found) { read in
             guard let read = read else { return }
             handle(read)
@@ -137,7 +149,27 @@ struct CaptureView: View {
     private var cameraBox: some View {
         GeometryReader { geo in
             ZStack {
-                if cam.denied {
+                if drive.locked {
+                    VStack(spacing: 12) {
+                        Image(systemName: "car.fill")
+                            .font(.system(size: 34, weight: .bold))
+                            .foregroundColor(Theme.plate)
+                        Text(t("נראה שאתם בנסיעה. המצלמה כבויה כדי שלא תצלמו בזמן נהיגה.",
+                               "Looks like you're in a moving car. The camera is off so nobody scans while driving."))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                        Button(action: { drive.passenger = true }) {
+                            Text(t("אני נוסע/ת, לא נהג/ת", "I'm a passenger, not the driver"))
+                                .font(.headline)
+                                .foregroundColor(Theme.ink)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .background(Theme.plate)
+                        }
+                    }
+                    .padding(16)
+                } else if cam.denied {
                     Text(t("אין גישה למצלמה. אפשרו אותה בהגדרות > TriPlate.",
                            "No camera access. Allow it in Settings > TriPlate."))
                         .multilineTextAlignment(.center)

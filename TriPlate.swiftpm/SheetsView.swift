@@ -85,6 +85,7 @@ struct RulesView: View {
 
 struct SettingsView: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var drive: DriveMonitor
     @Environment(\.dismiss) private var dismiss
     @AppStorage("lang") private var lang = "he"
     @AppStorage("appearance") private var appearance = "system"
@@ -179,6 +180,9 @@ struct SettingsView: View {
                         Text(t("עכשיו: \(store.targetLabel)", "Now: \(store.targetLabel)"))
                             .font(.caption)
                             .foregroundColor(Theme.muted)
+                        Toggle(t("הדמיית נסיעה ברכב", "Pretend to be in a moving car"), isOn: $drive.simulate)
+                            .foregroundColor(Theme.chalk)
+                            .tint(Theme.plate)
                     }
 
                     row(t("יציאה מהחשבון · בקרוב", "Log out · coming soon"), icon: "rectangle.portrait.and.arrow.right")

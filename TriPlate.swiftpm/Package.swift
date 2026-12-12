@@ -26,7 +26,8 @@ let package = Package(
                 .portrait
             ],
             capabilities: [
-                .camera(purposeString: "TriPlate reads licence plates with the camera. Photos are not saved or uploaded.")
+                .camera(purposeString: "TriPlate reads licence plates with the camera. Photos are not saved or uploaded."),
+                .motion(purposeString: "TriPlate pauses the camera while you are driving, unless you confirm you are a passenger.")
             ]
         )
     ],

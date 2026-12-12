@@ -243,6 +243,7 @@ struct LanguageButton: View {
 /// The bar at the top of every tab: title, rules, settings and language.
 struct TopBar<Title: View>: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var drive: DriveMonitor
     @State private var showRules = false
     @State private var showSettings = false
     private let title: Title
@@ -266,6 +267,7 @@ struct TopBar<Title: View>: View {
         .sheet(isPresented: $showSettings) {
             SettingsView()
                 .environmentObject(store)
+                .environmentObject(drive)
         }
     }
 
