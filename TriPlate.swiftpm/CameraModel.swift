@@ -101,6 +101,18 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         }
 
         // Depth, to tell how far away a plate is (a screen in the hand is very close).
+        // The 1080p preset's format has no depth, so pick the largest video format (up to 1920 wide) that has.
+        let withDepth = camera.formats.filter {
+            !$0.supportedDepthDataFormats.isEmpty &&
+                CMVideoFormatDescriptionGetDimensions($0.formatDescription).width <= 1920
+        }
+        if let format = withDepth.max(by: {
+            CMVideoFormatDescriptionGetDimensions($0.formatDescription).width <
+                CMVideoFormatDescriptionGetDimensions($1.formatDescription).width
+        }), (try? camera.lockForConfiguration()) != nil {
+            camera.activeFormat = format
+            camera.unlockForConfiguration()
+        }
         let depthOutput = AVCaptureDepthDataOutput()
         if session.canAddOutput(depthOutput) {
             session.addOutput(depthOutput)
@@ -115,7 +127,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 let type = CMFormatDescriptionGetMediaSubType($0.formatDescription)
                 return type == kCVPixelFormatType_DepthFloat32 || type == kCVPixelFormatType_DepthFloat16
             }
-            depthStatus = formats.isEmpty ? "no depth formats" : "waiting for depth"
+            depthStatus = formats.isEmpty ? "no depth formats (\(withDepth.count) with depth)" : "waiting for depth"
             if let best = formats.max(by: {
                 CMVideoFormatDescriptionGetDimensions($0.formatDescription).width <
                     CMVideoFormatDescriptionGetDimensions($1.formatDescription).width
