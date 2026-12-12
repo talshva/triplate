@@ -83,12 +83,6 @@ enum PlateLogic {
     /// Best first. A plate scores only its best match. Odds are for old 7-digit plates.
     /// Points follow the odds: about 1 point for every 10 plates you would have to look at.
     static let kinds: [RareKind] = [
-        RareKind(points: 200_000, he: "פאי", en: "Pi",
-                 heRule: "הספרות הראשונות של π: 3.141592", enRule: "The first digits of π: 3.141592",
-                 example: "3141592", oneIn: 10_000_000),
-        RareKind(points: 200_000, he: "המספר e", en: "The number e",
-                 heRule: "הספרות הראשונות של e: 2.718281", enRule: "The first digits of e: 2.718281",
-                 example: "2718281", oneIn: 10_000_000),
         RareKind(points: 200_000, he: "יחס הזהב", en: "Golden ratio",
                  heRule: "הספרות הראשונות של יחס הזהב: 1.618033", enRule: "The first digits of the golden ratio: 1.618033",
                  example: "1618033", oneIn: 10_000_000),
@@ -182,8 +176,6 @@ enum PlateLogic {
 
         // Same order as `kinds`.
         let matches: [Bool] = [
-            digits == "3141592",
-            digits == "2718281",
             digits == "1618033",
             straight == n,
             same == n,
