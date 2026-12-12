@@ -12,6 +12,8 @@ struct CaptureView: View {
     @State private var noteGood = false
     @State private var confirmSkip = false
     @State private var noteToken = 0
+    /// Where the player last tapped to focus, shown briefly as a square.
+    @State private var focusMark: CGPoint?
     @State private var factIndex = Int.random(in: 0..<PlateLogic.facts.count)
 
     private var t: Wording { Wording(he: lang == "he") }
@@ -199,7 +201,21 @@ struct CaptureView: View {
                         .foregroundColor(Theme.chalk)
                         .padding()
                 } else {
-                    CameraPreview(session: cam.session)
+                    CameraPreview(session: cam.session) { point, devicePoint in
+                        cam.focus(at: devicePoint)
+                        withAnimation(.easeOut(duration: 0.15)) { focusMark = point }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                            if focusMark == point { withAnimation { focusMark = nil } }
+                        }
+                    }
+                    if let mark = focusMark {
+                        Rectangle()
+                            .stroke(Theme.plate, lineWidth: 2)
+                            .frame(width: 70, height: 70)
+                            .position(mark)
+                            .allowsHitTesting(false)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
                     // The guide box matches the band of the picture that is searched.
                     Rectangle()
                         .stroke(cam.found == nil ? Theme.plate : Theme.go,
@@ -275,6 +291,17 @@ struct CaptureView: View {
                    in: 1...max(cam.maxZoom, 2))
                 .tint(Theme.plate)
                 .environment(\.layoutDirection, .leftToRight)
+            if cam.hasTorch {
+                Button(action: { cam.setTorch(!cam.torchOn) }) {
+                    Image(systemName: cam.torchOn ? "flashlight.on.fill" : "flashlight.off.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundColor(cam.torchOn ? Theme.ink : Theme.chalk)
+                        .frame(width: 40, height: 34)
+                        .background(cam.torchOn ? Theme.plate : Color.clear)
+                        .overlay(Rectangle().stroke(Theme.line, lineWidth: 1.5))
+                }
+                .accessibilityLabel(t("פנס", "Torch"))
+            }
         }
     }
 }

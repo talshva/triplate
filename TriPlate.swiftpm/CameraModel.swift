@@ -12,6 +12,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     @Published var found: PlateRead?
     @Published var lastText = ""
     @Published var framesRead = 0
+    @Published var torchOn = false
+    @Published var hasTorch = false
     @Published var zoom: CGFloat = 1
     @Published var maxZoom: CGFloat = 5
 
@@ -53,6 +55,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     }
 
     func stop() {
+        DispatchQueue.main.async { self.torchOn = false }
         sessionQueue.async {
             if self.session.isRunning { self.session.stopRunning() }
         }
@@ -67,6 +70,41 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     }
 
     /// `value` is what the player sees: 1 is the normal lens.
+    func setTorch(_ on: Bool) {
+        guard let device = device, device.hasTorch else { return }
+        torchOn = on
+        sessionQueue.async {
+            do {
+                try device.lockForConfiguration()
+                if on {
+                    try device.setTorchModeOn(level: AVCaptureDevice.maxAvailableTorchLevel)
+                } else {
+                    device.torchMode = .off
+                }
+                device.unlockForConfiguration()
+            } catch {}
+        }
+    }
+
+    /// Focus and expose on a point of the picture (device coordinates, 0 to 1).
+    func focus(at point: CGPoint) {
+        guard let device = device else { return }
+        sessionQueue.async {
+            do {
+                try device.lockForConfiguration()
+                if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(.continuousAutoFocus) {
+                    device.focusPointOfInterest = point
+                    device.focusMode = .continuousAutoFocus
+                }
+                if device.isExposurePointOfInterestSupported, device.isExposureModeSupported(.continuousAutoExposure) {
+                    device.exposurePointOfInterest = point
+                    device.exposureMode = .continuousAutoExposure
+                }
+                device.unlockForConfiguration()
+            } catch {}
+        }
+    }
+
     func setZoom(_ value: CGFloat) {
         let clamped = min(max(value, 1), maxZoom)
         zoom = clamped
@@ -156,6 +194,10 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         } catch {}
 
         device = camera
+
+        let torch = camera.hasTorch
+
+        DispatchQueue.main.async { self.hasTorch = torch }
         baseZoom = base
         configured = true
         DispatchQueue.main.async {
@@ -437,7 +479,9 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 let g = Int(bytes[offset + 1])
                 let r = Int(bytes[offset + 2])
                 total += 1
-                if r > 110, g > 85, b * 100 < min(r, g) * 62, (r + g) / 2 - b > 45 { yellow += 1 }
+                // Judged by proportions, so a plate in shade or at night still counts as yellow.
+                let warm = (r + g) / 2
+                if r > 35, g > 28, g * 100 > r * 55, b * 100 < min(r, g) * 62, warm - b > max(12, warm / 4) { yellow += 1 }
                 x += stepX
             }
             y += stepY
@@ -449,18 +493,36 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
 /// Shows the live camera picture.
 struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
+    /// Called on a tap with the point in the view and the matching point of the picture (0 to 1).
+    var onTap: ((CGPoint, CGPoint) -> Void)?
 
     final class PreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
         var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
     }
 
+    final class Coordinator: NSObject {
+        var onTap: ((CGPoint, CGPoint) -> Void)?
+
+        @objc func tapped(_ gesture: UITapGestureRecognizer) {
+            guard let view = gesture.view as? PreviewView else { return }
+            let point = gesture.location(in: view)
+            onTap?(point, view.previewLayer.captureDevicePointConverted(fromLayerPoint: point))
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeUIView(context: Context) -> PreviewView {
         let view = PreviewView()
         view.previewLayer.session = session
         view.previewLayer.videoGravity = .resizeAspectFill
+        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator,
+                                                         action: #selector(Coordinator.tapped(_:))))
         return view
     }
 
-    func updateUIView(_ uiView: PreviewView, context: Context) {}
+    func updateUIView(_ uiView: PreviewView, context: Context) {
+        context.coordinator.onTap = onTap
+    }
 }
