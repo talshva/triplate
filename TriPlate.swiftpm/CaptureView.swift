@@ -11,8 +11,6 @@ struct CaptureView: View {
     @State private var note: String?
     @State private var noteGood = false
     @State private var confirmSkip = false
-    /// A read whose plate was not in the registry, waiting for the player to confirm it.
-    @State private var pending: PlateRead?
     @State private var factIndex = Int.random(in: 0..<PlateLogic.facts.count)
 
     private var t: Wording { Wording(he: lang == "he") }
@@ -106,29 +104,20 @@ struct CaptureView: View {
             switch state {
             case .found(let info):
                 withAnimation { note = nil }
-                count(read, info: info, verified: true)
+                count(read, info: info)
             case .notFound:
-                withAnimation { note = nil; pending = read }
+                show(t("\(read.countingNumbers.joined(separator: " / ")) · המספר לא נמצא במאגר. אם זו תמונה מהאינטרנט… לא יפה לרמות 😉 המשחק הוא בשביל הכיף.",
+                       "\(read.countingNumbers.joined(separator: " / ")) · Not in the registry. If that's a picture from the internet… cheating isn't cool 😉 The game is for fun."),
+                     good: false, seconds: 3.5)
             default:
                 show(t("אין חיבור למאגר. נסו שוב כשיש אינטרנט.", "Can't reach the registry. Try again when you're online."), good: false)
             }
         }
     }
 
-    /// The player answered the "not in the registry" question.
-    private func answerPending(_ yes: Bool) {
-        guard let read = pending else { return }
-        withAnimation { pending = nil }
-        if yes {
-            count(read, info: nil, verified: false)
-        } else {
-            cam.resume()
-        }
-    }
-
-    private func count(_ read: PlateRead, info: CarInfo?, verified: Bool) {
+    private func count(_ read: PlateRead, info: CarInfo?) {
         let wanted = store.targetLabel
-        let outcome = store.process(read, verified: verified)
+        let outcome = store.process(read)
         factIndex = (factIndex + 1) % PlateLogic.facts.count
         if let cardID = outcome.cardID {
             // The celebration takes over; the camera resumes when it closes.
@@ -142,14 +131,14 @@ struct CaptureView: View {
         show(text, good: good)
     }
 
-    private func show(_ text: String, good: Bool) {
+    private func show(_ text: String, good: Bool, seconds: Double = 1.8) {
         withAnimation { note = text; noteGood = good }
         if good {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
             withAnimation { note = nil }
-            if store.celebration == nil, pending == nil { cam.resume() }
+            if store.celebration == nil { cam.resume() }
         }
     }
 
@@ -220,37 +209,6 @@ struct CaptureView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(8)
                         .environment(\.layoutDirection, .leftToRight)
-                    if let read = pending {
-                        VStack(spacing: 10) {
-                            PlateView(read: read, size: 22)
-                            Text(t("המספר לא נמצא במאגר הרכבים (אין בו רכבים מלפני 1996 ומשאיות). זה המספר הנכון?",
-                                   "This number isn't in the vehicle registry (it has no cars from before 1996 or trucks). Is it right?"))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundColor(.white)
-                                .multilineTextAlignment(.center)
-                            HStack(spacing: 10) {
-                                Button(action: { answerPending(true) }) {
-                                    Text(t("כן, לספור", "Yes, count it"))
-                                        .font(.headline)
-                                        .foregroundColor(Theme.ink)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 10)
-                                        .background(Theme.plate)
-                                }
-                                Button(action: { answerPending(false) }) {
-                                    Text(t("לא, לסרוק שוב", "No, scan again"))
-                                        .font(.headline)
-                                        .foregroundColor(.white)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 10)
-                                        .overlay(Rectangle().stroke(Color.white, lineWidth: 1.5))
-                                }
-                            }
-                        }
-                        .padding(14)
-                        .background(Color.black.opacity(0.8))
-                        .padding(10)
-                    }
                     if let note = note {
                         Text(note)
                             .font(.headline)

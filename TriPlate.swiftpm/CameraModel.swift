@@ -34,6 +34,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private let ciContext = CIContext()
     /// The latest depth map, on phones with two or more back lenses. Used on the video queue only.
     private var latestDepth: AVDepthData?
+    /// TEMP (testing): why there is no depth, when there isn't.
+    private var depthStatus = "no depth output"
 
     func start() {
         AVCaptureDevice.requestAccess(for: .video) { granted in
@@ -113,6 +115,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 let type = CMFormatDescriptionGetMediaSubType($0.formatDescription)
                 return type == kCVPixelFormatType_DepthFloat32 || type == kCVPixelFormatType_DepthFloat16
             }
+            depthStatus = formats.isEmpty ? "no depth formats" : "waiting for depth"
             if let best = formats.max(by: {
                 CMVideoFormatDescriptionGetDimensions($0.formatDescription).width <
                     CMVideoFormatDescriptionGetDimensions($1.formatDescription).width
@@ -241,7 +244,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
 
     /// The distance to the middle of `rect` (normalised, origin bottom-left), for the test line.
     private func distanceLabel(in rect: CGRect) -> String {
-        guard let raw = latestDepth else { return "dist ?" }
+        guard let raw = latestDepth else { return "dist ? (\(depthStatus))" }
         let depth = raw.depthDataType == kCVPixelFormatType_DepthFloat32
             ? raw : raw.converting(toDepthDataType: kCVPixelFormatType_DepthFloat32)
         let map = depth.depthDataMap
