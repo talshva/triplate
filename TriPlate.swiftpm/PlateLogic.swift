@@ -84,9 +84,6 @@ enum PlateLogic {
     /// in the registry (Dec 2026, 4.72 million). Points: about 1 for every 10 cars a player
     /// would have to see, capped at 250,000 so a full lap stays the top prize.
     static let kinds: [RareKind] = [
-        RareKind(points: 250_000, he: "יחס הזהב", en: "Golden ratio",
-                 heRule: "הספרות הראשונות של יחס הזהב: 1.618033", enRule: "The first digits of the golden ratio: 1.618033",
-                 example: "1618033", oneIn: 4_700_000),
         RareKind(points: 250_000, he: "רצף מלא", en: "Full straight",
                  heRule: "כל הספרות עולות או יורדות באחת", enRule: "Every digit goes up or down by one",
                  example: "1234567", oneIn: 2_400_000),
@@ -108,6 +105,9 @@ enum PlateLogic {
         RareKind(points: 5_000, he: "6 זהות", en: "6 of a kind",
                  heRule: "6 ספרות זהות צמודות", enRule: "6 identical digits side by side",
                  example: "4000000", oneIn: 47_000),
+        RareKind(points: 2_500, he: "סימטריה דו-ספרתית", en: "Two-digit symmetry",
+                 heRule: "רק שתי ספרות, ונקראת אותו דבר מהסוף או ש-3 הראשונות זהות ל-3 האחרונות", enRule: "Only two digits, and it reads the same backwards or the first 3 match the last 3",
+                 example: "30303303", oneIn: 25_000),
         RareKind(points: 650, he: "קפיצות של 2", en: "Jumps of 2",
                  heRule: "5 ספרות צמודות בקפיצות של 2", enRule: "5 digits in a row going up or down by two",
                  example: "1357924", oneIn: 6_400),
@@ -180,7 +180,6 @@ enum PlateLogic {
 
         // Same order as `kinds`.
         let matches: [Bool] = [
-            digits == "1618033",
             straight == n,
             digits.contains("314159"),
             same == n,
@@ -188,6 +187,7 @@ enum PlateLogic {
             zigzag == n,
             straight >= 6,
             same >= 6,
+            Set(d).count == 2 && (d == Array(d.reversed()) || twins),
             jumps >= 5,
             Set(d).count == 2,
             same >= 5,

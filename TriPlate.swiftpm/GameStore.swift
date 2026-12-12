@@ -109,7 +109,9 @@ final class GameStore: ObservableObject {
         var keepCard = false
 
         let previous: Int? = saved.target > 0 ? saved.target - 1 : ((saved.laps ?? 0) > 0 ? 999 : nil)
-        if numbers.contains(GameStore.label(saved.target)) {
+        // A plate the registry doesn't know never moves the hunt forward; it can only score as rare.
+        if !verified {
+        } else if numbers.contains(GameStore.label(saved.target)) {
             if saved.findCars.contains(car) {
                 out.alreadyUsed = true
             } else {

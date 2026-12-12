@@ -203,6 +203,14 @@ struct StickerCard: View {
                     .font(large ? .body : .caption)
                     .foregroundColor(Theme.ink.opacity(0.75))
             }
+            if card.unverified == true {
+                Text(t("לא מאומת · לא נמצא במאגר", "Unverified · not in the registry"))
+                    .font(.caption2.weight(.bold))
+                    .foregroundColor(Theme.ink.opacity(0.7))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .overlay(Rectangle().stroke(Theme.ink.opacity(0.4), lineWidth: 1))
+            }
             if let rare = rare {
                 Text(rare)
                     .font((large ? Font.subheadline : Font.caption).weight(.bold))

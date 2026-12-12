@@ -112,6 +112,11 @@ struct CaptureView: View {
             case .found(let info):
                 withAnimation { note = nil }
                 count(read, info: info)
+            case .notFound where read.rarity?.collectible == true:
+                // Some real cars are missing from the registry. A rare one still goes to the album,
+                // marked unverified and kept off the public board.
+                withAnimation { note = nil }
+                count(read, info: nil, verified: false)
             case .notFound:
                 show(t("\(read.countingNumbers.joined(separator: " / ")) · המספר לא נמצא במאגרי הרכב. אם זו תמונה מהאינטרנט… לא יפה לרמות 😉 המשחק הוא בשביל הכיף.",
                        "\(read.countingNumbers.joined(separator: " / ")) · Not in the registry. If that's a picture from the internet… cheating isn't cool 😉 The game is for fun."),
@@ -122,9 +127,9 @@ struct CaptureView: View {
         }
     }
 
-    private func count(_ read: PlateRead, info: CarInfo?) {
+    private func count(_ read: PlateRead, info: CarInfo?, verified: Bool = true) {
         let wanted = store.targetLabel
-        let outcome = store.process(read)
+        let outcome = store.process(read, verified: verified)
         factIndex = (factIndex + 1) % PlateLogic.facts.count
         if let cardID = outcome.cardID {
             // The celebration takes over; the camera resumes when it closes.
