@@ -6,7 +6,7 @@ import Vision
 
 /// Runs the back camera and reads plates from the live picture, on the phone.
 /// Frames are analysed in memory and then dropped; nothing is saved or uploaded.
-final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate {
+final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureDepthDataOutputDelegate {
     @Published var denied = false
     @Published var found: PlateRead?
     @Published var lastText = ""
@@ -32,6 +32,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private var votes: [(digits: String, time: Date)] = []
     private var frameCount = 0
     private let ciContext = CIContext()
+    /// The latest depth map, on phones with two or more back lenses. Used on the video queue only.
+    private var latestDepth: AVDepthData?
 
     func start() {
         AVCaptureDevice.requestAccess(for: .video) { granted in
@@ -96,6 +98,30 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             connection.videoOrientation = .portrait
         }
 
+        // Depth, to tell how far away a plate is (a screen in the hand is very close).
+        let depthOutput = AVCaptureDepthDataOutput()
+        if session.canAddOutput(depthOutput) {
+            session.addOutput(depthOutput)
+            depthOutput.isFilteringEnabled = true
+            depthOutput.alwaysDiscardsLateDepthData = true
+            depthOutput.setDelegate(self, callbackQueue: videoQueue)
+            if let connection = depthOutput.connection(with: .depthData) {
+                connection.isEnabled = true
+                if connection.isVideoOrientationSupported { connection.videoOrientation = .portrait }
+            }
+            let formats = camera.activeFormat.supportedDepthDataFormats.filter {
+                let type = CMFormatDescriptionGetMediaSubType($0.formatDescription)
+                return type == kCVPixelFormatType_DepthFloat32 || type == kCVPixelFormatType_DepthFloat16
+            }
+            if let best = formats.max(by: {
+                CMVideoFormatDescriptionGetDimensions($0.formatDescription).width <
+                    CMVideoFormatDescriptionGetDimensions($1.formatDescription).width
+            }), (try? camera.lockForConfiguration()) != nil {
+                camera.activeDepthDataFormat = best
+                camera.unlockForConfiguration()
+            }
+        }
+
         // Cameras that include the ultra-wide lens start zoomed out; find the factor of the normal lens.
         var base: CGFloat = 1
         if camera.deviceType == .builtInTripleCamera || camera.deviceType == .builtInDualWideCamera,
@@ -137,6 +163,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
 
         var seen = ""
         var accepted: String?
+        var acceptedBox = CameraModel.searchArea
         let area = CameraModel.searchArea
         /// Converts a box relative to the search area into the whole picture.
         func whole(_ box: CGRect) -> CGRect {
@@ -167,19 +194,24 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         for (text, box) in candidates {
             guard let digits = PlateLogic.digits(from: text) else { continue }
             let yellow = CameraModel.yellowShare(in: pixels, rect: whole(box))
-            seen = text + String(format: "  (yellow %.0f%%, focus %.2f)", yellow * 100, device?.lensPosition ?? -1)
+            seen = text + String(format: "  (yellow %.0f%%)", yellow * 100)
             // Private Israeli plates are yellow; this rejects phone numbers on signs and vans.
             // At an angle the text box takes in some of the car, so the bar is a little lower.
             if yellow >= 0.22 {
                 accepted = digits
+                acceptedBox = whole(box)
                 break
             }
         }
 
         // Plates seen from the side: find the plate's outline, straighten it, and read it again.
-        if accepted == nil, let digits = readStraightened(pixels) {
-            accepted = digits
-            seen = digits + String(format: "  (straightened, focus %.2f)", device?.lensPosition ?? -1)
+        if accepted == nil, let found = readStraightened(pixels) {
+            accepted = found.digits
+            acceptedBox = whole(found.box)
+            seen = found.digits + "  (straightened)"
+        }
+        if accepted != nil {
+            seen += "  " + distanceLabel(in: acceptedBox)
         }
 
         let count = frameCount
@@ -202,9 +234,46 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         }
     }
 
+    func depthDataOutput(_ output: AVCaptureDepthDataOutput, didOutput depthData: AVDepthData,
+                         timestamp: CMTime, connection: AVCaptureConnection) {
+        latestDepth = depthData
+    }
+
+    /// The distance to the middle of `rect` (normalised, origin bottom-left), for the test line.
+    private func distanceLabel(in rect: CGRect) -> String {
+        guard let raw = latestDepth else { return "dist ?" }
+        let depth = raw.depthDataType == kCVPixelFormatType_DepthFloat32
+            ? raw : raw.converting(toDepthDataType: kCVPixelFormatType_DepthFloat32)
+        let map = depth.depthDataMap
+        CVPixelBufferLockBaseAddress(map, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(map, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(map) else { return "dist ?" }
+        let width = CVPixelBufferGetWidth(map)
+        let height = CVPixelBufferGetHeight(map)
+        let rowBytes = CVPixelBufferGetBytesPerRow(map)
+        let inner = rect.insetBy(dx: rect.width * 0.2, dy: rect.height * 0.2)
+        let x0 = max(0, Int(inner.minX * CGFloat(width)))
+        let x1 = min(width - 1, Int(inner.maxX * CGFloat(width)))
+        let y0 = max(0, Int((1 - inner.maxY) * CGFloat(height)))
+        let y1 = min(height - 1, Int((1 - inner.minY) * CGFloat(height)))
+        guard x1 >= x0, y1 >= y0 else { return "dist ?" }
+        var values: [Float] = []
+        for y in stride(from: y0, through: y1, by: max(1, (y1 - y0) / 10)) {
+            let row = base.advanced(by: y * rowBytes).assumingMemoryBound(to: Float32.self)
+            for x in stride(from: x0, through: x1, by: max(1, (x1 - x0) / 20)) {
+                let v = row[x]
+                if v.isFinite, v > 0 { values.append(v) }
+            }
+        }
+        guard !values.isEmpty else { return "dist ?" }
+        values.sort()
+        let kind = raw.depthDataAccuracy == .absolute ? "abs" : "rel"
+        return String(format: "dist %.2fm %@", values[values.count / 2], kind)
+    }
+
     /// Looks for plate-shaped outlines in the search area, flattens each one as if seen
     /// from the front, and reads the digits on it.
-    private func readStraightened(_ pixels: CVPixelBuffer) -> String? {
+    private func readStraightened(_ pixels: CVPixelBuffer) -> (digits: String, box: CGRect)? {
         let shapes = VNDetectRectanglesRequest()
         // An Israeli plate is about 52 by 11 cm; allow for it being squashed by the angle.
         shapes.minimumAspectRatio = 0.12
@@ -240,9 +309,9 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             let reader = VNImageRequestHandler(ciImage: flat, options: [:])
             do { try reader.perform([text]) } catch { continue }
             let lines = (text.results ?? []).compactMap { $0.topCandidates(1).first?.string }
-            if let digits = PlateLogic.digits(from: lines.joined(separator: " ")) { return digits }
+            if let digits = PlateLogic.digits(from: lines.joined(separator: " ")) { return (digits, shape.boundingBox) }
             for line in lines {
-                if let digits = PlateLogic.digits(from: line) { return digits }
+                if let digits = PlateLogic.digits(from: line) { return (digits, shape.boundingBox) }
             }
         }
         return nil

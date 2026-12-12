@@ -11,6 +11,8 @@ struct CaptureView: View {
     @State private var note: String?
     @State private var noteGood = false
     @State private var confirmSkip = false
+    /// A read whose plate was not in the registry, waiting for the player to confirm it.
+    @State private var pending: PlateRead?
     @State private var factIndex = Int.random(in: 0..<PlateLogic.facts.count)
 
     private var t: Wording { Wording(he: lang == "he") }
@@ -94,32 +96,60 @@ struct CaptureView: View {
         }
     }
 
+    /// Every read is checked in the registry first. A real car is there; a misread
+    /// or a made-up plate usually isn't.
     private func handle(_ read: PlateRead) {
-        let wanted = store.targetLabel
-        let outcome = store.process(read)
-        if let cardID = outcome.cardID {
-            factIndex = (factIndex + 1) % PlateLogic.facts.count
-            // The celebration takes over; the camera resumes when it closes.
-            Task { @MainActor in
-                let state = await Registry.lookup(read.digits)
-                if case .found(let info) = state {
-                    store.attach(info, to: cardID)
-                }
+        withAnimation { note = t("בודק במאגר…", "Checking the registry…"); noteGood = false }
+        Task { @MainActor in
+            let state = await Registry.lookup(read.digits)
+            guard cam.found?.id == read.id else { return }
+            switch state {
+            case .found(let info):
+                withAnimation { note = nil }
+                count(read, info: info, verified: true)
+            case .notFound:
+                withAnimation { note = nil; pending = read }
+            default:
+                show(t("אין חיבור למאגר. נסו שוב כשיש אינטרנט.", "Can't reach the registry. Try again when you're online."), good: false)
             }
+        }
+    }
+
+    /// The player answered the "not in the registry" question.
+    private func answerPending(_ yes: Bool) {
+        guard let read = pending else { return }
+        withAnimation { pending = nil }
+        if yes {
+            count(read, info: nil, verified: false)
+        } else {
+            cam.resume()
+        }
+    }
+
+    private func count(_ read: PlateRead, info: CarInfo?, verified: Bool) {
+        let wanted = store.targetLabel
+        let outcome = store.process(read, verified: verified)
+        factIndex = (factIndex + 1) % PlateLogic.facts.count
+        if let cardID = outcome.cardID {
+            // The celebration takes over; the camera resumes when it closes.
+            if let info = info { store.attach(info, to: cardID) }
             return
         }
-        factIndex = (factIndex + 1) % PlateLogic.facts.count
         var (text, good) = message(outcome, wanted: wanted, read: read)
         if let hint = PlateLogic.hint(for: read.digits) {
             text += "\n" + (lang == "he" ? hint.he : hint.en)
         }
+        show(text, good: good)
+    }
+
+    private func show(_ text: String, good: Bool) {
         withAnimation { note = text; noteGood = good }
         if good {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
             withAnimation { note = nil }
-            if store.celebration == nil { cam.resume() }
+            if store.celebration == nil, pending == nil { cam.resume() }
         }
     }
 
@@ -190,6 +220,37 @@ struct CaptureView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(8)
                         .environment(\.layoutDirection, .leftToRight)
+                    if let read = pending {
+                        VStack(spacing: 10) {
+                            PlateView(read: read, size: 22)
+                            Text(t("המספר לא נמצא במאגר הרכבים (אין בו רכבים מלפני 1996 ומשאיות). זה המספר הנכון?",
+                                   "This number isn't in the vehicle registry (it has no cars from before 1996 or trucks). Is it right?"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.white)
+                                .multilineTextAlignment(.center)
+                            HStack(spacing: 10) {
+                                Button(action: { answerPending(true) }) {
+                                    Text(t("כן, לספור", "Yes, count it"))
+                                        .font(.headline)
+                                        .foregroundColor(Theme.ink)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .background(Theme.plate)
+                                }
+                                Button(action: { answerPending(false) }) {
+                                    Text(t("לא, לסרוק שוב", "No, scan again"))
+                                        .font(.headline)
+                                        .foregroundColor(.white)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .overlay(Rectangle().stroke(Color.white, lineWidth: 1.5))
+                                }
+                            }
+                        }
+                        .padding(14)
+                        .background(Color.black.opacity(0.8))
+                        .padding(10)
+                    }
                     if let note = note {
                         Text(note)
                             .font(.headline)

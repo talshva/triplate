@@ -19,6 +19,8 @@ struct CarCard: Codable, Identifiable, Equatable {
     var plate: String?
     /// Set on the card that completed a lap (999), to the lap number.
     var lap: Int?
+    /// True when the plate was not in the registry and the player confirmed it by hand.
+    var unverified: Bool?
 }
 
 /// What one scan did to the game.
@@ -96,11 +98,12 @@ final class GameStore: ObservableObject {
         return hash.prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
-    func process(_ read: PlateRead) -> ScanOutcome {
+    func process(_ read: PlateRead, verified: Bool = true) -> ScanOutcome {
         var out = ScanOutcome()
         let car = fingerprint(read.digits)
         let numbers = read.countingNumbers
         var card = CarCard()
+        if !verified { card.unverified = true }
         var keepCard = false
 
         let previous: Int? = saved.target > 0 ? saved.target - 1 : ((saved.laps ?? 0) > 0 ? 999 : nil)
