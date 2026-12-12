@@ -37,8 +37,8 @@ struct ScanOutcome: Equatable {
 }
 
 final class GameStore: ObservableObject {
-    /// About 1 point for every 10 plates a player has to look at: a number turns up on about 1 in 1,000 plates.
-    static let findPoints = 100
+    /// Points for finding the current target: harder numbers (on fewer cars) are worth more.
+    var targetPoints: Int { NumberOdds.findPoints(saved.target) }
     /// A lap is a thousand finds of steady effort, so it is worth more than any single lucky plate.
     static let lapBonus = 500_000
     static let sightingsForSkip = 3
@@ -115,9 +115,10 @@ final class GameStore: ObservableObject {
                 saved.findCars.append(car)
                 saved.lastCars = [car]
                 saved.skipGivenForLast = false
-                saved.points += GameStore.findPoints
+                let worth = NumberOdds.findPoints(saved.target)
+                saved.points += worth
                 card.number = out.foundNumber
-                card.points += GameStore.findPoints
+                card.points += worth
                 keepCard = true
                 if saved.target >= 999 {
                     // A full lap: big bonus, then the hunt starts again from 000.

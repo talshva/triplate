@@ -84,9 +84,6 @@ private struct LoadingScene: View {
                 Spacer()
                 PlateView(read: PlateRead(digits: "12" + String(format: "%03d", number) + "67"), size: min(40, w / 10))
                     .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
-                Text("\(Int(progress * 100))%")
-                    .font(.system(size: 16, weight: .bold, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.85))
             }
             .padding(.top, h * 0.1)
             .padding(.bottom, h * 0.1)

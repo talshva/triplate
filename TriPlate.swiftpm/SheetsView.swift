@@ -58,9 +58,9 @@ struct RulesView: View {
                     InfoBox(title: t("אילו ספרות נספרות", "Which digits count"),
                             text: t("לוחית ישנה (12-345-67): שלוש הספרות האמצעיות.\nלוחית חדשה (123-45-678): שלוש הראשונות או שלוש האחרונות.",
                                     "Old plate (12-345-67): the middle three digits.\nNew plate (123-45-678): the first three or the last three."))
-                    InfoBox(title: t("מציאה: \(GameStore.findPoints) נקודות", "A find: \(GameStore.findPoints) points"),
-                            text: t("כל מספר שמצאתם שווה \(GameStore.findPoints) נקודות ומתקדם למספר הבא. כל רכב מקדם אתכם פעם אחת בכל סיבוב.",
-                                    "Each number you find is worth \(GameStore.findPoints) points and moves you to the next one. Each car can move you forward once per lap."))
+                    InfoBox(title: t("מציאה: 5 עד 245 נקודות", "A find: 5 to 245 points"),
+                            text: t("מספר שמופיע על פחות רכבים שווה יותר. 601 נמצא על 76,391 רכבים ושווה 5 נקודות, 056 רק על 1,948 ושווה 245. מספר רגיל שווה בערך 90. כל רכב מקדם אתכם פעם אחת בכל סיבוב.",
+                                    "A number that's on fewer cars is worth more. 601 is on 76,391 cars and worth 5 points; 056 is on only 1,948 and worth 245. A typical number is worth about 90. Each car can move you forward once per lap."))
                     InfoBox(title: t("סיבוב שלם: \(GameStore.lapBonus.formatted()) נקודות", "Full lap: \(GameStore.lapBonus.formatted()) points"),
                             text: t("מצאתם את 999? זה סיבוב שלם: מקבלים בונוס ענק, והמסע מתחיל שוב מ-000. סיבוב הוא אלף מציאות של עבודה, ולכן הוא שווה יותר מכל לוחית נדירה.",
                                     "Found 999? That's a full lap: a huge bonus, and the hunt starts again from 000. A lap is a thousand finds of hard work, so it is worth more than any rare plate."))

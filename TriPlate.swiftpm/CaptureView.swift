@@ -34,6 +34,10 @@ struct CaptureView: View {
                             .id(store.targetLabel)
                             .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity),
                                                     removal: .opacity))
+                        Text(t("כ-1 מכל \(NumberOdds.oneIn(store.target).formatted()) רכבים · +\(store.targetPoints) נק׳",
+                               "About 1 in \(NumberOdds.oneIn(store.target).formatted()) cars · +\(store.targetPoints) pts"))
+                            .font(.caption)
+                            .foregroundColor(Theme.muted)
                         ProgressView(value: Double(min(store.target, 1000)), total: 1000)
                             .tint(Theme.go)
                     }
