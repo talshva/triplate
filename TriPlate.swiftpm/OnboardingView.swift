@@ -154,3 +154,67 @@ struct CoachOverlay: View {
         }
     }
 }
+
+/// Short terms shown once, after the nickname. One clear button to agree.
+struct TermsView: View {
+    @AppStorage("lang") private var lang = "he"
+    @AppStorage("termsAccepted") private var termsAccepted = false
+
+    private var points: [(icon: String, he: String, en: String)] {
+        [
+            ("face.smiling", "המשחק נועד להנאה בלבד.", "The game is just for fun."),
+            ("camera.fill", "התמונות נקראות על הטלפון ולא נשמרות ולא נשלחות. רק מספר הלוחית נשלח למאגר הרכב הפתוח של משרד התחבורה, כדי להציג את פרטי הרכב (בלי פרטי בעלים). מספר מלא נשמר רק בלוחיות נדירות, ורק על הטלפון.",
+             "Pictures are read on the phone and are never saved or sent. Only the plate number is sent to the Transport Ministry's open vehicle registry, to show the car's details (no owner details). A full number is kept only for rare plates, and only on the phone."),
+            ("car.fill", "אסור להשתמש באפליקציה בזמן נהיגה. לחיצה על \"אני לא הנהג/ת\" היא אישור שלכם שאינכם נוהגים, והאחריות על השימוש בזמן נסיעה היא שלכם בלבד.",
+             "Never use the app while driving. Tapping \"I'm not the driver\" is your confirmation that you are not driving, and you alone are responsible for using it in a moving car."),
+            ("hand.raised.fill", "צלמו רק לוחיות שרואים ממקום ציבורי. בלי להטריד אנשים ובלי להיכנס לשטח פרטי.",
+             "Only scan plates you can see from a public place. Don't bother people or enter private property."),
+            ("doc.text", "האפליקציה ניתנת כמו שהיא, בלי התחייבות. הכללים והניקוד יכולים להשתנות.",
+             "The app is provided as is, with no guarantees. Rules and points may change.")
+        ]
+    }
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        return VStack(spacing: 16) {
+            HStack {
+                Spacer()
+                LanguageButton()
+            }
+            Text(t("לפני שמתחילים", "Before we start"))
+                .font(.largeTitle.weight(.heavy))
+                .foregroundColor(Theme.chalk)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(points.indices, id: \.self) { i in
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: points[i].icon)
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundColor(Theme.plate)
+                                .frame(width: 26)
+                            Text(lang == "he" ? points[i].he : points[i].en)
+                                .font(.subheadline)
+                                .foregroundColor(Theme.chalk)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .padding(16)
+                .background(Theme.panel)
+                .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+            }
+            Button(action: { withAnimation(.easeInOut(duration: 0.35)) { termsAccepted = true } }) {
+                Text(t("מסכים/ה, יאללה!", "I agree, let's go!"))
+                    .font(.title3.weight(.bold))
+                    .foregroundColor(Theme.ink)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Theme.plate)
+            }
+            Text(t("בלחיצה אתם מאשרים את התנאים האלה.", "By tapping you accept these terms."))
+                .font(.caption)
+                .foregroundColor(Theme.muted)
+        }
+        .padding(24)
+    }
+}

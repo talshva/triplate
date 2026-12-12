@@ -107,7 +107,7 @@ struct CaptureView: View {
                 withAnimation { note = nil }
                 count(read, info: info)
             case .notFound:
-                show(t("\(read.countingNumbers.joined(separator: " / ")) · המספר לא נמצא במאגר. אם זו תמונה מהאינטרנט… לא יפה לרמות 😉 המשחק הוא בשביל הכיף.",
+                show(t("\(read.countingNumbers.joined(separator: " / ")) · המספר לא נמצא במאגרי הרכב. אם זו תמונה מהאינטרנט… לא יפה לרמות 😉 המשחק הוא בשביל הכיף.",
                        "\(read.countingNumbers.joined(separator: " / ")) · Not in the registry. If that's a picture from the internet… cheating isn't cool 😉 The game is for fun."),
                      good: false, seconds: 3.5)
             default:
@@ -183,7 +183,7 @@ struct CaptureView: View {
                             .foregroundColor(.white)
                             .multilineTextAlignment(.center)
                         Button(action: { drive.passenger = true }) {
-                            Text(t("אני נוסע/ת, לא נהג/ת", "I'm a passenger, not the driver"))
+                            Text(t("אני לא הנהג/ת", "I'm not the driver"))
                                 .font(.headline)
                                 .foregroundColor(Theme.ink)
                                 .padding(.horizontal, 14)

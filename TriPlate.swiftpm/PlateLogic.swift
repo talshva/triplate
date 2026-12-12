@@ -98,6 +98,9 @@ enum PlateLogic {
         RareKind(points: 5_000, he: "6 זהות", en: "6 of a kind",
                  heRule: "6 ספרות זהות צמודות", enRule: "6 identical digits side by side",
                  example: "4000000", oneIn: 53_000),
+        RareKind(points: 4_000, he: "מדרגות", en: "Staircase",
+                 heRule: "כל ספרה גדולה מהקודמת (או כולן קטנות), גם בקפיצות", enRule: "Every digit is higher than the one before (or all lower), even with gaps",
+                 example: "1346789", oneIn: 41_700),
         RareKind(points: 800, he: "קפיצות של 2", en: "Jumps of 2",
                  heRule: "5 ספרות צמודות בקפיצות של 2", enRule: "5 digits in a row going up or down by two",
                  example: "1357924", oneIn: 8_300),
@@ -130,7 +133,10 @@ enum PlateLogic {
                  example: "5022271", oneIn: 22),
         RareKind(points: 2, he: "שני זוגות", en: "Two pairs",
                  heRule: "שני זוגות צמודים", enRule: "Two pairs side by side",
-                 example: "4115560", oneIn: 29)
+                 example: "4115560", oneIn: 29),
+        RareKind(points: 2, he: "כולן שונות", en: "All different",
+                 heRule: "אין שתי ספרות זהות בלוחית", enRule: "No digit appears twice",
+                 example: "1938475", oneIn: 17)
     ]
 
     static func rarity(of digits: String) -> Rarity? {
@@ -172,6 +178,7 @@ enum PlateLogic {
             zigzag == n,
             straight >= 6,
             same >= 6,
+            (1..<n).allSatisfy { d[$0] > d[$0 - 1] } || (1..<n).allSatisfy { d[$0] < d[$0 - 1] },
             jumps >= 5,
             same >= 5,
             straight >= 5,
@@ -182,7 +189,8 @@ enum PlateLogic {
             same >= 4,
             fullHouse,
             same >= 3,
-            twoPairs
+            twoPairs,
+            Set(d).count == n
         ]
         guard let i = matches.firstIndex(of: true) else { return nil }
         return Rarity(points: kinds[i].points, he: kinds[i].he, en: kinds[i].en)

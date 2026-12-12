@@ -6,6 +6,7 @@ struct RootView: View {
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
     @AppStorage("introSeen") private var introSeen = false
+    @AppStorage("termsAccepted") private var termsAccepted = false
     @State private var splashDone = false
     @AppStorage("appearance") private var appearance = "system"
     @State private var tab = 0
@@ -22,6 +23,9 @@ struct RootView: View {
                 .transition(.opacity)
             } else if nickname.trimmingCharacters(in: .whitespaces).isEmpty {
                 NicknameView()
+                    .transition(.opacity)
+            } else if !termsAccepted {
+                TermsView()
                     .transition(.opacity)
             } else {
                 TabView(selection: $tab) {
