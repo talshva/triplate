@@ -16,24 +16,30 @@ struct CollectionView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     TopBar { TabTitle(text: t("אוסף", "Collection")) }
                     Picker("", selection: $section) {
-                        Text(t("התקדמות · \(finds.count)", "Progress · \(finds.count)")).tag(0)
-                        Text(t("נדירות · \(rares.count)", "Rare · \(rares.count)")).tag(1)
+                        Text(t("כרטיסים", "Cards")).tag(0)
+                        Text(t("נדירות", "Rare")).tag(1)
+                        Text(t("קיר", "Wall")).tag(2)
+                        Text(t("הישגים", "Badges")).tag(3)
                     }
                     .pickerStyle(.segmented)
 
                     if section == 0 {
-                        if finds.isEmpty {
-                            Text(t("עוד אין כרטיסים. מצאו את 000 כדי להתחיל.", "No cards yet. Find 000 to begin."))
-                                .foregroundColor(Theme.muted)
-                        }
+                        Text(finds.isEmpty ? t("עוד אין כרטיסים. מצאו את 000 כדי להתחיל.", "No cards yet. Find 000 to begin.")
+                                           : t("\(finds.count) כרטיסים", "\(finds.count) cards"))
+                            .font(.subheadline)
+                            .foregroundColor(Theme.muted)
                         grid(finds)
-                    } else {
-                        if rares.isEmpty {
-                            Text(t("עוד לא תפסתם לוחית נדירה. הנה מה ששווה לחפש:", "No rare plates yet. Here's what to look for:"))
-                                .foregroundColor(Theme.muted)
-                        }
+                    } else if section == 1 {
+                        Text(rares.isEmpty ? t("עוד לא תפסתם לוחית נדירה. הנה מה ששווה לחפש:", "No rare plates yet. Here's what to look for:")
+                                           : t("\(rares.count) לוחיות נדירות", "\(rares.count) rare plates"))
+                            .font(.subheadline)
+                            .foregroundColor(Theme.muted)
                         grid(rares)
                         RareTable()
+                    } else if section == 2 {
+                        WallView()
+                    } else {
+                        BadgesView()
                     }
                 }
                 .padding(16)

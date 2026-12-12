@@ -119,6 +119,10 @@ struct SettingsView: View {
                         .pickerStyle(.segmented)
                     }
 
+                    group(t("הרכב במסך הפתיחה", "Car on the opening screen")) {
+                        CarPicker()
+                    }
+
                     group(t("כינוי", "Nickname")) {
                         HStack {
                             TextField(t("כינוי", "Nickname"), text: $draft)

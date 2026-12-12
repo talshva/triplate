@@ -6,6 +6,7 @@ import UIKit
 struct CelebrationView: View {
     let card: CarCard
     let done: () -> Void
+    @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
     @State private var showCard = false
     @State private var genie = false
@@ -36,6 +37,15 @@ struct CelebrationView: View {
                                      anchor: .bottom)
                         .offset(y: genie ? geo.size.height * 0.55 : 0)
                         .opacity(showCard ? (genie ? 0.3 : 1) : 0)
+                    if card.number != nil, let badge = Badges.step(at: store.totalFinds) {
+                        Label(t("הישג חדש: \(badge.he)", "New badge: \(badge.en)"), systemImage: "rosette")
+                            .font(.headline)
+                            .foregroundColor(Theme.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Theme.go)
+                            .opacity(showCard && !genie ? 1 : 0)
+                    }
                     Text(card.lap != nil ? t("+\(GameStore.lapBonus.formatted()) נק׳ · מתחילים שוב מ-000", "+\(GameStore.lapBonus.formatted()) pts · starting again from 000")
                                          : t("נכנס לאוסף…", "Adding to your collection…"))
                         .font(.subheadline)

@@ -52,6 +52,8 @@ struct LeaderboardView: View {
                         StatBox(value: "\(store.weekPoints)", caption: t("נקודות", "Points"))
                         StatBox(value: "\(store.streak)", caption: t("ימים ברצף", "Day streak"))
                     }
+
+                    PaceSection()
                 }
                 .padding(16)
             }

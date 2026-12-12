@@ -58,6 +58,8 @@ final class GameStore: ObservableObject {
         /// Fingerprints of cars that already advanced the hunt, or already scored as rare.
         var findCars: [String] = []
         var scoredCars: [String] = []
+        /// Numbers skipped in the current lap. Optional so that older saves still load.
+        var skipped: [Int]?
     }
 
     @Published private(set) var saved: Saved
@@ -126,6 +128,7 @@ final class GameStore: ObservableObject {
                     saved.laps = lap
                     saved.target = 0
                     saved.findCars = []
+                    saved.skipped = []
                     saved.points += GameStore.lapBonus
                     card.points += GameStore.lapBonus
                     card.lap = lap
@@ -188,10 +191,12 @@ final class GameStore: ObservableObject {
     func useSkip() {
         guard saved.skips > 0, !finished else { return }
         saved.skips -= 1
+        saved.skipped = (saved.skipped ?? []) + [saved.target]
         if saved.target >= 999 {
             saved.laps = laps + 1
             saved.target = 0
             saved.findCars = []
+            saved.skipped = []
             saved.points += GameStore.lapBonus
         } else {
             saved.target += 1
@@ -212,6 +217,74 @@ final class GameStore: ObservableObject {
     func reset() {
         saved = Saved()
         save()
+    }
+
+    // MARK: Pace, activity and records
+
+    var skipped: [Int] { saved.skipped ?? [] }
+
+    private var findDates: [Date] { saved.cards.filter { $0.number != nil }.map { $0.date } }
+
+    /// Every find so far, across laps.
+    var totalFinds: Int { findDates.count }
+
+    /// Finds per week, from the last 30 days (or since the first find, if that is more recent).
+    var pacePerWeek: Double? {
+        let dates = findDates
+        guard dates.count >= 3, let first = dates.min() else { return nil }
+        let now = Date()
+        let start = max(first, now.addingTimeInterval(-30 * 86_400))
+        let days = max(1, now.timeIntervalSince(start) / 86_400)
+        let recent = dates.filter { $0 >= start }.count
+        guard recent > 0 else { return nil }
+        return Double(recent) / days * 7
+    }
+
+    /// When the player reaches 999 at the current pace.
+    var projectedFinish: Date? {
+        guard let pace = pacePerWeek, pace > 0 else { return nil }
+        let remaining = Double(1000 - min(saved.target, 1000))
+        return Date().addingTimeInterval(remaining / pace * 7 * 86_400)
+    }
+
+    /// Finds in each of the last `count` weeks, oldest first; the last entry is this week.
+    func findsPerWeek(_ count: Int) -> [Int] {
+        let calendar = Calendar.current
+        let dates = findDates
+        return (0..<count).reversed().map { back in
+            guard let day = calendar.date(byAdding: .weekOfYear, value: -back, to: Date()),
+                  let week = calendar.dateInterval(of: .weekOfYear, for: day) else { return 0 }
+            return dates.filter { week.contains($0) }.count
+        }
+    }
+
+    private var findDays: [Date: Int] {
+        let calendar = Calendar.current
+        var days: [Date: Int] = [:]
+        for date in findDates { days[calendar.startOfDay(for: date), default: 0] += 1 }
+        return days
+    }
+
+    /// The most finds in a single day.
+    var bestDay: Int { findDays.values.max() ?? 0 }
+
+    /// The longest run of days in a row with at least one find.
+    var bestStreak: Int {
+        let calendar = Calendar.current
+        let days = findDays.keys.sorted()
+        var best = 0
+        var run = 0
+        var previous: Date?
+        for day in days {
+            if let last = previous, let next = calendar.date(byAdding: .day, value: 1, to: last), next == day {
+                run += 1
+            } else {
+                run = 1
+            }
+            best = max(best, run)
+            previous = day
+        }
+        return best
     }
 
     // MARK: Week and streak

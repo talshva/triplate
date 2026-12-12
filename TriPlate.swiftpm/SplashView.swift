@@ -4,6 +4,7 @@ import SwiftUI
 /// while the plate below counts from 12-000-67 to 12-999-67.
 struct SplashView: View {
     let done: () -> Void
+    @AppStorage("carStyle") private var carStyle = "red"
     @State private var start = Date()
     private let delay = 0.3
     private let duration = 2.6
@@ -13,7 +14,7 @@ struct SplashView: View {
             let elapsed = timeline.date.timeIntervalSince(start)
             let progress = min(max((elapsed - delay) / duration, 0), 1)
             GeometryReader { geo in
-                LoadingScene(progress: progress, size: geo.size)
+                LoadingScene(progress: progress, size: geo.size, style: CarStyle.named(carStyle))
             }
         }
         .ignoresSafeArea()
@@ -30,6 +31,7 @@ struct SplashView: View {
 private struct LoadingScene: View {
     let progress: Double
     let size: CGSize
+    let style: CarStyle
 
     var body: some View {
         let w = size.width
@@ -72,7 +74,7 @@ private struct LoadingScene: View {
             }
             .frame(width: w, height: h)
 
-            SideCar(turn: progress * 14)
+            SideCar(turn: progress * 14, style: style)
                 .scaleEffect(scale)
                 .position(x: carX, y: roadTop - 26 * scale)
 
@@ -98,12 +100,13 @@ private struct LoadingScene: View {
 private struct SideCar: View {
     /// How many turns the wheels have made.
     let turn: Double
+    let style: CarStyle
 
     var body: some View {
         ZStack {
             // Cabin and windows.
             RoundedRectangle(cornerRadius: 22)
-                .fill(Color(red: 0.80, green: 0.16, blue: 0.18))
+                .fill(style.cabin)
                 .frame(width: 120, height: 52)
                 .offset(x: -8, y: -32)
             HStack(spacing: 6) {
@@ -117,7 +120,7 @@ private struct SideCar: View {
             .offset(x: -8, y: -34)
             // Body.
             RoundedRectangle(cornerRadius: 18)
-                .fill(Color(red: 0.90, green: 0.22, blue: 0.22))
+                .fill(style.body)
                 .frame(width: 220, height: 52)
             // Headlight and tail light.
             RoundedRectangle(cornerRadius: 4)
