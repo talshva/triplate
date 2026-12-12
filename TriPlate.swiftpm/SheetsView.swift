@@ -59,8 +59,11 @@ struct RulesView: View {
                             text: t("לוחית ישנה (12-345-67): שלוש הספרות האמצעיות.\nלוחית חדשה (123-45-678): שלוש הראשונות או שלוש האחרונות.",
                                     "Old plate (12-345-67): the middle three digits.\nNew plate (123-45-678): the first three or the last three."))
                     InfoBox(title: t("מציאה: \(GameStore.findPoints) נקודות", "A find: \(GameStore.findPoints) points"),
-                            text: t("כל מספר שמצאתם שווה \(GameStore.findPoints) נקודות ומתקדם למספר הבא. כל רכב מקדם אתכם פעם אחת בלבד.",
-                                    "Each number you find is worth \(GameStore.findPoints) points and moves you to the next one. Each car can move you forward only once."))
+                            text: t("כל מספר שמצאתם שווה \(GameStore.findPoints) נקודות ומתקדם למספר הבא. כל רכב מקדם אתכם פעם אחת בכל סיבוב.",
+                                    "Each number you find is worth \(GameStore.findPoints) points and moves you to the next one. Each car can move you forward once per lap."))
+                    InfoBox(title: t("סיבוב שלם: \(GameStore.lapBonus.formatted()) נקודות", "Full lap: \(GameStore.lapBonus.formatted()) points"),
+                            text: t("מצאתם את 999? זה סיבוב שלם: מקבלים בונוס ענק, והמסע מתחיל שוב מ-000. סיבוב דורש לראות בערך מיליון לוחיות, כמו למצוא לוחית שכל הספרות בה זהות.",
+                                    "Found 999? That's a full lap: a huge bonus, and the hunt starts again from 000. A lap means seeing about a million plates, like finding a plate with all digits the same."))
                     InfoBox(title: t("דילוג", "Skip"),
                             text: t("ראיתם את המספר האחרון שמצאתם על 3 מכוניות שונות? קיבלתם דילוג. אפשר להשתמש בו מיד או לשמור אותו. מחזיקים דילוג אחד בכל פעם.",
                                     "Seen the last number you found on 3 different cars? You earn a skip. Use it now or keep it. You hold one skip at a time."))
@@ -146,8 +149,8 @@ struct SettingsView: View {
                     }
 
                     group(t("אודות", "About")) {
-                        Text(t("TriPlate \(version)\nמשחק ציד לוחיות רישוי מ-000 עד 999.\n\nהתמונות נקראות על הטלפון ולא נשמרות ולא נשלחות. מספר הלוחית המלא נשלח רק למאגר הרכב הפתוח של משרד התחבורה (data.gov.il) כדי לקבל יצרן, דגם, שנה וצבע, ולא נשמר. המאגר לא כולל פרטי בעלים.",
-                               "TriPlate \(version)\nA licence plate hunt from 000 to 999.\n\nPictures are read on the phone and are never saved or sent. The full plate number is sent only to the Transport Ministry's open vehicle registry (data.gov.il) to get the make, model, year and colour, and is not kept. The registry has no owner details."))
+                        Text(t("TriPlate \(version)\nמשחק ציד לוחיות רישוי מ-000 עד 999.\n\nהתמונות נקראות על הטלפון ולא נשמרות ולא נשלחות. מספר הלוחית המלא נשלח רק למאגר הרכב הפתוח של משרד התחבורה (data.gov.il) כדי לקבל יצרן, דגם, שנה וצבע. הוא נשמר רק בלוחיות נדירות, באוסף שעל הטלפון, ולא נשלח לשום מקום אחר. המאגר לא כולל פרטי בעלים.",
+                               "TriPlate \(version)\nA licence plate hunt from 000 to 999.\n\nPictures are read on the phone and are never saved or sent. The full plate number is sent only to the Transport Ministry's open vehicle registry (data.gov.il) to get the make, model, year and colour. It is kept only for rare plates, in the collection on this phone, and is sent nowhere else. The registry has no owner details."))
                             .font(.subheadline)
                             .foregroundColor(Theme.chalk.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)

@@ -38,6 +38,8 @@ struct PlateView: View {
     let size: CGFloat
     /// Fills the counting groups with green, to show which digits count.
     var highlight = false
+    /// Draws a box around the counting groups.
+    var boxes = true
 
     var body: some View {
         let band = size * 0.62
@@ -57,7 +59,7 @@ struct PlateView: View {
                     .overlay(
                         Rectangle()
                             .stroke(Theme.ink, lineWidth: max(1.5, size * 0.06))
-                            .opacity(read.countingFlags[index] ? 1 : 0)
+                            .opacity(boxes && read.countingFlags[index] ? 1 : 0)
                     )
             }
         }
@@ -169,7 +171,17 @@ struct StickerCard: View {
         let rare = lang == "he" ? card.rareHe : card.rareEn
         let details = [card.year.map { String($0) } ?? "", card.color].filter { !$0.isEmpty }
         return VStack(spacing: large ? 10 : 6) {
-            if let number = card.number {
+            if let lap = card.lap {
+                Text(t("סיבוב \(lap) הושלם!", "Lap \(lap) complete!"))
+                    .font((large ? Font.headline : Font.caption).weight(.heavy))
+                    .foregroundColor(Theme.ink)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Theme.go)
+            }
+            if let plate = card.plate {
+                PlateView(read: PlateRead(digits: plate), size: large ? 30 : 14, boxes: card.number != nil)
+            } else if let number = card.number {
                 NumberPlate(text: number, size: large ? 52 : 28)
             } else {
                 Image(systemName: "sparkles")

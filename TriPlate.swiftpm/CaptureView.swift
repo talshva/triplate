@@ -22,7 +22,7 @@ struct CaptureView: View {
                     TopBar { LogoTitle() }
 
                     VStack(spacing: 8) {
-                        Text(store.finished ? t("סיימתם את המסע! עכשיו רק לוחיות נדירות.", "Hunt complete! Now it's rare plates only.")
+                        Text(store.laps > 0 ? t("המספר הבא למציאה · סיבוב \(store.laps + 1)", "Next number to find · lap \(store.laps + 1)")
                                             : t("המספר הבא למציאה", "Next number to find"))
                             .font(.headline)
                             .foregroundColor(Theme.muted)
@@ -48,15 +48,15 @@ struct CaptureView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    if !store.finished, store.target > 0, store.skips == 0 {
+                    if store.target > 0, store.skips == 0 {
                         Text(t("ראיתם את \(GameStore.label(store.target - 1)) על \(min(store.lastSeen, 3)) מתוך 3 מכוניות שונות. שלוש נותנות דילוג.",
                                "Seen \(GameStore.label(store.target - 1)) on \(min(store.lastSeen, 3)) of 3 different cars. Three earn a skip."))
                             .font(.footnote)
                             .foregroundColor(Theme.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    Text(t("התמונה נקראת על הטלפון ולא נשמרת. מספר הלוחית המלא נשלח רק למאגר משרד התחבורה, לקבלת פרטי הרכב, ולא נשמר.",
-                           "The picture is read on the phone and is not saved. The full plate number is sent only to the Transport Ministry registry, for the car's details, and is not kept."))
+                    Text(t("התמונה נקראת על הטלפון ולא נשמרת. מספר הלוחית המלא נשלח רק למאגר משרד התחבורה, לקבלת פרטי הרכב. הוא נשמר רק בלוחיות נדירות, באוסף שעל הטלפון.",
+                           "The picture is read on the phone and is not saved. The full plate number is sent only to the Transport Ministry registry, for the car's details. It is kept only for rare plates, in the collection on this phone."))
                         .font(.footnote)
                         .foregroundColor(Theme.muted)
                 }

@@ -61,29 +61,36 @@ struct RareTable: View {
                 .font(.headline)
                 .foregroundColor(Theme.chalk)
                 .padding(.bottom, 4)
-            Text(t("כל לוחית מקבלת רק את ההתאמה הטובה ביותר שלה, פעם אחת לכל רכב. הסיכויים הם ללוחית ישנה.",
-                   "Each plate scores only its best match, once per car. Odds are for old plates."))
+            Text(t("הנקודות לפי הסיכוי: בערך נקודה אחת על כל 10 לוחיות שצריך לראות עד שמוצאים. כל רכב מקבל רק את ההתאמה הטובה ביותר שלו, פעם אחת. הסיכויים הם ללוחית ישנה.",
+                   "Points follow the odds: about 1 point for every 10 plates you'd have to see to find one. Each car scores only its best match, once. Odds are for old plates."))
                 .font(.footnote)
                 .foregroundColor(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 10)
             ForEach(Array(PlateLogic.kinds.enumerated()), id: \.offset) { _, kind in
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
                         Text(lang == "he" ? kind.he : kind.en)
-                            .font(.subheadline.weight(.bold))
+                            .font(.headline)
                             .foregroundColor(Theme.chalk)
-                        Text("\(kind.example)   \(kind.odds)")
-                            .font(.system(size: 12, design: .monospaced))
-                            .foregroundColor(Theme.muted)
-                            .environment(\.layoutDirection, .leftToRight)
+                        Spacer()
+                        Text(t("\(kind.points.formatted()) נק׳", "\(kind.points.formatted()) pts"))
+                            .font(.system(size: 16, weight: .heavy, design: .rounded))
+                            .foregroundColor(kind.points >= 5_000 ? Theme.plate : Theme.chalk)
                     }
-                    Spacer()
-                    Text("\(kind.points)")
-                        .font(.system(size: 17, weight: .heavy, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundColor(kind.points >= 1000 ? Theme.plate : Theme.chalk)
+                    Text(lang == "he" ? kind.heRule : kind.enRule)
+                        .font(.subheadline)
+                        .foregroundColor(Theme.chalk.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
+                        PlateView(read: PlateRead(digits: kind.example), size: 16, boxes: false)
+                        Spacer()
+                        Text(t("1 מכל \(kind.oneIn.formatted())", "1 in \(kind.oneIn.formatted())"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(Theme.muted)
+                    }
                 }
-                .padding(.vertical, 8)
+                .padding(.vertical, 10)
                 Divider().background(Theme.line)
             }
         }

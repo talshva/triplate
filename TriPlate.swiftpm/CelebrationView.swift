@@ -13,12 +13,13 @@ struct CelebrationView: View {
 
     var body: some View {
         let t = Wording(he: lang == "he")
-        let title = card.number.map { t("מצאתם את \($0)!", "You found \($0)!") } ?? t("לוחית נדירה!", "Rare plate!")
+        let title = card.lap != nil ? t("סיבוב שלם! 000 עד 999", "Full lap! 000 to 999")
+            : (card.number.map { t("מצאתם את \($0)!", "You found \($0)!") } ?? t("לוחית נדירה!", "Rare plate!"))
         return GeometryReader { geo in
             ZStack {
                 Color.black.opacity(fade ? 0 : 0.8)
                 if !genie {
-                    ConfettiView()
+                    ConfettiView(count: card.lap != nil ? 260 : 110)
                         .allowsHitTesting(false)
                 }
                 VStack(spacing: 18) {
@@ -35,7 +36,8 @@ struct CelebrationView: View {
                                      anchor: .bottom)
                         .offset(y: genie ? geo.size.height * 0.55 : 0)
                         .opacity(showCard ? (genie ? 0.3 : 1) : 0)
-                    Text(t("נכנס לאוסף…", "Adding to your collection…"))
+                    Text(card.lap != nil ? t("+\(GameStore.lapBonus.formatted()) נק׳ · מתחילים שוב מ-000", "+\(GameStore.lapBonus.formatted()) pts · starting again from 000")
+                                         : t("נכנס לאוסף…", "Adding to your collection…"))
                         .font(.subheadline)
                         .foregroundColor(Theme.muted)
                         .opacity(showCard && !genie ? 1 : 0)
@@ -49,7 +51,7 @@ struct CelebrationView: View {
         .onAppear {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             withAnimation(.spring(response: 0.55, dampingFraction: 0.6).delay(0.25)) { showCard = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { collect() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (card.lap != nil ? 6 : 3.2)) { collect() }
         }
     }
 
@@ -79,7 +81,14 @@ struct ConfettiView: View {
     }
 
     @State private var start = Date()
-    @State private var pieces: [Piece] = (0..<110).map { _ in
+    @State private var pieces: [Piece]
+
+    init(count: Int = 110) {
+        _pieces = State(initialValue: ConfettiView.makePieces(count))
+    }
+
+    private static func makePieces(_ count: Int) -> [Piece] {
+        (0..<count).map { _ in
         Piece(x: .random(in: 0...1),
               delay: .random(in: 0...0.8),
               speed: .random(in: 240...520),
@@ -88,6 +97,7 @@ struct ConfettiView: View {
               color: [Theme.plate, Theme.go, Theme.signBlue, Theme.chalk, Color.red].randomElement() ?? Theme.plate,
               width: .random(in: 6...11),
               height: .random(in: 10...18))
+        }
     }
 
     var body: some View {

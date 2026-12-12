@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import SwiftUI
 import UIKit
 import Vision
@@ -30,6 +31,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private var lastRun = Date.distantPast
     private var votes: [(digits: String, time: Date)] = []
     private var frameCount = 0
+    private let ciContext = CIContext()
 
     func start() {
         AVCaptureDevice.requestAccess(for: .video) { granted in
@@ -135,23 +137,49 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
 
         var seen = ""
         var accepted: String?
-        for observation in request.results ?? [] {
-            guard let candidate = observation.topCandidates(1).first else { continue }
-            guard let digits = PlateLogic.digits(from: candidate.string) else { continue }
-            // The box is relative to the search area; convert it to the whole picture.
-            let area = CameraModel.searchArea
-            let box = observation.boundingBox
-            let whole = CGRect(x: area.minX + box.minX * area.width,
-                               y: area.minY + box.minY * area.height,
-                               width: box.width * area.width,
-                               height: box.height * area.height)
-            let yellow = CameraModel.yellowShare(in: pixels, rect: whole)
-            seen = candidate.string + String(format: "  (yellow %.0f%%)", yellow * 100)
+        let area = CameraModel.searchArea
+        /// Converts a box relative to the search area into the whole picture.
+        func whole(_ box: CGRect) -> CGRect {
+            CGRect(x: area.minX + box.minX * area.width,
+                   y: area.minY + box.minY * area.height,
+                   width: box.width * area.width,
+                   height: box.height * area.height)
+        }
+
+        // Candidates: each piece of text on its own, then pieces on the same line joined
+        // left to right (at an angle a plate is often read as two or three pieces).
+        let pieces = (request.results ?? []).compactMap { obs -> (String, CGRect)? in
+            guard let text = obs.topCandidates(1).first?.string else { return nil }
+            return (text, obs.boundingBox)
+        }
+        var candidates = pieces
+        for anchor in pieces {
+            let line = pieces
+                .filter { abs($0.1.midY - anchor.1.midY) < max($0.1.height, anchor.1.height) * 0.6 }
+                .sorted { $0.1.minX < $1.1.minX }
+            if line.count > 1 {
+                let text = line.map { $0.0 }.joined(separator: " ")
+                let box = line.dropFirst().reduce(line[0].1) { $0.union($1.1) }
+                candidates.append((text, box))
+            }
+        }
+
+        for (text, box) in candidates {
+            guard let digits = PlateLogic.digits(from: text) else { continue }
+            let yellow = CameraModel.yellowShare(in: pixels, rect: whole(box))
+            seen = text + String(format: "  (yellow %.0f%%)", yellow * 100)
             // Private Israeli plates are yellow; this rejects phone numbers on signs and vans.
-            if yellow >= 0.3 {
+            // At an angle the text box takes in some of the car, so the bar is a little lower.
+            if yellow >= 0.22 {
                 accepted = digits
                 break
             }
+        }
+
+        // Plates seen from the side: find the plate's outline, straighten it, and read it again.
+        if accepted == nil, let digits = readStraightened(pixels) {
+            accepted = digits
+            seen = digits + "  (straightened)"
         }
 
         let count = frameCount
@@ -163,7 +191,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
 
         // Confirm only when two readings within a short time agree.
         votes.append((digits, now))
-        votes.removeAll { now.timeIntervalSince($0.time) > 1.6 }
+        votes.removeAll { now.timeIntervalSince($0.time) > 2.5 }
         if votes.filter({ $0.digits == digits }).count >= 2 {
             paused = true
             votes.removeAll()
@@ -172,6 +200,65 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             }
         }
+    }
+
+    /// Looks for plate-shaped outlines in the search area, flattens each one as if seen
+    /// from the front, and reads the digits on it.
+    private func readStraightened(_ pixels: CVPixelBuffer) -> String? {
+        let shapes = VNDetectRectanglesRequest()
+        // An Israeli plate is about 52 by 11 cm; allow for it being squashed by the angle.
+        shapes.minimumAspectRatio = 0.12
+        shapes.maximumAspectRatio = 0.5
+        shapes.minimumSize = 0.08
+        shapes.quadratureTolerance = 40
+        shapes.minimumConfidence = 0.4
+        shapes.maximumObservations = 4
+        shapes.regionOfInterest = CameraModel.searchArea
+        let handler = VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up, options: [:])
+        do { try handler.perform([shapes]) } catch { return nil }
+
+        let image = CIImage(cvPixelBuffer: pixels)
+        let w = image.extent.width
+        let h = image.extent.height
+        let area = CameraModel.searchArea
+        func corner(_ p: CGPoint) -> CIVector {
+            CIVector(x: (area.minX + p.x * area.width) * w, y: (area.minY + p.y * area.height) * h)
+        }
+
+        for shape in shapes.results ?? [] {
+            let flat = image.applyingFilter("CIPerspectiveCorrection", parameters: [
+                "inputTopLeft": corner(shape.topLeft),
+                "inputTopRight": corner(shape.topRight),
+                "inputBottomLeft": corner(shape.bottomLeft),
+                "inputBottomRight": corner(shape.bottomRight)
+            ])
+            guard isMostlyYellow(flat) else { continue }
+            let text = VNRecognizeTextRequest()
+            text.recognitionLevel = .accurate
+            text.usesLanguageCorrection = false
+            text.recognitionLanguages = ["en-US"]
+            let reader = VNImageRequestHandler(ciImage: flat, options: [:])
+            do { try reader.perform([text]) } catch { continue }
+            let lines = (text.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+            if let digits = PlateLogic.digits(from: lines.joined(separator: " ")) { return digits }
+            for line in lines {
+                if let digits = PlateLogic.digits(from: line) { return digits }
+            }
+        }
+        return nil
+    }
+
+    /// Whether the average colour of a straightened plate is yellow (digits included, so a darker yellow).
+    private func isMostlyYellow(_ image: CIImage) -> Bool {
+        let average = image.applyingFilter("CIAreaAverage", parameters: [kCIInputExtentKey: CIVector(cgRect: image.extent)])
+        var pixel = [UInt8](repeating: 0, count: 4)
+        ciContext.render(average, toBitmap: &pixel, rowBytes: 4,
+                         bounds: CGRect(x: average.extent.minX, y: average.extent.minY, width: 1, height: 1),
+                         format: .RGBA8, colorSpace: nil)
+        let r = Int(pixel[0])
+        let g = Int(pixel[1])
+        let b = Int(pixel[2])
+        return r > 90 && g > 70 && b * 100 < min(r, g) * 65
     }
 
     /// Share of sampled pixels inside `rect` that are plate yellow. `rect` is normalised with the origin at the bottom-left.

@@ -7,7 +7,7 @@ struct LeaderboardView: View {
 
     var body: some View {
         let t = Wording(he: lang == "he")
-        let reached = store.finished ? "999" : (store.target == 0 ? "—" : GameStore.label(store.target - 1))
+        let reached = store.target == 0 ? (store.laps > 0 ? "999" : "—") : GameStore.label(store.target - 1)
         return ZStack {
             Theme.asphalt.ignoresSafeArea()
             ScrollView {
@@ -24,7 +24,8 @@ struct LeaderboardView: View {
                             Text(nickname)
                                 .font(.headline)
                                 .foregroundColor(Theme.chalk)
-                            Text(t("הגעתם עד \(reached)", "Reached \(reached)"))
+                            Text(store.laps > 0 ? t("\(store.laps) סיבובים · הגעתם עד \(reached)", "\(store.laps) laps · reached \(reached)")
+                                                : t("הגעתם עד \(reached)", "Reached \(reached)"))
                                 .font(.caption)
                                 .foregroundColor(Theme.muted)
                         }

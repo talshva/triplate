@@ -36,7 +36,7 @@ struct Rarity: Equatable {
     let he: String
     let en: String
     /// Rare enough to earn its own card in the album and a celebration.
-    var collectible: Bool { points >= 30 }
+    var collectible: Bool { points >= 20 }
 }
 
 /// One row of the rare-plate table.
@@ -44,8 +44,12 @@ struct RareKind {
     let points: Int
     let he: String
     let en: String
+    let heRule: String
+    let enRule: String
+    /// An example plate, digits only.
     let example: String
-    let odds: String
+    /// About one old plate in this many has the pattern.
+    let oneIn: Int
 }
 
 enum PlateLogic {
@@ -77,23 +81,56 @@ enum PlateLogic {
     }
 
     /// Best first. A plate scores only its best match. Odds are for old 7-digit plates.
+    /// Points follow the odds: about 1 point for every 10 plates you would have to look at.
     static let kinds: [RareKind] = [
-        RareKind(points: 5000, he: "רצף מלא", en: "Full straight", example: "12-345-67", odds: "1:1,250,000"),
-        RareKind(points: 4000, he: "כל הספרות זהות", en: "All the same", example: "77-777-77", odds: "1:1,000,000"),
-        RareKind(points: 1500, he: "זיגזג מלא", en: "Full zigzag", example: "35-353-53", odds: "1:111,000"),
-        RareKind(points: 1000, he: "רצף של 6", en: "Straight of 6", example: "81-234-56", odds: "1:52,000"),
-        RareKind(points: 1000, he: "6 זהות ברצף", en: "6 of a kind", example: "40-000-00", odds: "1:53,000"),
-        RareKind(points: 300, he: "קפיצות של 2", en: "Jumps of 2", example: "13-579-24", odds: "1:8,300"),
-        RareKind(points: 200, he: "5 זהות ברצף", en: "5 of a kind", example: "18-888-82", odds: "1:3,600"),
-        RareKind(points: 200, he: "רצף של 5", en: "Straight of 5", example: "93-456-71", odds: "1:2,900"),
-        RareKind(points: 100, he: "פלינדרום", en: "Palindrome", example: "12-343-21", odds: "1:1,000"),
-        RareKind(points: 100, he: "תאומים", en: "Twins", example: "401-45-401", odds: "1:1,000"),
-        RareKind(points: 80, he: "רק שתי ספרות", en: "Only two digits", example: "55-855-58", odds: "1:640"),
-        RareKind(points: 50, he: "זיגזג", en: "Zigzag", example: "40-404-91", odds: "1:400"),
-        RareKind(points: 40, he: "4 זהות ברצף", en: "4 of a kind", example: "26-666-19", odds: "1:270"),
-        RareKind(points: 30, he: "פול האוס", en: "Full house", example: "33-888-14", odds: "1:200"),
-        RareKind(points: 5, he: "3 זהות ברצף", en: "3 in a row", example: "50-222-71", odds: "1:22"),
-        RareKind(points: 5, he: "שני זוגות", en: "Two pairs", example: "41-155-60", odds: "1:29")
+        RareKind(points: 120_000, he: "רצף מלא", en: "Full straight",
+                 heRule: "כל הספרות עולות או יורדות באחת", enRule: "Every digit goes up or down by one",
+                 example: "1234567", oneIn: 1_250_000),
+        RareKind(points: 100_000, he: "כל הספרות זהות", en: "All the same",
+                 heRule: "אותה ספרה בכל הלוחית", enRule: "The same digit everywhere",
+                 example: "7777777", oneIn: 1_000_000),
+        RareKind(points: 10_000, he: "זיגזג מלא", en: "Full zigzag",
+                 heRule: "שתי ספרות מתחלפות לכל האורך", enRule: "Two digits take turns all the way",
+                 example: "3535353", oneIn: 111_000),
+        RareKind(points: 5_000, he: "רצף של 6", en: "Straight of 6",
+                 heRule: "6 ספרות צמודות שעולות או יורדות באחת", enRule: "6 digits in a row going up or down by one",
+                 example: "8123456", oneIn: 52_000),
+        RareKind(points: 5_000, he: "6 זהות", en: "6 of a kind",
+                 heRule: "6 ספרות זהות צמודות", enRule: "6 identical digits side by side",
+                 example: "4000000", oneIn: 53_000),
+        RareKind(points: 800, he: "קפיצות של 2", en: "Jumps of 2",
+                 heRule: "5 ספרות צמודות בקפיצות של 2", enRule: "5 digits in a row going up or down by two",
+                 example: "1357924", oneIn: 8_300),
+        RareKind(points: 350, he: "5 זהות", en: "5 of a kind",
+                 heRule: "5 ספרות זהות צמודות", enRule: "5 identical digits side by side",
+                 example: "1888882", oneIn: 3_600),
+        RareKind(points: 300, he: "רצף של 5", en: "Straight of 5",
+                 heRule: "5 ספרות צמודות שעולות או יורדות באחת", enRule: "5 digits in a row going up or down by one",
+                 example: "9345671", oneIn: 2_900),
+        RareKind(points: 100, he: "פלינדרום", en: "Palindrome",
+                 heRule: "נקראת אותו דבר משני הכיוונים", enRule: "Reads the same both ways",
+                 example: "1234321", oneIn: 1_000),
+        RareKind(points: 100, he: "תאומים", en: "Twins",
+                 heRule: "בלוחית חדשה: 3 הראשונות זהות ל-3 האחרונות", enRule: "New plate: the first 3 match the last 3",
+                 example: "40145401", oneIn: 1_000),
+        RareKind(points: 60, he: "רק שתי ספרות", en: "Only two digits",
+                 heRule: "כל הלוחית בנויה משתי ספרות בלבד", enRule: "The whole plate uses just two digits",
+                 example: "5585558", oneIn: 640),
+        RareKind(points: 40, he: "זיגזג", en: "Zigzag",
+                 heRule: "5 ספרות צמודות לפחות ששתיים מהן מתחלפות", enRule: "At least 5 digits in a row with two taking turns",
+                 example: "4040491", oneIn: 400),
+        RareKind(points: 25, he: "4 זהות", en: "4 of a kind",
+                 heRule: "4 ספרות זהות צמודות", enRule: "4 identical digits side by side",
+                 example: "2666619", oneIn: 270),
+        RareKind(points: 20, he: "פול האוס", en: "Full house",
+                 heRule: "זוג ושלישייה צמודים", enRule: "A pair and a triple side by side",
+                 example: "3388814", oneIn: 200),
+        RareKind(points: 2, he: "3 זהות", en: "3 of a kind",
+                 heRule: "3 ספרות זהות צמודות", enRule: "3 identical digits side by side",
+                 example: "5022271", oneIn: 22),
+        RareKind(points: 2, he: "שני זוגות", en: "Two pairs",
+                 heRule: "שני זוגות צמודים", enRule: "Two pairs side by side",
+                 example: "4115560", oneIn: 29)
     ]
 
     static func rarity(of digits: String) -> Rarity? {

@@ -1,8 +1,8 @@
 import CryptoKit
 import Foundation
 
-/// A sticker in the album. It never holds the plate number: only the three digits
-/// that counted, the time, and the car's details.
+/// A sticker in the album: the three digits that counted, the time and the car's details.
+/// The full plate number is kept only for rare plates, on this phone, because the pattern is the prize.
 struct CarCard: Codable, Identifiable, Equatable {
     var id = UUID()
     var date = Date()
@@ -15,6 +15,10 @@ struct CarCard: Codable, Identifiable, Equatable {
     var model = ""
     var color = ""
     var year: Int?
+    /// The full plate, kept only on rare cards.
+    var plate: String?
+    /// Set on the card that completed a lap (999), to the lap number.
+    var lap: Int?
 }
 
 /// What one scan did to the game.
@@ -31,11 +35,16 @@ struct ScanOutcome: Equatable {
 }
 
 final class GameStore: ObservableObject {
-    static let findPoints = 10
+    /// About 1 point for every 10 plates a player has to look at: a number turns up on about 1 in 1,000 plates.
+    static let findPoints = 100
+    /// Finishing 000 to 999 means looking at about a million plates, as rare as a plate with all digits the same.
+    static let lapBonus = 100_000
     static let sightingsForSkip = 3
 
     struct Saved: Codable {
         var target = 0
+        /// Completed laps of 000 to 999. Optional so that older saves still load.
+        var laps: Int?
         var skips = 0
         var points = 0
         var cards: [CarCard] = []
@@ -75,6 +84,7 @@ final class GameStore: ObservableObject {
     var target: Int { saved.target }
     var finished: Bool { saved.target > 999 }
     var targetLabel: String { GameStore.label(min(saved.target, 999)) }
+    var laps: Int { saved.laps ?? 0 }
     var skips: Int { saved.skips }
     var points: Int { saved.points }
     var cards: [CarCard] { saved.cards }
@@ -93,7 +103,8 @@ final class GameStore: ObservableObject {
         var card = CarCard()
         var keepCard = false
 
-        if !finished, numbers.contains(GameStore.label(saved.target)) {
+        let previous: Int? = saved.target > 0 ? saved.target - 1 : ((saved.laps ?? 0) > 0 ? 999 : nil)
+        if numbers.contains(GameStore.label(saved.target)) {
             if saved.findCars.contains(car) {
                 out.alreadyUsed = true
             } else {
@@ -101,15 +112,26 @@ final class GameStore: ObservableObject {
                 saved.findCars.append(car)
                 saved.lastCars = [car]
                 saved.skipGivenForLast = false
-                saved.target += 1
                 saved.points += GameStore.findPoints
                 card.number = out.foundNumber
                 card.points += GameStore.findPoints
                 keepCard = true
-                out.finished = finished
+                if saved.target >= 999 {
+                    // A full lap: big bonus, then the hunt starts again from 000.
+                    let lap = (saved.laps ?? 0) + 1
+                    saved.laps = lap
+                    saved.target = 0
+                    saved.findCars = []
+                    saved.points += GameStore.lapBonus
+                    card.points += GameStore.lapBonus
+                    card.lap = lap
+                    out.finished = true
+                } else {
+                    saved.target += 1
+                }
             }
-        } else if !finished, saved.target > 0, numbers.contains(GameStore.label(saved.target - 1)) {
-            out.lastNumber = GameStore.label(saved.target - 1)
+        } else if let previous = previous, numbers.contains(GameStore.label(previous)) {
+            out.lastNumber = GameStore.label(previous)
             if !saved.lastCars.contains(car) {
                 saved.lastCars.append(car)
             }
@@ -131,6 +153,7 @@ final class GameStore: ObservableObject {
                 if rare.collectible {
                     card.rareHe = rare.he
                     card.rareEn = rare.en
+                    card.plate = read.digits
                     keepCard = true
                 }
             }
@@ -161,7 +184,14 @@ final class GameStore: ObservableObject {
     func useSkip() {
         guard saved.skips > 0, !finished else { return }
         saved.skips -= 1
-        saved.target += 1
+        if saved.target >= 999 {
+            saved.laps = laps + 1
+            saved.target = 0
+            saved.findCars = []
+            saved.points += GameStore.lapBonus
+        } else {
+            saved.target += 1
+        }
         saved.lastCars = []
         saved.skipGivenForLast = false
         save()
