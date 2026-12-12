@@ -167,7 +167,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         for (text, box) in candidates {
             guard let digits = PlateLogic.digits(from: text) else { continue }
             let yellow = CameraModel.yellowShare(in: pixels, rect: whole(box))
-            seen = text + String(format: "  (yellow %.0f%%)", yellow * 100)
+            seen = text + String(format: "  (yellow %.0f%%, focus %.2f)", yellow * 100, device?.lensPosition ?? -1)
             // Private Israeli plates are yellow; this rejects phone numbers on signs and vans.
             // At an angle the text box takes in some of the car, so the bar is a little lower.
             if yellow >= 0.22 {
@@ -179,7 +179,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         // Plates seen from the side: find the plate's outline, straighten it, and read it again.
         if accepted == nil, let digits = readStraightened(pixels) {
             accepted = digits
-            seen = digits + "  (straightened)"
+            seen = digits + String(format: "  (straightened, focus %.2f)", device?.lensPosition ?? -1)
         }
 
         let count = frameCount

@@ -37,8 +37,8 @@ struct ScanOutcome: Equatable {
 final class GameStore: ObservableObject {
     /// About 1 point for every 10 plates a player has to look at: a number turns up on about 1 in 1,000 plates.
     static let findPoints = 100
-    /// Finishing 000 to 999 means looking at about a million plates, as rare as a plate with all digits the same.
-    static let lapBonus = 100_000
+    /// A lap is a thousand finds of steady effort, so it is worth more than any single lucky plate.
+    static let lapBonus = 500_000
     static let sightingsForSkip = 3
 
     struct Saved: Codable {

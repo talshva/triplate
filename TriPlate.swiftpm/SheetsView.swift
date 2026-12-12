@@ -62,8 +62,8 @@ struct RulesView: View {
                             text: t("כל מספר שמצאתם שווה \(GameStore.findPoints) נקודות ומתקדם למספר הבא. כל רכב מקדם אתכם פעם אחת בכל סיבוב.",
                                     "Each number you find is worth \(GameStore.findPoints) points and moves you to the next one. Each car can move you forward once per lap."))
                     InfoBox(title: t("סיבוב שלם: \(GameStore.lapBonus.formatted()) נקודות", "Full lap: \(GameStore.lapBonus.formatted()) points"),
-                            text: t("מצאתם את 999? זה סיבוב שלם: מקבלים בונוס ענק, והמסע מתחיל שוב מ-000. סיבוב דורש לראות בערך מיליון לוחיות, כמו למצוא לוחית שכל הספרות בה זהות.",
-                                    "Found 999? That's a full lap: a huge bonus, and the hunt starts again from 000. A lap means seeing about a million plates, like finding a plate with all digits the same."))
+                            text: t("מצאתם את 999? זה סיבוב שלם: מקבלים בונוס ענק, והמסע מתחיל שוב מ-000. סיבוב הוא אלף מציאות של עבודה, ולכן הוא שווה יותר מכל לוחית נדירה.",
+                                    "Found 999? That's a full lap: a huge bonus, and the hunt starts again from 000. A lap is a thousand finds of hard work, so it is worth more than any rare plate."))
                     InfoBox(title: t("דילוג", "Skip"),
                             text: t("ראיתם את המספר האחרון שמצאתם על 3 מכוניות שונות? קיבלתם דילוג. אפשר להשתמש בו מיד או לשמור אותו. מחזיקים דילוג אחד בכל פעם.",
                                     "Seen the last number you found on 3 different cars? You earn a skip. Use it now or keep it. You hold one skip at a time."))
