@@ -57,18 +57,6 @@ struct CaptureView: View {
                     HStack(spacing: 10) {
                         StatBox(value: "\(store.points)", caption: t("נקודות", "Points"))
                         StatBox(value: "\(store.streak)", caption: t("ימים ברצף", "Day streak"))
-                        Button(action: { if store.skips > 0 { confirmSkip = true } }) {
-                            StatBox(value: "\(store.skips)", caption: store.skips > 0 ? t("דילוג: הקישו", "Skip: tap") : t("דילוגים", "Skips"))
-                                .overlay(Rectangle().stroke(store.skips > 0 ? Theme.go : .clear, lineWidth: 2))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    if store.target > 0, store.skips == 0 {
-                        Text(t("ראיתם את \(GameStore.label(store.target - 1)) על \(min(store.lastSeen, 3)) מתוך 3 מכוניות שונות. שלוש נותנות דילוג.",
-                               "Seen \(GameStore.label(store.target - 1)) on \(min(store.lastSeen, 3)) of 3 different cars. Three earn a skip."))
-                            .font(.footnote)
-                            .foregroundColor(Theme.muted)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .padding(16)
@@ -77,6 +65,7 @@ struct CaptureView: View {
         .onAppear {
             if drive.locked { return }
             cam.start()
+            if store.skips > 0 { confirmSkip = true; return }
             if store.celebration == nil { cam.resume() }
         }
         .onDisappear { cam.stop() }
@@ -92,8 +81,21 @@ struct CaptureView: View {
         }
         .confirmationDialog(t("לדלג על \(store.targetLabel)?", "Skip \(store.targetLabel)?"),
                             isPresented: $confirmSkip, titleVisibility: .visible) {
-            Button(t("דלגו", "Skip it")) { store.useSkip() }
-            Button(t("ביטול", "Cancel"), role: .cancel) {}
+            Button(t("דלגו", "Skip it")) {
+                let skipped = store.targetLabel
+                store.useSkip()
+                show(t("דילגתם על \(skipped). עכשיו מחפשים \(store.targetLabel).",
+                       "Skipped \(skipped). Now looking for \(store.targetLabel)."), good: true)
+            }
+            // Also runs when the dialog is dismissed, so turning it down is never lost.
+            Button(t("ממשיכים לחפש (+\(GameStore.declinedSkipPoints) נק׳)", "Keep searching (+\(GameStore.declinedSkipPoints) pts)"), role: .cancel) {
+                guard store.skips > 0 else { return }
+                store.declineSkip()
+                show(t("+\(GameStore.declinedSkipPoints) נק׳ על ההתעקשות. ממשיכים לחפש \(store.targetLabel)!",
+                       "+\(GameStore.declinedSkipPoints) pts for sticking with it. Keep hunting \(store.targetLabel)!"), good: true)
+            }
+        } message: {
+            Text(t("מזל רע, אבל הרווחתם את זה.", "Bad luck, but you earned it."))
         }
     }
 
@@ -132,6 +134,12 @@ struct CaptureView: View {
             if let info = info { store.attach(info, to: cardID) }
             return
         }
+        if outcome.skipEarned {
+            // The camera stays paused until the player chooses.
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            confirmSkip = true
+            return
+        }
         var (text, good) = message(outcome, wanted: wanted, read: read)
         if let hint = PlateLogic.hint(for: read.digits) {
             text += "\n" + (lang == "he" ? hint.he : hint.en)
@@ -158,13 +166,10 @@ struct CaptureView: View {
             return (t("המכונית הזו כבר נספרה. חפשו מכונית אחרת עם \(wanted).",
                       "This car already counted. Find another car with \(wanted)."), false)
         }
-        if o.skipEarned {
-            return (t("\(o.lastNumber ?? "") על 3 מכוניות שונות. אפשר לדלג על \(wanted)!",
-                      "\(o.lastNumber ?? "") on 3 different cars. You can skip \(wanted)!"), true)
-        }
         if let last = o.lastNumber {
-            return (t("שוב \(last): \(min(o.lastSeen, 3)) מתוך 3 לדילוג",
-                      "\(last) again: \(min(o.lastSeen, 3)) of 3 towards a skip"), false)
+            return o.lastSeen == 2
+                ? (t("ברצינות? שוב \(last)! 🙄", "Seriously? \(last) again! 🙄"), false)
+                : (t("עוד \(last)... מחפשים \(wanted)", "Another \(last)... still looking for \(wanted)"), false)
         }
         if let rare = o.rarity {
             return o.rarePoints > 0

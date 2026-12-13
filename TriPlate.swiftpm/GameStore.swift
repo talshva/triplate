@@ -39,6 +39,8 @@ struct ScanOutcome: Equatable {
 final class GameStore: ObservableObject {
     /// Points for a find. Old plates are rarer than new ones, so they are worth a little more.
     static let oldPlatePoints = 100
+    /// Comfort points for turning a skip down and searching on.
+    static let declinedSkipPoints = 50
     static let newPlatePoints = 75
     /// A lap is a thousand finds of steady effort, so it is worth more than any single lucky plate.
     static let lapBonus = 500_000
@@ -208,6 +210,14 @@ final class GameStore: ObservableObject {
         }
         saved.lastCars = []
         saved.skipGivenForLast = false
+        save()
+    }
+
+    /// The player chose to keep searching: the skip is gone, a few points make up for it.
+    func declineSkip() {
+        guard saved.skips > 0 else { return }
+        saved.skips = 0
+        saved.points += GameStore.declinedSkipPoints
         save()
     }
 
