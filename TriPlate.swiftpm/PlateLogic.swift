@@ -77,6 +77,11 @@ enum PlateLogic {
             }
         }
         guard out.count == 7 || out.count == 8, swapped <= 1 else { return nil }
+        if out.count == 8 {
+            // New plates start with an importer code (never 0) and end in series 01 to 05.
+            let digits = Array(out)
+            guard digits[0] != "0", digits[6] == "0", ("1"..."5").contains(digits[7]) else { return nil }
+        }
         return out
     }
 
