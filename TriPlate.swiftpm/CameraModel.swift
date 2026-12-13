@@ -16,6 +16,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     @Published var zoom: CGFloat = 1
     /// Copy of the zoom for the video thread, which shouldn't read the published value.
     private var zoomNow: CGFloat = 1
+    private var lastSample = Date.distantPast  // TEMP (testing)
     @Published var maxZoom: CGFloat = 5
 
     let session = AVCaptureSession()
@@ -279,6 +280,13 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         }
         if accepted != nil {
             seen += "  " + flatnessLabel(now: now)
+            // TEMP (testing): save a labelled sample for training, at most twice a second.
+            let label = UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off"
+            if SampleStore.labels.contains(label), now.timeIntervalSince(lastSample) > 0.5 {
+                lastSample = now
+                SampleStore.save(pixels, rect: acceptedBox, label: label,
+                                 info: seen + String(format: "  zoom %.1f", zoomNow), context: ciContext)
+            }
         }
 
         let count = frameCount

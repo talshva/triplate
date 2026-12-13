@@ -93,6 +93,14 @@ struct SettingsView: View {
     @State private var draft = ""
     @State private var confirmReset = false
     @State private var testTarget = ""  // TEMP (testing)
+    @AppStorage(SampleStore.labelKey) private var sampleLabel = "off"  // TEMP (testing)
+    @State private var sampleZip: URL?  // TEMP (testing)
+    @State private var sampleCounts = (real: 0, screen: 0)  // TEMP (testing)
+
+    private func refreshSamples() {  // TEMP (testing)
+        sampleCounts = (SampleStore.count("real"), SampleStore.count("screen"))
+        sampleZip = nil
+    }
 
     private var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
@@ -187,6 +195,43 @@ struct SettingsView: View {
                             .foregroundColor(Theme.chalk)
                             .tint(Theme.plate)
                     }
+
+                    // TEMP (testing): collect labelled pictures to train a real-vs-screen model.
+                    group(t("בדיקה: איסוף דוגמאות", "Testing: collect samples")) {
+                        Picker("", selection: $sampleLabel) {
+                            Text(t("כבוי", "Off")).tag("off")
+                            Text(t("לוחית אמיתית", "Real plate")).tag("real")
+                            Text(t("מסך", "Screen")).tag("screen")
+                        }
+                        .pickerStyle(.segmented)
+                        Text(t("כשזה דלוק, כל לוחית שנקראת נשמרת כתמונה קטנה בטלפון בלבד, עם התווית שבחרתם. זכרו להחליף תווית כשעוברים בין רחוב למסך.",
+                               "While on, every plate that is read is saved as a small picture on this phone only, with the label you chose. Remember to switch the label when moving between street and screen."))
+                            .font(.caption)
+                            .foregroundColor(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(t("נאספו: \(sampleCounts.real) אמיתיות · \(sampleCounts.screen) מסך",
+                               "Collected: \(sampleCounts.real) real · \(sampleCounts.screen) screen"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(Theme.chalk)
+                        HStack {
+                            if let url = sampleZip {
+                                ShareLink(item: url) { Text(t("שליחה (AirDrop למק)", "Send (AirDrop to Mac)")) }
+                            } else {
+                                Button(t("הכנת קובץ לשליחה", "Prepare file to send")) { sampleZip = SampleStore.zip() }
+                                    .disabled(sampleCounts.real + sampleCounts.screen == 0)
+                            }
+                            Spacer()
+                            Button(t("מחיקת הדוגמאות", "Delete samples"), role: .destructive) {
+                                SampleStore.deleteAll()
+                                sampleZip = nil
+                                refreshSamples()
+                            }
+                            .disabled(sampleCounts.real + sampleCounts.screen == 0)
+                        }
+                        .font(.headline)
+                        .foregroundColor(Theme.plate)
+                    }
+                    .onAppear(perform: refreshSamples)
 
                     row(t("יציאה מהחשבון · בקרוב", "Log out · coming soon"), icon: "rectangle.portrait.and.arrow.right")
                         .opacity(0.45)
