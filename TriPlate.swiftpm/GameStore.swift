@@ -120,6 +120,8 @@ final class GameStore: ObservableObject {
                 saved.findCars.append(car)
                 saved.lastCars = [car]
                 saved.skipGivenForLast = false
+                // A skip belongs to the number it was earned on: finding that number uses it up.
+                saved.skips = 0
                 let worth = read.digits.count == 7 ? GameStore.oldPlatePoints : GameStore.newPlatePoints
                 saved.points += worth
                 card.number = out.foundNumber
@@ -212,6 +214,7 @@ final class GameStore: ObservableObject {
     // TEMP (testing): jump straight to any target. Remove before release.
     func setTarget(_ number: Int) {
         saved.target = min(max(number, 0), 999)
+        saved.skips = 0
         saved.lastCars = []
         saved.skipGivenForLast = false
         save()

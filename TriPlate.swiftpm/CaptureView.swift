@@ -159,8 +159,8 @@ struct CaptureView: View {
                       "This car already counted. Find another car with \(wanted)."), false)
         }
         if o.skipEarned {
-            return (t("\(o.lastNumber ?? "") על 3 מכוניות שונות. קיבלתם דילוג!",
-                      "\(o.lastNumber ?? "") on 3 different cars. You earned a skip!"), true)
+            return (t("\(o.lastNumber ?? "") על 3 מכוניות שונות. אפשר לדלג על \(wanted)!",
+                      "\(o.lastNumber ?? "") on 3 different cars. You can skip \(wanted)!"), true)
         }
         if let last = o.lastNumber {
             return (t("שוב \(last): \(min(o.lastSeen, 3)) מתוך 3 לדילוג",
