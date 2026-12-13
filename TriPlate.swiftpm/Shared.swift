@@ -222,7 +222,7 @@ struct StickerCard: View {
             HStack {
                 Text(card.date, style: .date)
                 Spacer()
-                Text(t("+\(card.points) נק׳", "+\(card.points) pts"))
+                Text(card.unverified == true ? t("ללא נקודות", "No points") : t("+\(card.points) נק׳", "+\(card.points) pts"))
             }
             .font(.caption.weight(.semibold))
             .foregroundColor(Theme.ink.opacity(0.6))
