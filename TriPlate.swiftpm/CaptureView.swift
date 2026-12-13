@@ -116,8 +116,8 @@ struct CaptureView: View {
                 withAnimation { note = nil }
                 count(read, info: nil, verified: false)
             case .notFound:
-                show(t("\(read.countingNumbers.joined(separator: " / ")) · המספר לא נמצא במאגרי הרכב. אם זו תמונה מהאינטרנט… לא יפה לרמות 😉 המשחק הוא בשביל הכיף.",
-                       "\(read.countingNumbers.joined(separator: " / ")) · Not in the registry. If that's a picture from the internet… cheating isn't cool 😉 The game is for fun."),
+                show(t("\(read.countingNumbers.joined(separator: " / ")) · המספר לא נמצא במאגרי הרכב. אם זו תמונה מהאינטרנט… לא יפה לרמות המשחק הוא בשביל הכיף.",
+                       "\(read.countingNumbers.joined(separator: " / ")) · Not in the registry. If that's a picture from the internet… cheating isn't cool The game is for fun."),
                      good: false, seconds: 3.5)
             default:
                 show(t("אין חיבור למאגר. נסו שוב כשיש אינטרנט.", "Can't reach the registry. Try again when you're online."), good: false)
