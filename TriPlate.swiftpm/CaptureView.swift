@@ -34,8 +34,8 @@ struct CaptureView: View {
                             .id(store.targetLabel)
                             .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity),
                                                     removal: .opacity))
-                        Text(t("לוחית ישנה +\(GameStore.oldPlatePoints) · חדשה +\(GameStore.newPlatePoints) נק׳",
-                               "Old plate +\(GameStore.oldPlatePoints) · new +\(GameStore.newPlatePoints) pts"))
+                        Text(t("רק \(NumberStats.carsWith(store.target).formatted()) לוחיות עם המספר הזה · 1:\(NumberStats.oneIn(store.target).formatted())",
+                               "Only \(NumberStats.carsWith(store.target).formatted()) plates have this number · 1:\(NumberStats.oneIn(store.target).formatted())"))
                             .font(.caption)
                             .foregroundColor(Theme.muted)
                         ProgressView(value: Double(min(store.target, 1000)), total: 1000)

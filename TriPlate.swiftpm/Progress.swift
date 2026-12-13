@@ -100,6 +100,9 @@ struct WallView: View {
         let t = Wording(he: lang == "he")
         let skipped = Set(store.skipped)
         let target = store.target
+        // Only numbers actually found in this lap are green (not ones jumped over while testing).
+        let lapStart = store.cards.filter { $0.lap != nil }.map { $0.date }.max() ?? .distantPast
+        let foundSet = Set(store.cards.filter { $0.date > lapStart }.compactMap { $0.number }.compactMap { Int($0) })
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
                 legend(Theme.go, t("נמצא", "Found"))
@@ -109,7 +112,7 @@ struct WallView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 10), spacing: 3) {
                 ForEach(0..<1000, id: \.self) { n in
                     let isSkipped = skipped.contains(n)
-                    let found = n < target && !isSkipped
+                    let found = foundSet.contains(n) && !isSkipped
                     Text(GameStore.label(n))
                         .font(.system(size: 10, weight: found || n == target ? .heavy : .regular, design: .monospaced))
                         .foregroundColor(found || n == target ? Theme.ink : Theme.muted)
