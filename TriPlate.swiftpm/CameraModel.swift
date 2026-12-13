@@ -38,6 +38,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private var votes: [(digits: String, time: Date)] = []
     private var frameCount = 0
     private let ciContext = CIContext()
+    /// Small copies of the last second of frames, for the flat-scene check. Video queue only.
+    private var history: [(time: Date, image: CGImage)] = []
     /// The latest depth map, on phones with two or more back lenses. Used on the video queue only.
     private var latestDepth: AVDepthData?
     /// TEMP (testing): why there is no depth, when there isn't.
@@ -212,6 +214,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         if now.timeIntervalSince(lastRun) < 0.1 { return }
         lastRun = now
         guard let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        remember(pixels, at: now)
 
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
@@ -274,6 +277,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         if accepted != nil {
             let score = CameraModel.screenScore(in: pixels, rect: acceptedBox)
             seen += score < 0 ? "  screen ?" : String(format: "  screen %.1f", score)
+            seen += "  " + flatnessLabel(now: now)
         }
 
         let count = frameCount
@@ -297,6 +301,98 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             }
         }
+    }
+
+    // MARK: Flat-scene check
+
+    /// Keeps a small greyscale-sized copy of each frame from the last second.
+    private func remember(_ pixels: CVPixelBuffer, at time: Date) {
+        let image = CIImage(cvPixelBuffer: pixels)
+        let scale = 320 / max(image.extent.width, 1)
+        let small = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        guard let cg = ciContext.createCGImage(small, from: small.extent) else { return }
+        history.append((time, cg))
+        history.removeAll { time.timeIntervalSince($0.time) > 1.2 }
+    }
+
+    /// Compares the newest frame with one from about 0.4 s earlier. A real street has depth,
+    /// so its parts move by different amounts; a screen moves as one flat sheet. Shows how far
+    /// the motion is from a single flat (homography) movement, and how much the phone moved.
+    private func flatnessLabel(now: Date) -> String {
+        guard let current = history.last,
+              let earlier = history.min(by: { abs(now.timeIntervalSince($0.time) - 0.4) < abs(now.timeIntervalSince($1.time) - 0.4) }),
+              earlier.image !== current.image else { return "flat ?" }
+        let request = VNGenerateOpticalFlowRequest(targetedCGImage: earlier.image, options: [:])
+        request.computationAccuracy = .medium
+        let handler = VNImageRequestHandler(cgImage: current.image, options: [:])
+        do { try handler.perform([request]) } catch { return "flat err" }
+        guard let flow = request.results?.first?.pixelBuffer else { return "flat ?" }
+
+        CVPixelBufferLockBaseAddress(flow, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(flow, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(flow) else { return "flat ?" }
+        let width = CVPixelBufferGetWidth(flow)
+        let height = CVPixelBufferGetHeight(flow)
+        let rowBytes = CVPixelBufferGetBytesPerRow(flow)
+        var from: [(Double, Double)] = []
+        var to: [(Double, Double)] = []
+        for gy in 1..<16 {
+            for gx in 1..<12 {
+                let x = width * gx / 12
+                let y = height * gy / 16
+                let pixel = base.advanced(by: y * rowBytes + x * 8).assumingMemoryBound(to: Float32.self)
+                let dx = Double(pixel[0])
+                let dy = Double(pixel[1])
+                guard dx.isFinite, dy.isFinite else { continue }
+                from.append((Double(x), Double(y)))
+                to.append((Double(x) + dx, Double(y) + dy))
+            }
+        }
+        guard from.count >= 20 else { return "flat ?" }
+        let motions = zip(from, to).map { hypot($1.0 - $0.0, $1.1 - $0.1) }.sorted()
+        let motion = motions[motions.count / 2]
+        guard let h = CameraModel.fitHomography(from, to) else { return String(format: "flat ? move %.1f", motion) }
+        let residuals = zip(from, to).map { p, q -> Double in
+            let w = h[6] * p.0 + h[7] * p.1 + 1
+            let x = (h[0] * p.0 + h[1] * p.1 + h[2]) / w
+            let y = (h[3] * p.0 + h[4] * p.1 + h[5]) / w
+            return hypot(x - q.0, y - q.1)
+        }.sorted()
+        let residual = residuals[residuals.count / 2]
+        return String(format: "flat %.2f move %.1f", residual, motion)
+    }
+
+    /// Least-squares homography (h33 = 1) from point pairs, solved with Gaussian elimination.
+    private static func fitHomography(_ from: [(Double, Double)], _ to: [(Double, Double)]) -> [Double]? {
+        var ata = [[Double]](repeating: [Double](repeating: 0, count: 8), count: 8)
+        var atb = [Double](repeating: 0, count: 8)
+        for (p, q) in zip(from, to) {
+            let rows: [([Double], Double)] = [
+                ([p.0, p.1, 1, 0, 0, 0, -p.0 * q.0, -p.1 * q.0], q.0),
+                ([0, 0, 0, p.0, p.1, 1, -p.0 * q.1, -p.1 * q.1], q.1)
+            ]
+            for (row, value) in rows {
+                for i in 0..<8 {
+                    atb[i] += row[i] * value
+                    for j in 0..<8 { ata[i][j] += row[i] * row[j] }
+                }
+            }
+        }
+        // Solve ata * h = atb.
+        var m = ata
+        var v = atb
+        for col in 0..<8 {
+            guard let pivot = (col..<8).max(by: { abs(m[$0][col]) < abs(m[$1][col]) }), abs(m[pivot][col]) > 1e-9 else { return nil }
+            m.swapAt(col, pivot)
+            v.swapAt(col, pivot)
+            for row in 0..<8 where row != col {
+                let factor = m[row][col] / m[col][col]
+                if factor == 0 { continue }
+                for k in col..<8 { m[row][k] -= factor * m[col][k] }
+                v[row] -= factor * v[col]
+            }
+        }
+        return (0..<8).map { v[$0] / m[$0][$0] }
     }
 
     func depthDataOutput(_ output: AVCaptureDepthDataOutput, didOutput depthData: AVDepthData,
