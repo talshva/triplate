@@ -168,7 +168,7 @@ struct CaptureView: View {
         }
         if let last = o.lastNumber {
             return o.lastSeen == 2
-                ? (t("ברצינות? שוב \(last)! 🙄", "Seriously? \(last) again! 🙄"), false)
+                ? (t("ברצינות? שוב \(last)!", "Seriously? \(last) again!"), false)
                 : (t("עוד \(last)... מחפשים \(wanted)", "Another \(last)... still looking for \(wanted)"), false)
         }
         if let rare = o.rarity {
