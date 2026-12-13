@@ -1,4 +1,3 @@
-import Accelerate
 import AVFoundation
 import CoreImage
 import SwiftUI
@@ -15,6 +14,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     @Published var torchOn = false
     @Published var hasTorch = false
     @Published var zoom: CGFloat = 1
+    /// Copy of the zoom for the video thread, which shouldn't read the published value.
+    private var zoomNow: CGFloat = 1
     @Published var maxZoom: CGFloat = 5
 
     let session = AVCaptureSession()
@@ -110,6 +111,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     func setZoom(_ value: CGFloat) {
         let clamped = min(max(value, 1), maxZoom)
         zoom = clamped
+        zoomNow = clamped
         guard let device = device else { return }
         let base = baseZoom
         sessionQueue.async {
@@ -205,6 +207,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         DispatchQueue.main.async {
             self.maxZoom = limit
             self.zoom = 1
+            self.zoomNow = 1
         }
     }
 
@@ -275,8 +278,6 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             seen = found.digits + "  (straightened)"
         }
         if accepted != nil {
-            let score = CameraModel.screenScore(in: pixels, rect: acceptedBox)
-            seen += score < 0 ? "  screen ?" : String(format: "  screen %.1f", score)
             seen += "  " + flatnessLabel(now: now)
         }
 
@@ -359,7 +360,14 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             return hypot(x - q.0, y - q.1)
         }.sorted()
         let residual = residuals[residuals.count / 2]
-        return String(format: "flat %.2f move %.1f", residual, motion)
+        let numbers = String(format: "flat %.2f move %.1f", residual, motion)
+        // A real street leaves depth (parallax) behind when the phone moves; a screen doesn't.
+        // Only judged near 1x (zoom removes parallax from real cars too) and with enough motion.
+        // Logging only for now: nothing is blocked on this yet.
+        if zoomNow >= 1.5 { return "zoom  " + numbers }
+        if motion < 1.0 { return "? still  " + numbers }
+        let ratio = residual / motion
+        return String(format: "%@ r%.3f  ", ratio < 0.06 ? "SCREEN?" : "real", ratio) + numbers
     }
 
     /// Least-squares homography (h33 = 1) from point pairs, solved with Gaussian elimination.
@@ -489,63 +497,6 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         let g = Int(pixel[1])
         let b = Int(pixel[2])
         return r > 90 && g > 70 && b * 100 < min(r, g) * 65
-    }
-
-    private static let dft256 = vDSP.DFT(count: 256, direction: .forward, transformType: .complexComplex, ofType: Float.self)
-    private static let dft128 = vDSP.DFT(count: 128, direction: .forward, transformType: .complexComplex, ofType: Float.self)
-
-    /// How strongly the plate area shows a fine, regular stripe pattern (moiré), which a
-    /// photo of a screen has and a real plate doesn't. It averages the frequency spectrum of
-    /// rows across the plate and compares the strongest fine-detail peak with the typical level.
-    /// Higher means more screen-like; -1 when the plate is too small to judge.
-    static func screenScore(in buffer: CVPixelBuffer, rect: CGRect) -> Double {
-        CVPixelBufferLockBaseAddress(buffer, .readOnly)
-        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
-        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return -1 }
-        let width = CVPixelBufferGetWidth(buffer)
-        let height = CVPixelBufferGetHeight(buffer)
-        let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
-        let inner = rect.insetBy(dx: rect.width * 0.08, dy: rect.height * 0.2)
-        let x0 = max(0, Int(inner.minX * CGFloat(width)))
-        let x1 = min(width - 1, Int(inner.maxX * CGFloat(width)))
-        let y0 = max(0, Int((1 - inner.maxY) * CGFloat(height)))
-        let y1 = min(height - 1, Int((1 - inner.minY) * CGFloat(height)))
-        let span = x1 - x0
-        let n: Int
-        let dft: vDSP.DFT<Float>?
-        if span >= 256 { n = 256; dft = dft256 } else if span >= 128 { n = 128; dft = dft128 } else { return -1 }
-        guard let transform = dft, y1 > y0 else { return -1 }
-
-        let bytes = base.assumingMemoryBound(to: UInt8.self)
-        let start = x0 + (span - n) / 2
-        let window = (0..<n).map { 0.5 - 0.5 * cos(2 * Float.pi * Float($0) / Float(n - 1)) }
-        var spectrum = [Float](repeating: 0, count: n / 2)
-        var real = [Float](repeating: 0, count: n)
-        let zero = [Float](repeating: 0, count: n)
-        var outReal = [Float](repeating: 0, count: n)
-        var outImag = [Float](repeating: 0, count: n)
-        let rows = 16
-        for r in 0..<rows {
-            let y = y0 + (y1 - y0) * r / max(1, rows - 1)
-            var sum: Float = 0
-            for i in 0..<n {
-                let offset = y * rowBytes + (start + i) * 4
-                let lum = 0.114 * Float(bytes[offset]) + 0.587 * Float(bytes[offset + 1]) + 0.299 * Float(bytes[offset + 2])
-                real[i] = lum
-                sum += lum
-            }
-            let mean = sum / Float(n)
-            for i in 0..<n { real[i] = (real[i] - mean) * window[i] }
-            transform.transform(inputReal: real, inputImaginary: zero, outputReal: &outReal, outputImaginary: &outImag)
-            for k in 0..<(n / 2) {
-                spectrum[k] += (outReal[k] * outReal[k] + outImag[k] * outImag[k]).squareRoot()
-            }
-        }
-        // Fine detail: periods shorter than about 6 pixels, finer than the strokes of the digits.
-        let band = Array(spectrum[(n / 6)..<(n / 2)])
-        guard let peak = band.max() else { return -1 }
-        let median = band.sorted()[band.count / 2]
-        return median > 0 ? Double(peak / median) : -1
     }
 
     /// Share of sampled pixels inside `rect` that are plate yellow. `rect` is normalised with the origin at the bottom-left.

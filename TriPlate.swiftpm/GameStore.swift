@@ -160,10 +160,13 @@ final class GameStore: ObservableObject {
         if let rare = read.rarity {
             out.rarity = rare
             if !saved.scoredCars.contains(car) {
-                saved.scoredCars.append(car)
-                saved.points += rare.points
-                out.rarePoints = rare.points
-                card.points += rare.points
+                // A plate the registry doesn't know may join the album, but it earns no points.
+                if verified {
+                    saved.scoredCars.append(car)
+                    saved.points += rare.points
+                    out.rarePoints = rare.points
+                    card.points += rare.points
+                }
                 if rare.collectible {
                     card.rareHe = rare.he
                     card.rareEn = rare.en
