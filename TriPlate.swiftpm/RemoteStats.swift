@@ -48,7 +48,8 @@ struct RemoteStats: Codable {
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let stats = try? JSONDecoder().decode(RemoteStats.self, from: data), stats.isValid else { return false }
-        if stats.version == current?.version { return true }
+        // Compare the whole file, not the version date: the file can change twice in a day.
+        if let saved = try? Data(contentsOf: savedFile), saved == data, current != nil { return true }
         try? data.write(to: savedFile, options: .atomic)
         await MainActor.run { current = stats }
         return true

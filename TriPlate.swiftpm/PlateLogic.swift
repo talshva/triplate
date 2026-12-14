@@ -176,7 +176,7 @@ enum PlateLogic {
 
     /// The kinds with the newest points, odds and counts available. Order matches `matchingKinds`.
     static var kinds: [RareKind] {
-        let version = RemoteStats.current?.version
+        let version = RemoteStats.current.map { "\($0.version)/\($0.total)" }
         if let cached = cachedKinds, cached.version == version { return cached.kinds }
         var list = builtInKinds
         if let rare = RemoteStats.current?.rare {
