@@ -294,6 +294,10 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             seen = found.digits + "  (straightened)"
         }
         if accepted != nil {
+            // TEMP (testing): the trained model's guess, shown first so it isn't cut off.
+            if let chance = ScreenCheck.screenChance(pixels, rect: acceptedBox) {
+                seen += String(format: "  AI screen %.0f%%", chance * 100)
+            }
             seen += "  " + flatnessLabel(now: now)
             // TEMP (testing): save a labelled sample for training, at most twice a second.
             let label = UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off"
