@@ -314,9 +314,9 @@ struct CaptureView: View {
         .transition(.opacity)
         .animation(.easeInOut(duration: 0.3), value: factIndex)
         .onTapGesture { nextFact() }
-        // A new fact every 5 seconds; a tap moves on at once and restarts the wait.
+        // A new fact every 10 seconds; a tap moves on at once and restarts the wait.
         .onReceive(factTick) { now in
-            if now.timeIntervalSince(factShownAt) >= 5 { nextFact() }
+            if now.timeIntervalSince(factShownAt) >= 10 { nextFact() }
         }
         // A new number to hunt starts again from its own facts.
         .onChange(of: store.target) { _ in
