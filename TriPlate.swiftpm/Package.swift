@@ -15,6 +15,7 @@ let package = Package(
             name: "TriPlate",
             targets: ["AppModule"],
             bundleIdentifier: "com.talshva.triplate",
+            teamIdentifier: "66GRU9Z89Z",
             displayVersion: "0.1",
             bundleVersion: "1",
             appIcon: .asset("AppIcon"),
