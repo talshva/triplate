@@ -60,6 +60,21 @@ enum NumberStats {
         2018, 2013, 2008, 2026, 2024, 2042, 2063, 2000, 1984, 2023, 2001, 2058, 2000, 2027, 2065, 2071, 1988, 1953, 2062, 2279
     ]
 
+    /// The most common brand among the cars that carry each number (registry scan, December 2026).
+    /// One letter per number, 000 to 999, indexing `brandsHe` / `brandsEn`.
+    private static let brandCodes = "ABBBCDDDDDDDDDDDADDDDDDDAADDDDDDDDDADADADDADDDDDDADDADDDDDDADADDDADDADDADADDDDDADDDDDDDDDDAADADDDADDABBBCADEFFGDHIHHCJHHHKFFFDBBBBBFFFFFBBBBBBLBBBBBBDDDAAADMHHHHHKKKKKKLBBBBBBBBBBNHOBBBBAABBBBPHHQHHHHHBBBCRMGGFGGGGDDDDDDDDDDDDSGFGHHFFFFFHHNNNFFFFFFFHTBBBBBBBBBBFMFUVBBBBBHHHHHHHHHHAWLSFFFRRBBBBBBBGBMABBBCAAAEEHHRRNNHHHHFFFDDDCODCCDCAAGADAAHDHACCCCFFFFFBLRRHHHBBKLLHHLNNTFFFFAXGGGMGGDMDDDECCCNNCAHHEKLBBBCBBBBBBBBBBMBBBBHHBYBBBBBDDDDDDDBBBBBBBBDBZADGGGFFDDDDDDDDDDHHFDDDCCFFUNFMUHTHHMHLLC0SFFFFFCFDNNDBBBCBBCBKKKKKKHHHAHLLBLBBBBBHBHHHHKKKHHHHHHHHFBBBBBRRRIHHHHFLLNNDFCCFCRHHHIHFEWWWFWWHFHDDDADAGAAGAAFFBBCBFBBAMFALBEEEGGGNNNHHHHBBHHHHHLLLHFFBBBBBBBBBBBBBBBGGGGGHHDFFDDVNNCCDDDAABBBBBBBBBBBBBBABBBBBBBBBBBCBFFFBBBBBHKHGGGTTLLLLAGHHDHABLBKBBDEBBADDFDFRRRGMRRFDDMLLLLHHHNFFKZKKHEHIHHHHHHHHHHH1HFGGAGGVAANBBBCLCCTFFFBBBBFBBBAHDDDDDLLLNNHOHHHHEFDHHBBDBBBBBKBAABLLBBBBBBBDEDWCDKKKKRRHHHHHHRHHH2IAKADDDDDDDDABBBCAAAAAAAAAAAAFFFFFFFFFFAAFFFFFFFFFFFFFFFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAD"
+    private static let codeLetters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+    private static let brandsHe = ["מזדה", "קיה", "צ'רי", "טויוטה", "טסלה", "סקודה", "סוזוקי", "יונדאי", "מרצדס", "אקספנג", "מיצובישי", "BYD", "ג'ילי", "סובארו", "רנו", "ג'אק", "קרייזלר", "MG", "פיג'ו", "שברולט", "איסוזו", "ניסאן", "ג'אקו", "דונגפנג", "רובר", "סיאט", "סיטרואן", "הונדה", "לנדרובר"]
+    private static let brandsEn = ["Mazda", "Kia", "Chery", "Toyota", "Tesla", "Skoda", "Suzuki", "Hyundai", "Mercedes", "Xpeng", "Mitsubishi", "BYD", "Geely", "Subaru", "Renault", "JAC", "Chrysler", "MG", "Peugeot", "Chevrolet", "Isuzu", "Nissan", "Jaecoo", "Dongfeng", "Rover", "Seat", "Citroën", "Honda", "Land Rover"]
+
+    /// The brand most cars with this number are made by.
+    static func topBrand(_ number: Int) -> (he: String, en: String)? {
+        let codes = Array(brandCodes)
+        guard number >= 0, number < codes.count,
+              let i = codeLetters.firstIndex(of: codes[number]), i < brandsHe.count else { return nil }
+        return (brandsHe[i], brandsEn[i])
+    }
+
     /// Vehicles that carry this number.
     static func carsWith(_ number: Int) -> Int {
         guard number >= 0, number < cars.count else { return 0 }

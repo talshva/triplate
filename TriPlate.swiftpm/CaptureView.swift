@@ -14,7 +14,7 @@ struct CaptureView: View {
     @State private var noteToken = 0
     /// Where the player last tapped to focus, shown briefly as a square.
     @State private var focusMark: CGPoint?
-    @State private var factIndex = Int.random(in: 0..<PlateLogic.facts.count)
+    @State private var factIndex = 0
 
     private var t: Wording { Wording(he: lang == "he") }
 
@@ -128,7 +128,7 @@ struct CaptureView: View {
     private func count(_ read: PlateRead, info: CarInfo?, verified: Bool = true) {
         let wanted = store.targetLabel
         let outcome = store.process(read, verified: verified)
-        factIndex = (factIndex + 1) % PlateLogic.facts.count
+        factIndex += 1
         if let cardID = outcome.cardID {
             // The celebration takes over; the camera resumes when it closes.
             if let info = info { store.attach(info, to: cardID) }
@@ -266,8 +266,17 @@ struct CaptureView: View {
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 2))
     }
 
+    /// A fact about the number being hunted, from the registry.
+    private var numberFact: (he: String, en: String)? {
+        guard !store.finished, let brand = NumberStats.topBrand(store.target) else { return nil }
+        return ("רוב הרכבים עם המספר \(store.targetLabel) הם מתוצרת \(brand.he).",
+                "Most cars with the number \(store.targetLabel) are made by \(brand.en).")
+    }
+
     private var factBox: some View {
-        let fact = PlateLogic.facts[factIndex % PlateLogic.facts.count]
+        // The first fact is about the number being hunted; then the general facts in turn.
+        let facts = [numberFact].compactMap { $0 } + PlateLogic.facts
+        let fact = facts[factIndex % facts.count]
         return HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lightbulb.fill")
                 .foregroundColor(Theme.plate)
@@ -288,7 +297,7 @@ struct CaptureView: View {
         .id(factIndex)
         .transition(.opacity)
         .animation(.easeInOut(duration: 0.3), value: factIndex)
-        .onTapGesture { factIndex = (factIndex + 1) % PlateLogic.facts.count }
+        .onTapGesture { factIndex += 1 }
     }
 
     private var zoomRow: some View {
