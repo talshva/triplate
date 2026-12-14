@@ -2173,8 +2173,162 @@
    "en": "The registry lists 316 makers and factories and over 5,000 models."
   },
   {
+   "he": "רק 2 רכבים בארץ נושאים רצף מלא, כמו 12-345-67.",
+   "en": "Only 2 cars in Israel carry a full straight, like 12-345-67."
+  },
+  {
+   "he": "בכל הארץ יש רק 4 רכבים שכל הספרות בלוחית שלהם זהות.",
+   "en": "In all of Israel only 4 cars have a plate with every digit the same."
+  },
+  {
    "he": "המספר הכי קשה לציד הוא 056: רק 1,947 רכבים נושאים אותו. הכי קל הוא 601, עם 76,379.",
    "en": "The hardest number to hunt is 056: only 1,947 cars carry it. The easiest is 601, with 76,379."
+  }
+ ],
+ "rare": [
+  {
+   "he": "רצף מלא",
+   "count": 2,
+   "oneIn": 2359485,
+   "points": 240000
+  },
+  {
+   "he": "פאי",
+   "count": 3,
+   "oneIn": 1572990,
+   "points": 160000
+  },
+  {
+   "he": "כל הספרות זהות",
+   "count": 4,
+   "oneIn": 1179742,
+   "points": 120000
+  },
+  {
+   "he": "מדרגות",
+   "count": 15,
+   "oneIn": 314598,
+   "points": 31000
+  },
+  {
+   "he": "תאומים דו-ספרתיים",
+   "count": 11,
+   "oneIn": 428997,
+   "points": 43000
+  },
+  {
+   "he": "זיגזג מלא",
+   "count": 23,
+   "oneIn": 205173,
+   "points": 21000
+  },
+  {
+   "he": "רצף של 6",
+   "count": 88,
+   "oneIn": 53625,
+   "points": 5400
+  },
+  {
+   "he": "6 זהות",
+   "count": 105,
+   "oneIn": 44943,
+   "points": 4500
+  },
+  {
+   "he": "פלינדרום דו-ספרתי",
+   "count": 181,
+   "oneIn": 26072,
+   "points": 2600
+  },
+  {
+   "he": "קבוצות אחידות",
+   "count": 245,
+   "oneIn": 19261,
+   "points": 1900
+  },
+  {
+   "he": "קפיצות של 2",
+   "count": 739,
+   "oneIn": 6386,
+   "points": 640
+  },
+  {
+   "he": "רק שתי ספרות",
+   "count": 1543,
+   "oneIn": 3058,
+   "points": 310
+  },
+  {
+   "he": "שתי שלישיות",
+   "count": 1295,
+   "oneIn": 3644,
+   "points": 360
+  },
+  {
+   "he": "5 זהות",
+   "count": 1410,
+   "oneIn": 3347,
+   "points": 330
+  },
+  {
+   "he": "רצף של 5",
+   "count": 1624,
+   "oneIn": 2906,
+   "points": 290
+  },
+  {
+   "he": "פלינדרום",
+   "count": 2440,
+   "oneIn": 1934,
+   "points": 190
+  },
+  {
+   "he": "תאומים",
+   "count": 2607,
+   "oneIn": 1810,
+   "points": 180
+  },
+  {
+   "he": "פול האוס",
+   "count": 6450,
+   "oneIn": 732,
+   "points": 73
+  },
+  {
+   "he": "זיגזג",
+   "count": 14665,
+   "oneIn": 322,
+   "points": 32
+  },
+  {
+   "he": "4 זהות",
+   "count": 18227,
+   "oneIn": 259,
+   "points": 26
+  },
+  {
+   "he": "זוגות בקצוות",
+   "count": 23006,
+   "oneIn": 205,
+   "points": 20
+  },
+  {
+   "he": "3 זהות",
+   "count": 220400,
+   "oneIn": 21,
+   "points": 3
+  },
+  {
+   "he": "שני זוגות",
+   "count": 165081,
+   "oneIn": 29,
+   "points": 3
+  },
+  {
+   "he": "כולן שונות",
+   "count": 175870,
+   "oneIn": 27,
+   "points": 3
   }
  ]
 }
