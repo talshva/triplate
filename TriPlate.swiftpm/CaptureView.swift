@@ -118,9 +118,10 @@ struct CaptureView: View {
                 withAnimation { note = nil }
                 count(read, info: nil, verified: false)
             case .notFound:
-                show(t("\(read.shownNumbers) · המספר לא נמצא במאגרי הרכב. אם זו תמונה מהאינטרנט… לא יפה לרמות. המשחק הוא בשביל הכיף.",
-                       "\(read.shownNumbers) · Not in the registry. If that's a picture from the internet… cheating isn't cool. The game is for fun."),
-                     good: false, seconds: 3.5)
+                // Real vehicles are sometimes missing from the public data, so don't accuse anyone.
+                show(t("\(read.shownNumbers) · לא מצאנו את המספר במאגר הממשלתי, אז הוא לא נספר. אם זה רכב אמיתי, ייתכן שהוא עוד לא עודכן במאגר.",
+                       "\(read.shownNumbers) · We couldn't find this number in the government registry, so it doesn't count. If it's a real vehicle, the registry may not have it yet."),
+                     good: false, seconds: 4)
             default:
                 show(t("אין חיבור למאגר. נסו שוב כשיש אינטרנט.", "Can't reach the registry. Try again when you're online."), good: false)
             }
