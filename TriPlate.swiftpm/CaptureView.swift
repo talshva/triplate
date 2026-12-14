@@ -286,11 +286,6 @@ struct CaptureView: View {
             out.append(("\(label) נפוץ יותר מ-\(1000 - rank) מספרים אחרים. אמור להופיע מהר.",
                         "\(label) is more common than \(1000 - rank) other numbers. It should turn up soon."))
         }
-        let left = 999 - n
-        if left > 0 {
-            out.append(("עוד \(left) מספרים עד 999 וסיבוב שלם.",
-                        "\(left) more numbers to 999 and a full lap."))
-        }
         return out
     }
 
