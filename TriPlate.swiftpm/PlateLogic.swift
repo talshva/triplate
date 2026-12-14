@@ -288,7 +288,7 @@ enum PlateLogic {
          "About 125,000 cars leave the road every year. The most common age to go: 17."),
         ("בלוחיות שמסתיימות ב-01 עד 03 המותג הנפוץ הוא קיה. בסדרה 04 זו צ'רי הסינית, וב-05 ג'ילי.",
          "On plates ending 01 to 03 the most common brand is Kia. In series 04 it's China's Chery, and in 05 Geely."),
-        ("רוב הרכבים שנושאים את המספרים 900 עד 999 הם מזדה.",
+        ("רוב הרכבים שנושאים את המספרים 900 עד 999 הם מאזדה.",
          "Most cars that carry the numbers 900 to 999 are Mazdas."),
         ("יש בארץ כ-28 אלף מוניות וכ-37 אלף אוטובוסים. המותג הנפוץ ביניהם: מרצדס.",
          "Israel has about 28,000 taxis and 37,000 buses. Their most common brand: Mercedes."),
