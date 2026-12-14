@@ -8,7 +8,7 @@ struct PlateRead: Identifiable, Equatable {
 
     /// Old plates are 7 digits (12-345-67), new ones 8 (123-45-678), collector plates 6 (750-834).
     var groups: [String] {
-        let sizes = digits.count == 6 ? [3, 3] : digits.count == 7 ? [2, 3, 2] : [3, 2, 3]
+        let sizes = digits.count == 5 ? [2, 3] : digits.count == 6 ? [3, 3] : digits.count == 7 ? [2, 3, 2] : [3, 2, 3]
         var out: [String] = []
         var rest = Substring(digits)
         for n in sizes {
@@ -21,7 +21,12 @@ struct PlateRead: Identifiable, Equatable {
     /// Which groups count for the 000 to 999 hunt:
     /// the middle three of an old plate, the first and last three of a new one or a collector plate.
     var countingFlags: [Bool] {
-        digits.count == 6 ? [true, true] : digits.count == 7 ? [false, true, false] : [true, false, true]
+        switch digits.count {
+        case 5: return [false, true]        // historic plate 12-345: the three
+        case 6: return [true, true]         // collector plate 750-834: either three
+        case 7: return [false, true, false] // old plate: the middle three
+        default: return [true, false, true] // new plate: first or last three
+        }
     }
 
     var countingNumbers: [String] {
@@ -90,7 +95,7 @@ enum PlateLogic {
                 return nil
             }
         }
-        guard (6...8).contains(out.count), swapped <= 1 else { return nil }
+        guard (5...8).contains(out.count), swapped <= 1 else { return nil }
         // When the text shows its groups (66:251-13, 721-19 302), they must match a real layout:
         // 2-3-2 for old plates, 3-2-3 for new ones, 3-3 for collector plates.
         // "750:62•83" is a new plate missing a digit.
@@ -101,6 +106,10 @@ enum PlateLogic {
             else if run > 0 { groups.append(run); run = 0 }
         }
         if run > 0 { groups.append(run) }
+        if out.count == 5 {
+            // Five digits only as a historic plate's 2-3 (12-345).
+            guard groups == [2, 3] else { return nil }
+        }
         if out.count == 6 {
             // Six digits only as a collector plate's 3-3 (750-834); never a guess.
             guard groups == [3, 3] else { return nil }
@@ -196,7 +205,10 @@ enum PlateLogic {
                  example: "1938475", oneIn: 27, count: 175_870),
         RareKind(points: 82, he: "לוחית אספנות", en: "Collector plate",
                  heRule: "לוחית ותיקה עם 6 ספרות בלבד, כמו של רכבי אספנות (750-834)", enRule: "An old plate with only 6 digits, like collector cars carry (750-834)",
-                 example: "750834", oneIn: 816, count: 6_032)
+                 example: "750834", oneIn: 816, count: 6_032),
+        RareKind(points: 2_400, he: "לוחית היסטורית", en: "Historic plate",
+                 heRule: "לוחית בת 5 ספרות בלבד, מימי הלוחיות הראשונות (12-345)", enRule: "A plate with only 5 digits, from the earliest plates (12-345)",
+                 example: "12345", oneIn: 24_000, count: 200)
     ]
 
     private static var cachedKinds: (version: String?, kinds: [RareKind])?
@@ -230,9 +242,10 @@ enum PlateLogic {
     static func matchingKinds(of digits: String) -> [Int] {
         let d = digits.compactMap { $0.wholeNumberValue }
         let n = d.count
-        guard n == digits.count, n >= 6 else { return [] }
-        // A 6-digit plate (3-3) is a collector car's; the patterns below are for 7 and 8 digits.
-        if n == 6 { return [builtInKinds.count - 1] }
+        guard n == digits.count, n >= 5 else { return [] }
+        // Short plates are their own kinds; the patterns below are for 7 and 8 digits.
+        if n == 5 { return builtInKinds.indices.filter { builtInKinds[$0].he == "לוחית היסטורית" } }
+        if n == 6 { return builtInKinds.indices.filter { builtInKinds[$0].he == "לוחית אספנות" } }
 
         /// Longest stretch of consecutive positions where `ok` holds.
         func longest(_ count: Int, _ ok: (Int) -> Bool) -> Int {
@@ -302,7 +315,8 @@ enum PlateLogic {
             same >= 3,
             twoPairs,
             Set(d).count == n,
-            false  // collector plate: 6 digits, handled above
+            false, // collector plate: 6 digits, handled above
+            false  // historic plate: 5 digits, handled above
         ]
         // Rarest first, by current points, so a plate scores its best match.
         let all = kinds
@@ -328,8 +342,6 @@ enum PlateLogic {
          "Bus endings vary, but many end in 01."),
         ("ב-1958 היו לכל הרכבים בישראל חמש ספרות, עם סדרת מספרים לכל אזור. ב-1961 עברו לשש ספרות.",
          "In 1958 every car in Israel had five digits, with a number series per region. In 1961 plates went to six digits."),
-        ("רכב אספנות שיוצר עד 1960 יכול לקבל לוחית היסטורית בת חמש ספרות.",
-         "A collector car built up to 1960 can get a historic five-digit plate."),
         ("בלוחית בת 8 ספרות יש מקום ל-100 מיליון מספרים, פי 10 מהלוחית הישנה.",
          "An 8-digit plate has room for 100 million numbers, 10 times the old plate.")
     ]

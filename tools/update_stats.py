@@ -46,14 +46,14 @@ COUNTRY_EN = {"יפן": "Japan", "קוריאה": "Korea", "צ'כיה": "Czechia"
 RARE_NAMES = ["רצף מלא", "פאי", "כל הספרות זהות", "מדרגות", "תאומים דו-ספרתיים", "זיגזג מלא", "רצף של 6",
               "6 זהות", "פלינדרום דו-ספרתי", "קבוצות אחידות", "קפיצות של 2", "רק שתי ספרות", "שתי שלישיות",
               "5 זהות", "רצף של 5", "פלינדרום", "תאומים", "פול האוס", "זיגזג", "4 זהות", "זוגות בקצוות",
-              "3 זהות", "שני זוגות", "כולן שונות", "לוחית אספנות"]
+              "3 זהות", "שני זוגות", "כולן שונות", "לוחית אספנות", "לוחית היסטורית"]
 
 
 def rare_matches(s):
     d = [int(c) for c in s]
     n = len(d)
-    if n == 6:  # a collector car's 3-3 plate; the other patterns are for 7 and 8 digits
-        return [False] * (len(RARE_NAMES) - 1) + [True]
+    if n in (5, 6):  # historic 2-3 and collector 3-3 plates; the other patterns are for 7 and 8 digits
+        return [name == ("לוחית היסטורית" if n == 5 else "לוחית אספנות") for name in RARE_NAMES]
 
     def longest(count, ok):
         best = cur = 0
@@ -93,7 +93,7 @@ def rare_matches(s):
     down = all(d[i] < d[i - 1] for i in range(1, n))
     return [straight == n, "314159" in s, same == n, up or down, two and twins, zigzag == n, straight >= 6,
             same >= 6, two and rev, solid, jumps >= 5, two, two_trios, same >= 5, straight >= 5, rev, twins, fh,
-            zigzag >= 5, same >= 4, gpairs, same >= 3, two_pairs, len(set(d)) == n, False]
+            zigzag >= 5, same >= 4, gpairs, same >= 3, two_pairs, len(set(d)) == n, False, False]
 
 
 def nice_points(one_in):
@@ -160,7 +160,9 @@ def main(out_path):
 
     def count_number(r):
         s = str(r.get("mispar_rechev") or "")
-        if len(s) == 6:  # collector plate, 750-834
+        if len(s) == 5:  # historic plate, 12-345
+            nums = [s[2:5]]
+        elif len(s) == 6:  # collector plate, 750-834
             nums = [s[0:3], s[3:6]]
         elif len(s) == 7:
             nums = [s[2:5]]
