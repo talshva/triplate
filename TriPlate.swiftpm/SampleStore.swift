@@ -21,15 +21,15 @@ enum SampleStore {
     }()
 
     /// Saves the plate area with some of its surroundings (the frame, bezel and glare around
-    /// a screen help the model) at most 384 px on the long side. `rect` is normalised, origin bottom-left.
+    /// a screen help the model) at most 768 px on the long side, wide enough to show what is around the plate. `rect` is normalised, origin bottom-left.
     static func save(_ pixels: CVPixelBuffer, rect: CGRect, label: String, info: String, context: CIContext) {
         let image = CIImage(cvPixelBuffer: pixels)
         let size = image.extent.size
         var box = CGRect(x: rect.minX * size.width, y: rect.minY * size.height,
                          width: rect.width * size.width, height: rect.height * size.height)
-        box = box.insetBy(dx: -box.width * 0.25, dy: -box.height * 1.0).intersection(image.extent)
+        box = box.insetBy(dx: -box.width * 0.6, dy: -box.height * 2.0).intersection(image.extent)
         guard box.width > 16, box.height > 16 else { return }
-        let scale = min(1, 384 / max(box.width, box.height))
+        let scale = min(1, 768 / max(box.width, box.height))
         let crop = image.cropped(to: box)
             .transformed(by: CGAffineTransform(translationX: -box.minX, y: -box.minY))
             .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
