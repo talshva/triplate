@@ -246,8 +246,8 @@ enum PlateLogic {
 
     /// Facts about Israeli plates, shown one at a time on the Capture screen.
     static let facts: [(he: String, en: String)] = [
-        ("מספר הרישוי של מונית מסתיים תמיד ב-25 או ב-26.",
-         "A taxi's plate number always ends in 25 or 26."),
+        ("מספר הרישוי של מונית מסתיים כמעט תמיד ב-26, ולעיתים נדירות ב-25.",
+         "A taxi's plate number almost always ends in 26, and rarely in 25."),
         ("בלוחיות החדשות, שתי הספרות האחרונות הן מספר סדרה: 01 התחילה ביולי 2017, 02 ביולי 2019, 03 ב-2022, 04 ב-2024, ו-05 כבר על הכביש.",
          "On new plates, the last two digits are a series number: 01 began in July 2017, 02 in July 2019, 03 in 2022, 04 in 2024, and 05 is already on the road."),
         ("ב-1980 עברו הלוחיות לשבע ספרות, והסיומת סימנה את שנת הייצור. בשנות ה-90 השיטה בוטלה.",
@@ -305,8 +305,11 @@ enum PlateLogic {
     /// What a plate's ending says about the vehicle, when it says something.
     static func hint(for digits: String) -> (he: String, en: String)? {
         let ending = String(digits.suffix(2))
-        if ending == "25" || ending == "26" {
-            return ("סיומת \(ending): זו כנראה מונית!", "Ending \(ending): probably a taxi!")
+        if ending == "26" {
+            return ("סיומת 26: זו כנראה מונית!", "Ending 26: probably a taxi!")
+        }
+        if ending == "25" {
+            return ("סיומת 25: אולי מונית, אבל זה נדיר.", "Ending 25: maybe a taxi, but that's rare.")
         }
         return nil
     }
