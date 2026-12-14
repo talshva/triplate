@@ -84,6 +84,18 @@ enum PlateLogic {
             }
         }
         guard out.count == 7 || out.count == 8, swapped <= 1 else { return nil }
+        // When the text shows its groups (66:251-13, 721-19 302), they must match a real layout:
+        // 2-3-2 for old plates, 3-2-3 for new ones. "750:62•83" is a new plate missing a digit.
+        var groups: [Int] = []
+        var run = 0
+        for ch in text {
+            if (ch.isASCII && ch.isNumber) || lookalikes[ch] != nil { run += 1 }
+            else if run > 0 { groups.append(run); run = 0 }
+        }
+        if run > 0 { groups.append(run) }
+        if groups.count == 3 {
+            guard groups == [2, 3, 2] || groups == [3, 2, 3] else { return nil }
+        }
         if out.count == 8 {
             // New plates start with an importer code (never 0) and end in series 01 to 05.
             let digits = Array(out)
