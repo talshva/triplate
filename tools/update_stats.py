@@ -59,7 +59,7 @@ def fetch(resource, offset, fields, want_total=False):
     query = {"resource_id": resource, "limit": PAGE, "offset": offset, "fields": fields,
              "include_total": "true" if want_total else "false"}
     url = API + "?" + urllib.parse.urlencode(query)
-    for attempt in range(6):
+    for attempt in range(10):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "TriPlate-stats/1.0 (github.com/talshva/triplate)"})
             with urllib.request.urlopen(req, timeout=120) as resp:
@@ -68,7 +68,8 @@ def fetch(resource, offset, fields, want_total=False):
                 return data["result"]
         except Exception as e:  # network hiccups are retried
             print(f"  retry {resource[:8]} @{offset}: {e}", file=sys.stderr)
-        time.sleep(3 * (attempt + 1))
+        # The site answers 403 for a while when it sees too many requests; wait it out.
+        time.sleep(min(30 * (attempt + 1), 180))
     raise RuntimeError(f"failed: {resource} offset {offset}")
 
 
@@ -78,7 +79,7 @@ def scan(resource, fields, handle):
     for r in first["records"]:
         handle(r)
     offsets = list(range(PAGE, total, PAGE))
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         for records in pool.map(lambda o: fetch(resource, o, fields)["records"], offsets):
             for r in records:
                 handle(r)
@@ -169,7 +170,11 @@ def main(out_path):
             if y:
                 gone_age[max(0, by - y)] += 1
 
-    scan(GONE, "shnat_yitzur,bitul_dt", gone_row)
+    try:
+        scan(GONE, "shnat_yitzur,bitul_dt", gone_row)
+    except RuntimeError as e:  # only one fact depends on this table
+        print(f"skipping deregistered vehicles: {e}", file=sys.stderr)
+        gone_year.clear()
 
     # ---------- build the output ----------
     brands = []
