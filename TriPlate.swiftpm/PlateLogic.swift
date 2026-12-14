@@ -362,3 +362,44 @@ enum PlateLogic {
         return nil
     }
 }
+
+/// The registry keeps maker and country in 15 characters, so names arrive cut off
+/// ("מיצובישי תאילנ", "שברולט ד.קוריא"). This restores the country's full name for display.
+enum MakeName {
+    private static let countries = [
+        "יפן", "קוריאה", "צ'כיה", "טורקיה", "סין", "ספרד", "צרפת", "אנגליה", "סלובקיה", "הונגריה",
+        "תאילנד", "גרמניה", "איטליה", "ארה\"ב", "הודו", "מקסיקו", "רומניה", "שבדיה", "בלגיה", "הולנד",
+        "אוסטריה", "פולין", "ברזיל", "טייוואן", "טאיוואן", "פורטוגל", "דרום אפריקה", "קנדה", "מרוקו",
+        "סלובניה", "אוסטרליה", "אינדונזיה", "מלזיה", "ארגנטינה", "פינלנד", "רוסיה", "אוזבקיסטן",
+        "סרביה", "וייטנאם", "דנמרק", "שוויץ", "ישראל"
+    ]
+    private static let brandFixes = ["מזדה": "מאזדה"]
+
+    /// Letters only, so "ד. קורי", "ד.קוריא" and "ארהב\"" compare cleanly.
+    private static func key(_ s: String) -> String {
+        s.filter { $0.isLetter }
+    }
+
+    static func display(_ raw: String) -> String {
+        let words = raw.split(separator: " ").map(String.init)
+        guard words.count >= 2 else { return brandFixes[raw] ?? raw }
+        // Try the last one, two or three words as the (cut) country.
+        for k in 1...min(3, words.count - 1) {
+            var tail = key(words.suffix(k).joined())
+            if tail.hasPrefix("ד") && tail.count > 2 && key("קוריאה").hasPrefix(String(tail.dropFirst())) {
+                tail = String(tail.dropFirst())  // "ד. קוריאה" is South Korea
+            }
+            guard tail.count >= 2,
+                  let country = countries.first(where: { key($0).hasPrefix(tail) }) else { continue }
+            var brandWords = Array(words.dropLast(k))
+            // "קיה ד. קוריאה" and "יונדאי ד. קורי" both become "… קוריאה".
+            if country == "קוריאה", let last = brandWords.last, key(last) == "ד", brandWords.count > 1 {
+                brandWords.removeLast()
+            }
+            var brand = brandWords.joined(separator: " ")
+            brand = brandFixes[brand] ?? brand
+            return brand + " " + country
+        }
+        return raw
+    }
+}

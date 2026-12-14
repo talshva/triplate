@@ -188,7 +188,7 @@ struct StickerCard: View {
                     .font(.system(size: large ? 46 : 26, weight: .bold))
                     .foregroundColor(Theme.signBlue)
             }
-            Text(card.make.isEmpty ? t("רכב", "Car") : card.make)
+            Text(card.make.isEmpty ? t("רכב", "Car") : MakeName.display(card.make))
                 .font(large ? .title3.weight(.heavy) : .subheadline.weight(.bold))
                 .foregroundColor(Theme.ink)
                 .multilineTextAlignment(.center)
