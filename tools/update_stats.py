@@ -34,7 +34,7 @@ BRAND_EN = {
     "רובר": "Rover", "לנדרובר": "Land Rover", "ב.מ.וו": "BMW", "אאודי": "Audi", "וולבו": "Volvo",
     "אופל": "Opel", "דאצ'יה": "Dacia", "פיאט": "Fiat", "לקסוס": "Lexus", "ג'יפ": "Jeep",
     "דייהטסו": "Daihatsu", "זיקר": "Zeekr", "דיפאל": "Deepal", "לינק": "Lynk & Co", "פורשה": "Porsche",
-    "סאן": "SYM", "קואנג": "Kymco", "ימאהה": "Yamaha", "פיאג'ו": "Piaggio",
+    "SYM": "SYM", "קימקו": "Kymco", "KTM": "KTM", "ימאהה": "Yamaha", "פיאג'ו": "Piaggio",
 }
 COUNTRY_EN = {"יפן": "Japan", "קוריאה": "Korea", "צ'כיה": "Czechia", "טורקיה": "Turkey", "סין": "China",
               "ספרד": "Spain", "צרפת": "France", "אנגליה": "England", "סלובקיה": "Slovakia",
@@ -45,7 +45,8 @@ def brand_of(make):
     """'קיה ד. קוריאה' -> 'קיה'; a few makers have names of more than one word."""
     words = (make or "?").split()
     first = words[0] if words else "?"
-    return {"בי": "BYD", "ב": "ב.מ.וו", "מ.ג'י": "MG", "מזדה": "מאזדה", "לנד": "לנדרובר"}.get(first, first)
+    return {"בי": "BYD", "ב": "ב.מ.וו", "מ.ג'י": "MG", "מזדה": "מאזדה", "לנד": "לנדרובר",
+            "סאן": "SYM", "קואנג": "קימקו", "קי.טי.אמ": "KTM"}.get(first, first)
 
 
 def country_of(make):
