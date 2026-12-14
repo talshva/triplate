@@ -34,10 +34,7 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "AppModule",
-            path: ".",
-            resources: [
-                .process("TriPlateScreenCheck.mlmodel")
-            ]
+            path: "."
         )
     ]
 )

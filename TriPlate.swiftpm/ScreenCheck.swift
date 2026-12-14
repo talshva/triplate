@@ -6,12 +6,12 @@ import Vision
 /// screen. Shown in the grey test line only; nothing is blocked on it yet.
 enum ScreenCheck {
     private static let request: VNCoreMLRequest? = {
-        let bundle = Bundle.module
-        var url = bundle.url(forResource: "TriPlateScreenCheck", withExtension: "mlmodelc")
-        if url == nil, let raw = bundle.url(forResource: "TriPlateScreenCheck", withExtension: "mlmodel") {
-            url = try? MLModel.compileModel(at: raw)
-        }
-        guard let url, let model = try? MLModel(contentsOf: url),
+        // Write the model out and let Core ML compile it on the phone (about a second, once).
+        guard let data = Data(base64Encoded: ScreenCheckModel.base64) else { return nil }
+        let raw = FileManager.default.temporaryDirectory.appendingPathComponent("TriPlateScreenCheck.mlmodel")
+        guard (try? data.write(to: raw, options: .atomic)) != nil,
+              let url = try? MLModel.compileModel(at: raw),
+              let model = try? MLModel(contentsOf: url),
               let vision = try? VNCoreMLModel(for: model) else { return nil }
         let request = VNCoreMLRequest(model: vision)
         request.imageCropAndScaleOption = .scaleFit
