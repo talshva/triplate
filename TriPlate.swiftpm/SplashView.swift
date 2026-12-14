@@ -74,7 +74,9 @@ private struct LoadingScene: View {
             }
             .frame(width: w, height: h)
 
-            SideCar(turn: progress * 14, style: style)
+            // About 4 turns across the screen: matches the distance driven, and slow enough
+            // that the spokes don't seem to spin backwards (the wagon-wheel effect).
+            SideCar(turn: progress * 4, style: style)
                 .scaleEffect(scale)
                 .position(x: carX, y: roadTop - 26 * scale)
 
