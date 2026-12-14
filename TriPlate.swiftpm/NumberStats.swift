@@ -75,6 +75,12 @@ enum NumberStats {
         return (brandsHe[i], brandsEn[i])
     }
 
+    /// Position of a number when all 1,000 are sorted from rarest (1) to most common (1,000).
+    static func rarityRank(_ number: Int) -> Int {
+        let count = carsWith(number)
+        return cars.filter { $0 < count }.count + 1
+    }
+
     /// Vehicles that carry this number.
     static func carsWith(_ number: Int) -> Int {
         guard number >= 0, number < cars.count else { return 0 }

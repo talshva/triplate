@@ -15,6 +15,8 @@ struct CaptureView: View {
     /// Where the player last tapped to focus, shown briefly as a square.
     @State private var focusMark: CGPoint?
     @State private var factIndex = 0
+    @State private var factShownAt = Date()
+    private let factTick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var t: Wording { Wording(he: lang == "he") }
 
@@ -128,7 +130,6 @@ struct CaptureView: View {
     private func count(_ read: PlateRead, info: CarInfo?, verified: Bool = true) {
         let wanted = store.targetLabel
         let outcome = store.process(read, verified: verified)
-        factIndex += 1
         if let cardID = outcome.cardID {
             // The celebration takes over; the camera resumes when it closes.
             if let info = info { store.attach(info, to: cardID) }
@@ -266,16 +267,36 @@ struct CaptureView: View {
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 2))
     }
 
-    /// A fact about the number being hunted, from the registry.
-    private var numberFact: (he: String, en: String)? {
-        guard !store.finished, let brand = NumberStats.topBrand(store.target) else { return nil }
-        return ("רוב הרכבים עם המספר \(store.targetLabel) הם מתוצרת \(brand.he).",
-                "Most cars with the number \(store.targetLabel) are made by \(brand.en).")
+    /// Facts about the number being hunted, shown before the general ones.
+    private var numberFacts: [(he: String, en: String)] {
+        guard !store.finished else { return [] }
+        let n = store.target
+        let label = store.targetLabel
+        var out: [(he: String, en: String)] = []
+        if let brand = NumberStats.topBrand(n) {
+            out.append(("רוב הרכבים עם המספר \(label) הם מתוצרת \(brand.he).",
+                        "Most cars with the number \(label) are made by \(brand.en)."))
+        }
+        // 1 = the rarest of the 1,000 numbers.
+        let rank = NumberStats.rarityRank(n)
+        if rank <= 500 {
+            out.append(("\(label) הוא המספר ה-\(rank) בנדירותו מתוך 1,000. בהצלחה!",
+                        "\(label) is number \(rank) of 1,000 for rarity. Good luck!"))
+        } else {
+            out.append(("\(label) נפוץ יותר מ-\(1000 - rank) מספרים אחרים. אמור להופיע מהר.",
+                        "\(label) is more common than \(1000 - rank) other numbers. It should turn up soon."))
+        }
+        let left = 999 - n
+        if left > 0 {
+            out.append(("עוד \(left) מספרים עד 999 וסיבוב שלם.",
+                        "\(left) more numbers to 999 and a full lap."))
+        }
+        return out
     }
 
     private var factBox: some View {
         // The first fact is about the number being hunted; then the general facts in turn.
-        let facts = [numberFact].compactMap { $0 } + PlateLogic.facts
+        let facts = numberFacts + PlateLogic.facts
         let fact = facts[factIndex % facts.count]
         return HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lightbulb.fill")
@@ -297,7 +318,21 @@ struct CaptureView: View {
         .id(factIndex)
         .transition(.opacity)
         .animation(.easeInOut(duration: 0.3), value: factIndex)
-        .onTapGesture { factIndex += 1 }
+        .onTapGesture { nextFact() }
+        // A new fact every 5 seconds; a tap moves on at once and restarts the wait.
+        .onReceive(factTick) { now in
+            if now.timeIntervalSince(factShownAt) >= 5 { nextFact() }
+        }
+        // A new number to hunt starts again from its own facts.
+        .onChange(of: store.target) { _ in
+            factIndex = 0
+            factShownAt = Date()
+        }
+    }
+
+    private func nextFact() {
+        factIndex += 1
+        factShownAt = Date()
     }
 
     private var zoomRow: some View {
