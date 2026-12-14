@@ -206,9 +206,9 @@ enum PlateLogic {
         RareKind(points: 82, he: "לוחית אספנות", en: "Collector plate",
                  heRule: "לוחית ותיקה עם 6 ספרות בלבד, כמו של רכבי אספנות (750-834)", enRule: "An old plate with only 6 digits, like collector cars carry (750-834)",
                  example: "750834", oneIn: 816, count: 6_032),
-        RareKind(points: 2_400, he: "לוחית היסטורית", en: "Historic plate",
+        RareKind(points: 780, he: "לוחית היסטורית", en: "Historic plate",
                  heRule: "לוחית בת 5 ספרות בלבד, מימי הלוחיות הראשונות (12-345)", enRule: "A plate with only 5 digits, from the earliest plates (12-345)",
-                 example: "12345", oneIn: 24_000, count: 200)
+                 example: "12345", oneIn: 7_846, count: 627)
     ]
 
     private static var cachedKinds: (version: String?, kinds: [RareKind])?
