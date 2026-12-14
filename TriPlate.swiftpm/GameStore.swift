@@ -124,7 +124,7 @@ final class GameStore: ObservableObject {
                 saved.skipGivenForLast = false
                 // A skip belongs to the number it was earned on: finding that number uses it up.
                 saved.skips = 0
-                let worth = read.digits.count == 7 ? GameStore.oldPlatePoints : GameStore.newPlatePoints
+                let worth = read.digits.count == 8 ? GameStore.newPlatePoints : GameStore.oldPlatePoints
                 saved.points += worth
                 card.number = out.foundNumber
                 card.points += worth

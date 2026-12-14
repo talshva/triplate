@@ -6,9 +6,9 @@ struct PlateRead: Identifiable, Equatable {
     let digits: String
     let date = Date()
 
-    /// Old plates are 7 digits (12-345-67), new ones 8 (123-45-678).
+    /// Old plates are 7 digits (12-345-67), new ones 8 (123-45-678), collector plates 6 (750-834).
     var groups: [String] {
-        let sizes = digits.count == 7 ? [2, 3, 2] : [3, 2, 3]
+        let sizes = digits.count == 6 ? [3, 3] : digits.count == 7 ? [2, 3, 2] : [3, 2, 3]
         var out: [String] = []
         var rest = Substring(digits)
         for n in sizes {
@@ -19,9 +19,9 @@ struct PlateRead: Identifiable, Equatable {
     }
 
     /// Which groups count for the 000 to 999 hunt:
-    /// the middle three of an old plate, the first and last three of a new one.
+    /// the middle three of an old plate, the first and last three of a new one or a collector plate.
     var countingFlags: [Bool] {
-        digits.count == 7 ? [false, true, false] : [true, false, true]
+        digits.count == 6 ? [true, true] : digits.count == 7 ? [false, true, false] : [true, false, true]
     }
 
     var countingNumbers: [String] {
@@ -70,7 +70,14 @@ enum PlateLogic {
     /// Turns recognised text into plate digits, or nil when it does not look like a plate.
     static func digits(from raw: String) -> String? {
         // The blue band on the left of the plate reads "IL".
-        let text = raw.replacingOccurrences(of: "IL", with: " ")
+        var text = raw.replacingOccurrences(of: "IL", with: " ")
+        // Collector plates carry the words "רכב אספנות" next to the digits. Drop whole words
+        // with no digit in them (unless they're a short run of digit look-alikes, like "OO").
+        text = text.split(separator: " ").filter { word in
+            if word.contains(where: { $0.isASCII && $0.isNumber }) { return true }
+            let lettersOnly = word.filter { $0.isLetter }
+            return lettersOnly.isEmpty || (word.count <= 3 && word.allSatisfy { lookalikes[$0] != nil || !$0.isLetter })
+        }.joined(separator: " ")
         var out = ""
         var swapped = 0
         for ch in text {
@@ -83,9 +90,10 @@ enum PlateLogic {
                 return nil
             }
         }
-        guard out.count == 7 || out.count == 8, swapped <= 1 else { return nil }
+        guard (6...8).contains(out.count), swapped <= 1 else { return nil }
         // When the text shows its groups (66:251-13, 721-19 302), they must match a real layout:
-        // 2-3-2 for old plates, 3-2-3 for new ones. "750:62•83" is a new plate missing a digit.
+        // 2-3-2 for old plates, 3-2-3 for new ones, 3-3 for collector plates.
+        // "750:62•83" is a new plate missing a digit.
         var groups: [Int] = []
         var run = 0
         for ch in text {
@@ -93,6 +101,10 @@ enum PlateLogic {
             else if run > 0 { groups.append(run); run = 0 }
         }
         if run > 0 { groups.append(run) }
+        if out.count == 6 {
+            // Six digits only as a collector plate's 3-3 (750-834); never a guess.
+            guard groups == [3, 3] else { return nil }
+        }
         if groups.count == 3 {
             guard groups == [2, 3, 2] || groups == [3, 2, 3] else { return nil }
         }
@@ -181,7 +193,10 @@ enum PlateLogic {
                  example: "4115560", oneIn: 29, count: 165_081),
         RareKind(points: 3, he: "כולן שונות", en: "All different",
                  heRule: "אין שתי ספרות זהות בלוחית", enRule: "No digit appears twice",
-                 example: "1938475", oneIn: 27, count: 175_870)
+                 example: "1938475", oneIn: 27, count: 175_870),
+        RareKind(points: 500, he: "לוחית אספנות", en: "Collector plate",
+                 heRule: "לוחית של רכב אספנות עם 6 ספרות בלבד (750-834)", enRule: "A collector car's plate with only 6 digits (750-834)",
+                 example: "750834", oneIn: 5_000, count: 1_000)
     ]
 
     private static var cachedKinds: (version: String?, kinds: [RareKind])?
@@ -215,7 +230,9 @@ enum PlateLogic {
     static func matchingKinds(of digits: String) -> [Int] {
         let d = digits.compactMap { $0.wholeNumberValue }
         let n = d.count
-        guard n == digits.count, n >= 7 else { return [] }
+        guard n == digits.count, n >= 6 else { return [] }
+        // A 6-digit plate (3-3) is a collector car's; the patterns below are for 7 and 8 digits.
+        if n == 6 { return [builtInKinds.count - 1] }
 
         /// Longest stretch of consecutive positions where `ok` holds.
         func longest(_ count: Int, _ ok: (Int) -> Bool) -> Int {
@@ -284,7 +301,8 @@ enum PlateLogic {
             groupPairs,
             same >= 3,
             twoPairs,
-            Set(d).count == n
+            Set(d).count == n,
+            false  // collector plate: 6 digits, handled above
         ]
         // Rarest first, by current points, so a plate scores its best match.
         let all = kinds
