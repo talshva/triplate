@@ -6,6 +6,8 @@ import Foundation
 struct RemoteStats: Codable {
     struct Brand: Codable { let he: String; let en: String }
     struct Fact: Codable { let he: String; let en: String }
+    /// One rare-plate kind, by its Hebrew name: how many vehicles have it, and its points.
+    struct Rare: Codable { let he: String; let count: Int; let oneIn: Int; let points: Int }
 
     let version: String
     let total: Int
@@ -13,6 +15,8 @@ struct RemoteStats: Codable {
     let brands: [Brand]
     let topBrand: [Int]
     let facts: [Fact]
+    /// Missing in files from before rare counts were added.
+    let rare: [Rare]?
 
     var isValid: Bool {
         cars.count == 1000 && topBrand.count == 1000 && total > 1_000_000

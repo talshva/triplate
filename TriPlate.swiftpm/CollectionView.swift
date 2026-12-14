@@ -201,7 +201,8 @@ private struct RarePileDetail: View {
                                 Text(t("\(kind.points.formatted()) נק׳", "\(kind.points.formatted()) pts"))
                                     .font(.system(size: 17, weight: .heavy, design: .rounded))
                                     .foregroundColor(Theme.plate)
-                                Text(t("1 מכל \(kind.oneIn.formatted())", "1 in \(kind.oneIn.formatted())"))
+                                Text(t("\(kind.count.formatted()) בארץ · 1 מכל \(kind.oneIn.formatted())",
+                                       "\(kind.count.formatted()) in Israel · 1 in \(kind.oneIn.formatted())"))
                                     .font(.caption)
                                     .foregroundColor(Theme.muted)
                             }
@@ -265,7 +266,8 @@ struct RareTable: View {
                     HStack(spacing: 10) {
                         PlateView(read: PlateRead(digits: kind.example), size: 16, boxes: false)
                         Spacer()
-                        Text(t("1 מכל \(kind.oneIn.formatted())", "1 in \(kind.oneIn.formatted())"))
+                        Text(t("\(kind.count.formatted()) בארץ · 1 מכל \(kind.oneIn.formatted())",
+                               "\(kind.count.formatted()) in Israel · 1 in \(kind.oneIn.formatted())"))
                             .font(.caption.weight(.semibold))
                             .foregroundColor(Theme.muted)
                     }

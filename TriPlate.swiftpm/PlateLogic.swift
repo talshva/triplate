@@ -46,15 +46,17 @@ struct Rarity: Equatable {
 
 /// One row of the rare-plate table.
 struct RareKind {
-    let points: Int
+    var points: Int
     let he: String
     let en: String
     let heRule: String
     let enRule: String
     /// An example plate, digits only.
     let example: String
-    /// About one old plate in this many has the pattern.
-    let oneIn: Int
+    /// About one vehicle in this many has the pattern.
+    var oneIn: Int
+    /// Vehicles in Israel with the pattern.
+    var count: Int
 }
 
 enum PlateLogic {
@@ -93,80 +95,103 @@ enum PlateLogic {
     /// Best first. A plate scores only its best match. Odds come from counting every vehicle
     /// in the registry (Dec 2026, 4.72 million). Points: about 1 for every 10 cars a player
     /// would have to see, capped at 250,000 so a full lap stays the top prize.
-    static let kinds: [RareKind] = [
-        RareKind(points: 250_000, he: "רצף מלא", en: "Full straight",
+    /// Counted from the whole registry in December 2026 (every vehicle, every kind it matches).
+    /// The monthly statistics download replaces points, odds and counts; see `kinds`.
+    static let builtInKinds: [RareKind] = [
+        RareKind(points: 240_000, he: "רצף מלא", en: "Full straight",
                  heRule: "כל הספרות עולות או יורדות באחת", enRule: "Every digit goes up or down by one",
-                 example: "1234567", oneIn: 2_400_000),
-        RareKind(points: 150_000, he: "פאי", en: "Pi",
-                 heRule: "π = 3.14159… והספרות 314159 מופיעות בלוחית. יש רק 3 כאלה בארץ", enRule: "π = 3.14159… and the digits 314159 appear on the plate. Only 3 exist in Israel",
-                 example: "31415901", oneIn: 1_600_000),
+                 example: "1234567", oneIn: 2_359_485, count: 2),
+        RareKind(points: 160_000, he: "פאי", en: "Pi",
+                 heRule: "π = 3.14159… והספרות 314159 מופיעות בלוחית", enRule: "π = 3.14159… and the digits 314159 appear on the plate",
+                 example: "31415901", oneIn: 1_572_990, count: 3),
         RareKind(points: 120_000, he: "כל הספרות זהות", en: "All the same",
                  heRule: "אותה ספרה בכל הלוחית", enRule: "The same digit everywhere",
-                 example: "7777777", oneIn: 1_200_000),
-        RareKind(points: 50_000, he: "מדרגות", en: "Staircase",
+                 example: "7777777", oneIn: 1_179_742, count: 4),
+        RareKind(points: 31_000, he: "מדרגות", en: "Staircase",
                  heRule: "כל ספרה גדולה מהקודמת (או כולן קטנות), גם בקפיצות", enRule: "Every digit is higher than the one before (or all lower), even with gaps",
-                 example: "1346789", oneIn: 525_000),
+                 example: "1346789", oneIn: 314_598, count: 15),
         RareKind(points: 43_000, he: "תאומים דו-ספרתיים", en: "Two-digit twins",
-                 heRule: "לוחית חדשה עם שתי ספרות בלבד, ו-3 הראשונות זהות ל-3 האחרונות. יש רק 11 כאלה בארץ", enRule: "A new plate with only two digits, and the first 3 match the last 3. Only 11 exist in Israel",
-                 example: "30303303", oneIn: 430_000),
-        RareKind(points: 20_000, he: "זיגזג מלא", en: "Full zigzag",
+                 heRule: "לוחית חדשה עם שתי ספרות בלבד, ו-3 הראשונות זהות ל-3 האחרונות", enRule: "A new plate with only two digits, and the first 3 match the last 3",
+                 example: "30303303", oneIn: 428_997, count: 11),
+        RareKind(points: 21_000, he: "זיגזג מלא", en: "Full zigzag",
                  heRule: "שתי ספרות מתחלפות לכל האורך", enRule: "Two digits take turns all the way",
-                 example: "3535353", oneIn: 205_000),
-        RareKind(points: 5_500, he: "רצף של 6", en: "Straight of 6",
+                 example: "3535353", oneIn: 205_173, count: 23),
+        RareKind(points: 5_400, he: "רצף של 6", en: "Straight of 6",
                  heRule: "6 ספרות צמודות שעולות או יורדות באחת", enRule: "6 digits in a row going up or down by one",
-                 example: "8123456", oneIn: 55_000),
-        RareKind(points: 5_000, he: "6 זהות", en: "6 of a kind",
+                 example: "8123456", oneIn: 53_625, count: 88),
+        RareKind(points: 4_500, he: "6 זהות", en: "6 of a kind",
                  heRule: "6 ספרות זהות צמודות", enRule: "6 identical digits side by side",
-                 example: "4000000", oneIn: 47_000),
+                 example: "4000000", oneIn: 44_943, count: 105),
         RareKind(points: 2_600, he: "פלינדרום דו-ספרתי", en: "Two-digit palindrome",
                  heRule: "רק שתי ספרות, והלוחית נקראת אותו דבר משני הכיוונים", enRule: "Only two digits, and the plate reads the same both ways",
-                 example: "6222226", oneIn: 26_000),
-        RareKind(points: 2_400, he: "קבוצות אחידות", en: "Solid groups",
+                 example: "6222226", oneIn: 26_072, count: 181),
+        RareKind(points: 1_900, he: "קבוצות אחידות", en: "Solid groups",
                  heRule: "כל קבוצה בלוחית בנויה מספרה אחת, כמו 55-777-66", enRule: "Every group of the plate is one repeated digit, like 55-777-66",
-                 example: "5577766", oneIn: 24_000),
-        RareKind(points: 650, he: "קפיצות של 2", en: "Jumps of 2",
+                 example: "5577766", oneIn: 19_261, count: 245),
+        RareKind(points: 640, he: "קפיצות של 2", en: "Jumps of 2",
                  heRule: "5 ספרות צמודות בקפיצות של 2", enRule: "5 digits in a row going up or down by two",
-                 example: "1357924", oneIn: 6_400),
-        RareKind(points: 400, he: "רק שתי ספרות", en: "Only two digits",
+                 example: "1357924", oneIn: 6_386, count: 739),
+        RareKind(points: 310, he: "רק שתי ספרות", en: "Only two digits",
                  heRule: "כל הלוחית בנויה משתי ספרות בלבד", enRule: "The whole plate uses just two digits",
-                 example: "5585558", oneIn: 3_900),
-        RareKind(points: 400, he: "שתי שלישיות", en: "Two trios",
+                 example: "5585558", oneIn: 3_058, count: 1_543),
+        RareKind(points: 360, he: "שתי שלישיות", en: "Two trios",
                  heRule: "שתי שלישיות של ספרות זהות, כמו 222 ו-777", enRule: "Two runs of three identical digits, like 222 and 777",
-                 example: "2225777", oneIn: 3_900),
-        RareKind(points: 350, he: "5 זהות", en: "5 of a kind",
+                 example: "2225777", oneIn: 3_644, count: 1_295),
+        RareKind(points: 330, he: "5 זהות", en: "5 of a kind",
                  heRule: "5 ספרות זהות צמודות", enRule: "5 identical digits side by side",
-                 example: "1888882", oneIn: 3_600),
-        RareKind(points: 300, he: "רצף של 5", en: "Straight of 5",
+                 example: "1888882", oneIn: 3_347, count: 1_410),
+        RareKind(points: 290, he: "רצף של 5", en: "Straight of 5",
                  heRule: "5 ספרות צמודות שעולות או יורדות באחת", enRule: "5 digits in a row going up or down by one",
-                 example: "9345671", oneIn: 3_100),
-        RareKind(points: 200, he: "פלינדרום", en: "Palindrome",
+                 example: "9345671", oneIn: 2_906, count: 1_624),
+        RareKind(points: 190, he: "פלינדרום", en: "Palindrome",
                  heRule: "נקראת אותו דבר משני הכיוונים", enRule: "Reads the same both ways",
-                 example: "1234321", oneIn: 2_000),
+                 example: "1234321", oneIn: 1_934, count: 2_440),
         RareKind(points: 180, he: "תאומים", en: "Twins",
                  heRule: "בלוחית חדשה: 3 הראשונות זהות ל-3 האחרונות", enRule: "New plate: the first 3 match the last 3",
-                 example: "40145401", oneIn: 1_800),
-        RareKind(points: 80, he: "פול האוס", en: "Full house",
+                 example: "40145401", oneIn: 1_810, count: 2_607),
+        RareKind(points: 73, he: "פול האוס", en: "Full house",
                  heRule: "זוג ושלישייה בקבוצות הלוחית, כמו 22-333", enRule: "A pair and a triple in the plate's own groups, like 22-333",
-                 example: "2233314", oneIn: 800),
-        RareKind(points: 35, he: "זיגזג", en: "Zigzag",
+                 example: "2233314", oneIn: 732, count: 6_450),
+        RareKind(points: 32, he: "זיגזג", en: "Zigzag",
                  heRule: "5 ספרות צמודות לפחות ששתיים מהן מתחלפות", enRule: "At least 5 digits in a row with two taking turns",
-                 example: "4040491", oneIn: 330),
-        RareKind(points: 30, he: "4 זהות", en: "4 of a kind",
+                 example: "4040491", oneIn: 322, count: 14_665),
+        RareKind(points: 26, he: "4 זהות", en: "4 of a kind",
                  heRule: "4 ספרות זהות צמודות", enRule: "4 identical digits side by side",
-                 example: "2666619", oneIn: 290),
-        RareKind(points: 25, he: "זוגות בקצוות", en: "Pairs at the ends",
+                 example: "2666619", oneIn: 259, count: 18_227),
+        RareKind(points: 21, he: "זוגות בקצוות", en: "Pairs at the ends",
                  heRule: "שתי קבוצות של זוג ספרות זהות, כמו 55-328-66", enRule: "Two groups that are each a pair, like 55-328-66",
-                 example: "5532866", oneIn: 240),
+                 example: "5532866", oneIn: 205, count: 23_006),
         RareKind(points: 3, he: "3 זהות", en: "3 of a kind",
                  heRule: "3 ספרות זהות צמודות", enRule: "3 identical digits side by side",
-                 example: "5022271", oneIn: 27),
+                 example: "5022271", oneIn: 21, count: 220_400),
         RareKind(points: 3, he: "שני זוגות", en: "Two pairs",
                  heRule: "שני זוגות צמודים", enRule: "Two pairs side by side",
-                 example: "4115560", oneIn: 34),
+                 example: "4115560", oneIn: 29, count: 165_081),
         RareKind(points: 3, he: "כולן שונות", en: "All different",
                  heRule: "אין שתי ספרות זהות בלוחית", enRule: "No digit appears twice",
-                 example: "1938475", oneIn: 27)
+                 example: "1938475", oneIn: 27, count: 175_870)
     ]
+
+    private static var cachedKinds: (version: String?, kinds: [RareKind])?
+
+    /// The kinds with the newest points, odds and counts available. Order matches `matchingKinds`.
+    static var kinds: [RareKind] {
+        let version = RemoteStats.current?.version
+        if let cached = cachedKinds, cached.version == version { return cached.kinds }
+        var list = builtInKinds
+        if let rare = RemoteStats.current?.rare {
+            let byName = Dictionary(rare.map { ($0.he, $0) }, uniquingKeysWith: { a, _ in a })
+            for i in list.indices {
+                if let r = byName[list[i].he], r.count > 0, r.points > 0 {
+                    list[i].points = r.points
+                    list[i].oneIn = r.oneIn
+                    list[i].count = r.count
+                }
+            }
+        }
+        cachedKinds = (version, list)
+        return list
+    }
 
     static func rarity(of digits: String) -> Rarity? {
         guard let i = matchingKinds(of: digits).first else { return nil }
@@ -249,7 +274,9 @@ enum PlateLogic {
             twoPairs,
             Set(d).count == n
         ]
-        return matches.indices.filter { matches[$0] }
+        // Rarest first, by current points, so a plate scores its best match.
+        let all = kinds
+        return matches.indices.filter { matches[$0] }.sorted { all[$0].points > all[$1].points }
     }
 
     // MARK: Facts
@@ -273,16 +300,16 @@ enum PlateLogic {
          "In 1958 every car in Israel had five digits, with a number series per region. In 1961 plates went to six digits."),
         ("רכב אספנות שיוצר עד 1960 יכול לקבל לוחית היסטורית בת חמש ספרות.",
          "A collector car built up to 1960 can get a historic five-digit plate."),
-        ("בכל הארץ יש רק 4 רכבים שכל הספרות בלוחית שלהם זהות.",
-         "In all of Israel only 4 cars have a plate with every digit the same."),
-        ("רק 2 רכבים בארץ נושאים רצף מלא, ואחד מהם הוא 12-345-67.",
-         "Only 2 cars in Israel carry a full straight, and one of them is 12-345-67."),
         ("בלוחית בת 8 ספרות יש מקום ל-100 מיליון מספרים, פי 10 מהלוחית הישנה.",
          "An 8-digit plate has room for 100 million numbers, 10 times the old plate.")
     ]
 
     /// Facts counted from the registry in December 2026; replaced by the monthly download.
     static let builtInDataFacts: [(he: String, en: String)] = [
+        ("רק 2 רכבים בארץ נושאים רצף מלא, ואחד מהם הוא 12-345-67.",
+         "Only 2 cars in Israel carry a full straight, and one of them is 12-345-67."),
+        ("בכל הארץ יש רק 4 רכבים שכל הספרות בלוחית שלהם זהות.",
+         "In all of Israel only 4 cars have a plate with every digit the same."),
         ("המספר הכי קשה לציד הוא 056: רק 1,948 רכבים נושאים אותו. הכי קל הוא 601, עם 76,391.",
          "The hardest number to hunt is 056: only 1,948 cars carry it. The easiest is 601, with 76,391."),
         ("4 מכל 10 רכבים בארץ לבנים. אחריהם כסף, שחור ואפור.",

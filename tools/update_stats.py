@@ -41,6 +41,68 @@ COUNTRY_EN = {"יפן": "Japan", "קוריאה": "Korea", "צ'כיה": "Czechia"
               "הונגריה": "Hungary", "תאילנד": "Thailand", "גרמניה": "Germany", "הודו": "India"}
 
 
+# Rare-plate kinds, in the same order as PlateLogic.builtInKinds in the app (matched by Hebrew name).
+# Keep these rules in step with PlateLogic.matchingKinds.
+RARE_NAMES = ["רצף מלא", "פאי", "כל הספרות זהות", "מדרגות", "תאומים דו-ספרתיים", "זיגזג מלא", "רצף של 6",
+              "6 זהות", "פלינדרום דו-ספרתי", "קבוצות אחידות", "קפיצות של 2", "רק שתי ספרות", "שתי שלישיות",
+              "5 זהות", "רצף של 5", "פלינדרום", "תאומים", "פול האוס", "זיגזג", "4 זהות", "זוגות בקצוות",
+              "3 זהות", "שני זוגות", "כולן שונות"]
+
+
+def rare_matches(s):
+    d = [int(c) for c in s]
+    n = len(d)
+
+    def longest(count, ok):
+        best = cur = 0
+        for i in range(count):
+            cur = cur + 1 if ok(i) else 0
+            best = max(best, cur)
+        return best
+
+    def steps(st):
+        return max(longest(n - 1, lambda i: d[i + 1] - d[i] == st), longest(n - 1, lambda i: d[i + 1] - d[i] == -st)) + 1
+
+    same = longest(n - 1, lambda i: d[i + 1] == d[i]) + 1
+    straight, jumps = steps(1), steps(2)
+    zigzag = longest(n - 2, lambda i: d[i + 2] == d[i] and d[i + 1] != d[i]) + 2
+    sizes = [2, 3, 2] if n == 7 else [3, 2, 3]
+    groups, start = [], 0
+    for z in sizes:
+        groups.append(d[start:start + z])
+        start += z
+    solid = all(len(set(g)) == 1 for g in groups)
+    gpairs = sum(1 for g in groups if len(g) == 2 and g[0] == g[1]) >= 2
+    fh = any(len(groups[k]) != len(groups[k + 1]) and len(set(groups[k])) == 1 and len(set(groups[k + 1])) == 1
+             and groups[k][0] != groups[k + 1][0] for k in range(2))
+    runs, run = [], 1
+    for i in range(1, n + 1):
+        if i < n and d[i] == d[i - 1]:
+            run += 1
+        else:
+            runs.append(run)
+            run = 1
+    two_trios = sum(1 for r in runs if r >= 3) >= 2
+    two_pairs = any(d[i] == d[i + 1] and d[i + 1] != d[i + 2] and d[i + 2] == d[i + 3] for i in range(n - 3))
+    twins = n == 8 and s[:3] == s[5:]
+    rev = s == s[::-1]
+    two = len(set(d)) == 2
+    up = all(d[i] > d[i - 1] for i in range(1, n))
+    down = all(d[i] < d[i - 1] for i in range(1, n))
+    return [straight == n, "314159" in s, same == n, up or down, two and twins, zigzag == n, straight >= 6,
+            same >= 6, two and rev, solid, jumps >= 5, two, two_trios, same >= 5, straight >= 5, rev, twins, fh,
+            zigzag >= 5, same >= 4, gpairs, same >= 3, two_pairs, len(set(d)) == n]
+
+
+def nice_points(one_in):
+    """About 1 point per 10 vehicles you'd have to see, rounded to two significant digits; at least 3."""
+    x = one_in / 10
+    if x < 20:
+        return 3
+    m = 10 ** (len(str(int(x))) - 2)
+    return int(round(x / m) * m)
+
+
 def brand_of(make):
     """'קיה ד. קוריאה' -> 'קיה'; a few makers have names of more than one word."""
     words = (make or "?").split()
@@ -92,6 +154,7 @@ def main(out_path):
     cars = [0] * 1000
     num_brand = [collections.Counter() for _ in range(1000)]
     counted = [0]
+    rare_count = [0] * len(RARE_NAMES)
 
     def count_number(r):
         s = str(r.get("mispar_rechev") or "")
@@ -102,6 +165,9 @@ def main(out_path):
         else:
             return
         counted[0] += 1
+        for i, hit in enumerate(rare_matches(s)):
+            if hit:
+                rare_count[i] += 1
         brand = brand_of(r.get("tozeret_nm"))
         for n in nums:
             cars[int(n)] += 1
@@ -291,6 +357,17 @@ def main(out_path):
     fact(f"במאגר יש {len(m['makes'])} יצרנים ומפעלים ויותר מ-{len(m['models']) // 1000 * 1000:,} דגמים.",
          f"The registry lists {len(m['makes'])} makers and factories and over {len(m['models']) // 1000 * 1000:,} models.")
 
+    rare = []
+    for name, c in zip(RARE_NAMES, rare_count):
+        if c:
+            one_in = round(counted[0] / c)
+            rare.append({"he": name, "count": c, "oneIn": one_in, "points": nice_points(one_in)})
+    by = dict(zip(RARE_NAMES, rare_count))
+    fact(f"רק {by['רצף מלא']} רכבים בארץ נושאים רצף מלא, כמו 12-345-67.",
+         f"Only {by['רצף מלא']} cars in Israel carry a full straight, like 12-345-67.")
+    fact(f"בכל הארץ יש רק {by['כל הספרות זהות']} רכבים שכל הספרות בלוחית שלהם זהות.",
+         f"In all of Israel only {by['כל הספרות זהות']} cars have a plate with every digit the same.")
+
     hard = min(range(1000), key=lambda n: cars[n])
     easy = max(range(1000), key=lambda n: cars[n])
     fact(f"המספר הכי קשה לציד הוא {hard:03d}: רק {cars[hard]:,} רכבים נושאים אותו. הכי קל הוא {easy:03d}, עם {cars[easy]:,}.",
@@ -303,6 +380,7 @@ def main(out_path):
         "brands": brands,
         "topBrand": top_brand,
         "facts": facts,
+        "rare": rare,
     }
     assert len(cars) == 1000 and counted[0] > int(os.environ.get("MIN_VEHICLES", "4000000")), "scan looks incomplete"
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
