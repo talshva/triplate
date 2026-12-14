@@ -67,7 +67,13 @@ struct RareShelf: View {
     }
 
     private var piles: [Pile] {
-        let byKind = Dictionary(grouping: cards) { $0.rareHe ?? "" }
+        // A card goes into every pile its plate matches; points were given for its best match only.
+        var byKind: [String: [CarCard]] = [:]
+        for card in cards {
+            var names = card.plate.map { PlateLogic.matchingKinds(of: $0).map { PlateLogic.kinds[$0] }.filter { $0.points >= 20 }.map { $0.he } } ?? []
+            if names.isEmpty, let name = card.rareHe { names = [name] }
+            for name in names { byKind[name, default: []].append(card) }
+        }
         var out = PlateLogic.kinds.filter { $0.points >= 20 }.map { kind in
             Pile(id: kind.he, kind: kind, he: kind.he, en: kind.en, cards: byKind[kind.he] ?? [])
         }

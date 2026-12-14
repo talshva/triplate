@@ -166,9 +166,16 @@ enum PlateLogic {
     ]
 
     static func rarity(of digits: String) -> Rarity? {
+        guard let i = matchingKinds(of: digits).first else { return nil }
+        return Rarity(points: kinds[i].points, he: kinds[i].he, en: kinds[i].en)
+    }
+
+    /// Every kind in `kinds` the plate matches, rarest first. A plate scores only the first,
+    /// but it belongs to all of them in the album (62-222-26 is also a palindrome and 5 of a kind).
+    static func matchingKinds(of digits: String) -> [Int] {
         let d = digits.compactMap { $0.wholeNumberValue }
         let n = d.count
-        guard n == digits.count, n >= 7 else { return nil }
+        guard n == digits.count, n >= 7 else { return [] }
 
         /// Longest stretch of consecutive positions where `ok` holds.
         func longest(_ count: Int, _ ok: (Int) -> Bool) -> Int {
@@ -238,8 +245,7 @@ enum PlateLogic {
             twoPairs,
             Set(d).count == n
         ]
-        guard let i = matches.firstIndex(of: true) else { return nil }
-        return Rarity(points: kinds[i].points, he: kinds[i].he, en: kinds[i].en)
+        return matches.indices.filter { matches[$0] }
     }
 
     // MARK: Facts
