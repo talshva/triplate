@@ -249,6 +249,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             return (text, obs.boundingBox)
         }
         var candidates = pieces
+        var lines = pieces
         for anchor in pieces {
             let line = pieces
                 .filter { abs($0.1.midY - anchor.1.midY) < max($0.1.height, anchor.1.height) * 0.6 }
@@ -257,6 +258,19 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 let text = line.map { $0.0 }.joined(separator: " ")
                 let box = line.dropFirst().reduce(line[0].1) { $0.union($1.1) }
                 candidates.append((text, box))
+                lines.append((text, box))
+            }
+        }
+        // Motorcycle plates have two rows (721-19 over 302): join a line with the one right
+        // below it when they overlap sideways. Boxes have the origin at the bottom-left.
+        for top in lines {
+            for bottom in lines where bottom.1.midY < top.1.midY {
+                let h = max(top.1.height, bottom.1.height)
+                let gap = top.1.minY - bottom.1.maxY
+                let overlap = min(top.1.maxX, bottom.1.maxX) - max(top.1.minX, bottom.1.minX)
+                guard gap > -h * 0.3, gap < h * 0.9,
+                      overlap > min(top.1.width, bottom.1.width) * 0.4 else { continue }
+                candidates.append((top.0 + " " + bottom.0, top.1.union(bottom.1)))
             }
         }
 
@@ -461,7 +475,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         let shapes = VNDetectRectanglesRequest()
         // An Israeli plate is about 52 by 11 cm; allow for it being squashed by the angle.
         shapes.minimumAspectRatio = 0.12
-        shapes.maximumAspectRatio = 0.5
+        // Up to about square, for two-row motorcycle plates.
+        shapes.maximumAspectRatio = 1.0
         shapes.minimumSize = 0.08
         shapes.quadratureTolerance = 40
         shapes.minimumConfidence = 0.4
@@ -492,7 +507,10 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             text.recognitionLanguages = ["en-US"]
             let reader = VNImageRequestHandler(ciImage: flat, options: [:])
             do { try reader.perform([text]) } catch { continue }
-            let lines = (text.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+            // Top row first, so a two-row motorcycle plate reads in order.
+            let lines = (text.results ?? [])
+                .sorted { $0.boundingBox.midY > $1.boundingBox.midY }
+                .compactMap { $0.topCandidates(1).first?.string }
             if let digits = PlateLogic.digits(from: lines.joined(separator: " ")) { return (digits, shape.boundingBox) }
             for line in lines {
                 if let digits = PlateLogic.digits(from: line) { return (digits, shape.boundingBox) }

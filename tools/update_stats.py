@@ -223,7 +223,11 @@ def main(out_path):
     scan(HEAVY, "mispar_rechev,tozeret_nm", count_number)
 
     moto = collections.Counter()
-    moto_total = scan(MOTO, "tozeret_nm", lambda r: moto.__setitem__(brand_of(r.get("tozeret_nm")), moto[brand_of(r.get("tozeret_nm"))] + 1))
+    def moto_row(r):
+        count_number(r)  # motorcycle plates count in the game too
+        moto[brand_of(r.get("tozeret_nm"))] += 1
+
+    moto_total = scan(MOTO, "mispar_rechev,tozeret_nm", moto_row)
 
     gone_year = collections.Counter()
     gone_age = collections.Counter()

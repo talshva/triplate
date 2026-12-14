@@ -19,12 +19,13 @@ enum CarState: Equatable {
 /// The registry returns vehicle details only; it never includes the owner.
 enum Registry {
     /// Private and light commercial vehicles first, then public vehicles (buses, taxis),
-    /// personal imports and heavy trucks. Deregistered vehicles are left out on purpose.
+    /// personal imports, heavy trucks and motorcycles. Deregistered vehicles are left out on purpose.
     private static let resources = [
         "053cea08-09bc-40ec-8f7a-156f0677aff3",
         "cf29862d-ca25-4691-84f6-1be60dcb4a1e",
         "03adc637-b6fe-402b-9937-7c3d3afc9140",
-        "cd3acc5c-03c3-4c89-9c54-d40f93c0d790"
+        "cd3acc5c-03c3-4c89-9c54-d40f93c0d790",
+        "bf9df4e2-d90d-4c0a-a400-19e15af8e95f"   // motorcycles
     ]
 
     static func lookup(_ digits: String) async -> CarState {
