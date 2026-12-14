@@ -1,0 +1,52 @@
+import Foundation
+
+/// Registry statistics refreshed monthly by a GitHub Action (tools/update_stats.py) and
+/// published in the repo as data/stats.json. The app downloads the file at startup, keeps
+/// the last good copy on the phone, and falls back to the numbers built into the app.
+struct RemoteStats: Codable {
+    struct Brand: Codable { let he: String; let en: String }
+    struct Fact: Codable { let he: String; let en: String }
+
+    let version: String
+    let total: Int
+    let cars: [Int]
+    let brands: [Brand]
+    let topBrand: [Int]
+    let facts: [Fact]
+
+    var isValid: Bool {
+        cars.count == 1000 && topBrand.count == 1000 && total > 1_000_000
+            && topBrand.allSatisfy { $0 >= 0 && $0 < brands.count }
+    }
+
+    /// The copy in use, if one has been downloaded; nil means the built-in numbers.
+    private(set) static var current: RemoteStats? = loadSaved()
+
+    private static let url = URL(string: "https://raw.githubusercontent.com/talshva/triplate/main/data/stats.json")!
+
+    private static var savedFile: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("stats.json")
+    }
+
+    private static func loadSaved() -> RemoteStats? {
+        guard let data = try? Data(contentsOf: savedFile),
+              let stats = try? JSONDecoder().decode(RemoteStats.self, from: data), stats.isValid else { return nil }
+        return stats
+    }
+
+    /// Downloads the latest file and saves it when it is newer. Returns false when the
+    /// file couldn't be fetched (offline, or not published yet).
+    @discardableResult
+    static func refresh() async -> Bool {
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let stats = try? JSONDecoder().decode(RemoteStats.self, from: data), stats.isValid else { return false }
+        if stats.version == current?.version { return true }
+        try? data.write(to: savedFile, options: .atomic)
+        await MainActor.run { current = stats }
+        return true
+    }
+}

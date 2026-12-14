@@ -245,7 +245,8 @@ enum PlateLogic {
     // MARK: Facts
 
     /// Facts about Israeli plates, shown one at a time on the Capture screen.
-    static let facts: [(he: String, en: String)] = [
+    /// Facts that don't change with the registry.
+    static let historyFacts: [(he: String, en: String)] = [
         ("מספר הרישוי של מונית מסתיים כמעט תמיד ב-26, ולעיתים נדירות ב-25.",
          "A taxi's plate number almost always ends in 26, and rarely in 25."),
         ("בלוחיות החדשות, שתי הספרות האחרונות הן מספר סדרה: 01 התחילה ביולי 2017, 02 ביולי 2019, 03 ב-2022, 04 ב-2024, ו-05 כבר על הכביש.",
@@ -266,10 +267,14 @@ enum PlateLogic {
          "In all of Israel only 4 cars have a plate with every digit the same."),
         ("רק 2 רכבים בארץ נושאים רצף מלא, ואחד מהם הוא 12-345-67.",
          "Only 2 cars in Israel carry a full straight, and one of them is 12-345-67."),
+        ("בלוחית בת 8 ספרות יש מקום ל-100 מיליון מספרים, פי 10 מהלוחית הישנה.",
+         "An 8-digit plate has room for 100 million numbers, 10 times the old plate.")
+    ]
+
+    /// Facts counted from the registry in December 2026; replaced by the monthly download.
+    static let builtInDataFacts: [(he: String, en: String)] = [
         ("המספר הכי קשה לציד הוא 056: רק 1,948 רכבים נושאים אותו. הכי קל הוא 601, עם 76,391.",
          "The hardest number to hunt is 056: only 1,948 cars carry it. The easiest is 601, with 76,391."),
-        ("בלוחית בת 8 ספרות יש מקום ל-100 מיליון מספרים, פי 10 מהלוחית הישנה.",
-         "An 8-digit plate has room for 100 million numbers, 10 times the old plate."),
         ("4 מכל 10 רכבים בארץ לבנים. אחריהם כסף, שחור ואפור.",
          "4 in 10 cars in Israel are white. Silver, black and grey follow."),
         ("טויוטה היא המותג הנפוץ בארץ, עם כ-575 אלף רכבים. יונדאי צמודה אליה, וקיה שלישית.",
@@ -301,6 +306,12 @@ enum PlateLogic {
         ("כמעט 4 מכל 10 רכבים שיוצרו ב-2026 הם היברידיים או חשמליים.",
          "Almost 4 in 10 cars built in 2026 are hybrid or electric.")
     ]
+
+    /// Everything shown in the fact box, with the newest registry numbers available.
+    static var facts: [(he: String, en: String)] {
+        let data = RemoteStats.current.map { $0.facts.map { (he: $0.he, en: $0.en) } } ?? builtInDataFacts
+        return historyFacts + data
+    }
 
     /// What a plate's ending says about the vehicle, when it says something.
     static func hint(for digits: String) -> (he: String, en: String)? {

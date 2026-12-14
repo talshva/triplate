@@ -5,9 +5,15 @@ import Foundation
 /// Counted from the whole registry in December 2026.
 enum NumberStats {
     /// Every vehicle counted.
-    static let total = 4_726_462
+    static let builtInTotal = 4_726_462
 
-    static let cars: [Int] = [
+    /// Every vehicle counted, from the latest downloaded statistics when there are any.
+    static var total: Int { RemoteStats.current?.total ?? builtInTotal }
+
+    /// Vehicles per number, 000 to 999.
+    static var cars: [Int] { RemoteStats.current?.cars ?? builtInCars }
+
+    static let builtInCars: [Int] = [
         2235, 72565, 67072, 72613, 67786, 2376, 2065, 2064, 2035, 2024, 2035, 2003, 1966, 2017, 1983, 1976, 1981, 1985, 1976, 1980,
         1995, 1968, 2049, 1994, 2003, 1952, 1989, 1966, 1999, 2020, 2043, 1982, 1979, 1988, 1974, 1981, 1986, 1970, 1993, 2014,
         2038, 1981, 2016, 1971, 1988, 2020, 2007, 1989, 2001, 1987, 2051, 2004, 1968, 1980, 2036, 2007, 1948, 1957, 1981, 1973,
@@ -69,6 +75,11 @@ enum NumberStats {
 
     /// The brand most cars with this number are made by.
     static func topBrand(_ number: Int) -> (he: String, en: String)? {
+        if let remote = RemoteStats.current {
+            guard number >= 0, number < remote.topBrand.count else { return nil }
+            let brand = remote.brands[remote.topBrand[number]]
+            return (brand.he, brand.en)
+        }
         let codes = Array(brandCodes)
         guard number >= 0, number < codes.count,
               let i = codeLetters.firstIndex(of: codes[number]), i < brandsHe.count else { return nil }
@@ -78,7 +89,8 @@ enum NumberStats {
     /// Position of a number when all 1,000 are sorted from rarest (1) to most common (1,000).
     static func rarityRank(_ number: Int) -> Int {
         let count = carsWith(number)
-        return cars.filter { $0 < count }.count + 1
+        let all = cars
+        return all.filter { $0 < count }.count + 1
     }
 
     /// Vehicles that carry this number.

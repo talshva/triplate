@@ -1,0 +1,34 @@
+name: Update registry stats
+
+# Rescans the open vehicle registry once a month and commits data/stats.json,
+# which the app downloads at startup. Can also be started by hand from the Actions tab.
+on:
+  schedule:
+    - cron: "17 2 3 * *"   # 02:17 UTC on the 3rd of every month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan the registry
+        run: python3 tools/update_stats.py data/stats.json
+      - name: Commit if changed
+        run: |
+          git config user.name "triplate-bot"
+          git config user.email "triplate-bot@users.noreply.github.com"
+          git add data/stats.json
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Update registry stats ($(date -u +%Y-%m-%d))"
+            git push
+          fi

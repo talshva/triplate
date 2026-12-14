@@ -5,6 +5,9 @@ import SwiftUI
 struct SplashView: View {
     let done: () -> Void
     @AppStorage("carStyle") private var carStyle = "red"
+    @AppStorage("lang") private var lang = "he"
+    /// nil while downloading the latest registry numbers, then whether that worked.
+    @State private var updated: Bool?
     @State private var start = Date()
     private let delay = 0.3
     private let duration = 2.6
@@ -17,14 +20,41 @@ struct SplashView: View {
                 LoadingScene(progress: progress, size: geo.size, style: CarStyle.named(carStyle))
             }
         }
+        .overlay(alignment: .bottom) { status }
         .ignoresSafeArea()
         .environment(\.layoutDirection, .leftToRight)
         .contentShape(Rectangle())
         .onTapGesture { done() }
+        .task {
+            // Fetch the newest registry numbers while the car drives; the app goes on
+            // without waiting if this takes longer.
+            updated = await RemoteStats.refresh()
+        }
         .onAppear {
             start = Date()
             DispatchQueue.main.asyncAfter(deadline: .now() + delay + duration + 0.5) { done() }
         }
+    }
+}
+
+extension SplashView {
+    private var status: some View {
+        let t = Wording(he: lang == "he")
+        let text: String
+        switch updated {
+        case nil: text = t("מעדכן את המידע ממאגר הנתונים…", "Updating from the vehicle registry…")
+        case true?: text = t("המידע מעודכן", "Data is up to date")
+        case false?: text = t("לא ניתן לעדכן כרגע. משתמשים במידע השמור.", "Couldn't update right now. Using the saved data.")
+        }
+        return Text(text)
+            .font(.footnote.weight(.semibold))
+            .foregroundColor(.white)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(Color.black.opacity(0.35), in: Capsule())
+            .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
+            .padding(.bottom, 28)
+            .animation(.easeInOut(duration: 0.25), value: updated)
     }
 }
 

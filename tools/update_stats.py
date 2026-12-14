@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""Scans the Ministry of Transport's open vehicle registry on data.gov.il and writes
+data/stats.json: how many vehicles carry each number 000-999, the most common brand for
+each number, and the data-driven facts shown in the app. Run monthly by a GitHub Action.
+
+Only standard-library Python. Usage: python3 tools/update_stats.py [output path]
+"""
+import collections
+import concurrent.futures
+import datetime
+import json
+import os
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+API = "https://data.gov.il/api/3/action/datastore_search"
+PAGE = 32000
+MAIN = "053cea08-09bc-40ec-8f7a-156f0677aff3"      # private and light commercial
+PUBLIC = "cf29862d-ca25-4691-84f6-1be60dcb4a1e"    # buses and taxis
+IMPORT = "03adc637-b6fe-402b-9937-7c3d3afc9140"    # personal imports
+HEAVY = "cd3acc5c-03c3-4c89-9c54-d40f93c0d790"     # heavy vehicles
+MOTO = "bf9df4e2-d90d-4c0a-a400-19e15af8e95f"      # motorcycles
+GONE = "851ecab1-0622-4dbe-a6c7-f950cf82abf9"      # deregistered
+
+BRAND_EN = {
+    "טויוטה": "Toyota", "יונדאי": "Hyundai", "קיה": "Kia", "מאזדה": "Mazda", "סקודה": "Skoda",
+    "מיצובישי": "Mitsubishi", "סוזוקי": "Suzuki", "ניסאן": "Nissan", "סיאט": "Seat", "הונדה": "Honda",
+    "רנו": "Renault", "פולקסווגן": "Volkswagen", "שברולט": "Chevrolet", "סובארו": "Subaru",
+    "צ'רי": "Chery", "סיטרואן": "Citroën", "BYD": "BYD", "פיג'ו": "Peugeot", "פורד": "Ford",
+    "ג'אקו": "Jaecoo", "ג'ילי": "Geely", "MG": "MG", "טסלה": "Tesla", "מרצדס": "Mercedes",
+    "אקספנג": "Xpeng", "ג'אק": "JAC", "קרייזלר": "Chrysler", "איסוזו": "Isuzu", "דונגפנג": "Dongfeng",
+    "רובר": "Rover", "לנדרובר": "Land Rover", "ב.מ.וו": "BMW", "אאודי": "Audi", "וולבו": "Volvo",
+    "אופל": "Opel", "דאצ'יה": "Dacia", "פיאט": "Fiat", "לקסוס": "Lexus", "ג'יפ": "Jeep",
+    "דייהטסו": "Daihatsu", "זיקר": "Zeekr", "דיפאל": "Deepal", "לינק": "Lynk & Co", "פורשה": "Porsche",
+    "סאן": "SYM", "קואנג": "Kymco", "ימאהה": "Yamaha", "פיאג'ו": "Piaggio",
+}
+COUNTRY_EN = {"יפן": "Japan", "קוריאה": "Korea", "צ'כיה": "Czechia", "טורקיה": "Turkey", "סין": "China",
+              "ספרד": "Spain", "צרפת": "France", "אנגליה": "England", "סלובקיה": "Slovakia",
+              "הונגריה": "Hungary", "תאילנד": "Thailand", "גרמניה": "Germany", "הודו": "India"}
+
+
+def brand_of(make):
+    """'קיה ד. קוריאה' -> 'קיה'; a few makers have names of more than one word."""
+    words = (make or "?").split()
+    first = words[0] if words else "?"
+    return {"בי": "BYD", "ב": "ב.מ.וו", "מ.ג'י": "MG", "מזדה": "מאזדה", "לנד": "לנדרובר"}.get(first, first)
+
+
+def country_of(make):
+    rest = " ".join((make or "").split()[1:])
+    if "קור" in rest:
+        return "קוריאה"
+    return rest or "?"
+
+
+def fetch(resource, offset, fields, want_total=False):
+    query = {"resource_id": resource, "limit": PAGE, "offset": offset, "fields": fields,
+             "include_total": "true" if want_total else "false"}
+    url = API + "?" + urllib.parse.urlencode(query)
+    for attempt in range(6):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "TriPlate-stats/1.0 (github.com/talshva/triplate)"})
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                data = json.load(resp)
+            if data.get("success"):
+                return data["result"]
+        except Exception as e:  # network hiccups are retried
+            print(f"  retry {resource[:8]} @{offset}: {e}", file=sys.stderr)
+        time.sleep(3 * (attempt + 1))
+    raise RuntimeError(f"failed: {resource} offset {offset}")
+
+
+def scan(resource, fields, handle):
+    first = fetch(resource, 0, fields, want_total=True)
+    total = first["total"]
+    for r in first["records"]:
+        handle(r)
+    offsets = list(range(PAGE, total, PAGE))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        for records in pool.map(lambda o: fetch(resource, o, fields)["records"], offsets):
+            for r in records:
+                handle(r)
+    print(f"scanned {resource[:8]}: {total}", file=sys.stderr)
+    return total
+
+
+def main(out_path):
+    cars = [0] * 1000
+    num_brand = [collections.Counter() for _ in range(1000)]
+    counted = [0]
+
+    def count_number(r):
+        s = str(r.get("mispar_rechev") or "")
+        if len(s) == 7:
+            nums = [s[2:5]]
+        elif len(s) == 8:
+            nums = [s[0:3], s[5:8]]
+        else:
+            return
+        counted[0] += 1
+        brand = brand_of(r.get("tozeret_nm"))
+        for n in nums:
+            cars[int(n)] += 1
+            num_brand[int(n)][brand] += 1
+
+    # Main table: numbers and most of the facts.
+    m = dict(brand=collections.Counter(), model=collections.Counter(), color=collections.Counter(),
+             country=collections.Counter(), month=collections.Counter(), own=collections.Counter(),
+             year=collections.Counter(), year_fuel=collections.defaultdict(collections.Counter),
+             end_brand=collections.defaultdict(collections.Counter), makes=set(), models=set())
+
+    def main_row(r):
+        count_number(r)
+        make = (r.get("tozeret_nm") or "?").strip()
+        brand = brand_of(make)
+        m["brand"][brand] += 1
+        m["makes"].add(make)
+        m["models"].add(make + "|" + (r.get("kinuy_mishari") or ""))
+        m["model"][(brand, (r.get("kinuy_mishari") or "").strip())] += 1
+        m["color"][(r.get("tzeva_rechev") or "?").strip()] += 1
+        m["country"][country_of(make)] += 1
+        m["own"][r.get("baalut") or "?"] += 1
+        month = (r.get("moed_aliya_lakvish") or "").split("-")
+        if len(month) == 2 and month[1]:
+            m["month"][int(month[1])] += 1
+        y = r.get("shnat_yitzur") or 0
+        m["year"][y] += 1
+        m["year_fuel"][y][r.get("sug_delek_nm") or "?"] += 1
+        s = str(r.get("mispar_rechev") or "")
+        if len(s) == 8:
+            m["end_brand"][s[6:8]][brand] += 1
+
+    total_main = scan(MAIN, "mispar_rechev,tozeret_nm,kinuy_mishari,shnat_yitzur,tzeva_rechev,sug_delek_nm,baalut,moed_aliya_lakvish", main_row)
+
+    public = dict(type=collections.Counter(), brand=collections.Counter())
+
+    def public_row(r):
+        count_number(r)
+        public["type"][r.get("sug_rechev_nm") or "?"] += 1
+        public["brand"][brand_of(r.get("tozeret_nm"))] += 1
+
+    scan(PUBLIC, "mispar_rechev,tozeret_nm,sug_rechev_nm", public_row)
+
+    oldest = [9999, "?"]
+
+    def import_row(r):
+        count_number(r)
+        y = r.get("shnat_yitzur") or 9999
+        if 1880 < y < oldest[0]:
+            oldest[0], oldest[1] = y, brand_of(r.get("tozeret_nm"))
+
+    scan(IMPORT, "mispar_rechev,tozeret_nm,shnat_yitzur", import_row)
+    scan(HEAVY, "mispar_rechev,tozeret_nm", count_number)
+
+    moto = collections.Counter()
+    moto_total = scan(MOTO, "tozeret_nm", lambda r: moto.__setitem__(brand_of(r.get("tozeret_nm")), moto[brand_of(r.get("tozeret_nm"))] + 1))
+
+    gone_year = collections.Counter()
+    gone_age = collections.Counter()
+
+    def gone_row(r):
+        d = r.get("bitul_dt") or ""
+        if len(d) >= 4 and d[:4].isdigit():
+            by = int(d[:4])
+            gone_year[by] += 1
+            y = r.get("shnat_yitzur") or 0
+            if y:
+                gone_age[max(0, by - y)] += 1
+
+    scan(GONE, "shnat_yitzur,bitul_dt", gone_row)
+
+    # ---------- build the output ----------
+    brands = []
+    index = {}
+    top_brand = []
+    for n in range(1000):
+        b = num_brand[n].most_common(1)[0][0] if num_brand[n] else "?"
+        if b not in index:
+            index[b] = len(brands)
+            brands.append({"he": b, "en": BRAND_EN.get(b, b)})
+        top_brand.append(index[b])
+
+    def en(b):
+        return BRAND_EN.get(b, b)
+
+    def k(n):  # 575,521 -> "575 אלף" / "575,000"
+        return f"{round(n / 1000)} אלף", f"{round(n / 1000) * 1000:,}"
+
+    facts = []
+    T = total_main
+
+    def fact(he, en_text):
+        facts.append({"he": he, "en": en_text})
+
+    # Colours, grouped by their main word.
+    groups = collections.Counter()
+    for c, v in m["color"].items():
+        for word in ("לבן", "כסף", "כסוף", "שחור", "אפור", "כחול", "אדום"):
+            if word in c:
+                groups["כסף" if word == "כסוף" else word] += v
+                break
+    white = groups["לבן"] / T
+    others = [g for g, _ in groups.most_common() if g != "לבן"][:3]
+    names_en = {"כסף": "silver", "שחור": "black", "אפור": "grey", "כחול": "blue", "אדום": "red"}
+    fact(f"{round(white * 10)} מכל 10 רכבים בארץ לבנים. אחריהם {others[0]}, {others[1]} ו{others[2]}.",
+         f"{round(white * 10)} in 10 cars in Israel are white. {names_en[others[0]].capitalize()}, {names_en[others[1]]} and {names_en[others[2]]} follow.")
+
+    (b1, n1), (b2, _), (b3, _) = m["brand"].most_common(3)
+    fact(f"{b1} היא המותג הנפוץ בארץ, עם כ-{k(n1)[0]} רכבים. אחריה {b2} ו{b3}.",
+         f"{en(b1)} is Israel's most common brand, with about {k(n1)[1]} cars. {en(b2)} and {en(b3)} follow.")
+
+    (mb, mk), mn = m["model"].most_common(1)[0]
+    fact(f"הדגם הנפוץ בארץ הוא {mb} {mk.title()}: {mn:,} רכבים.",
+         f"Israel's most common model is the {en(mb)} {mk.title()}: {mn:,} cars.")
+
+    (c1, cn1), (c2, _) = m["country"].most_common(2)
+    share = cn1 / T
+    fact(f"בערך אחד מכל {round(1 / share)} רכבים בארץ יוצר ב{c1}. {c2} במקום השני.",
+         f"About one in {round(1 / share)} cars in Israel was made in {COUNTRY_EN.get(c1, c1)}. {COUNTRY_EN.get(c2, c2)} is second.")
+
+    this_year = datetime.date.today().year
+    y2 = this_year - 2
+    yf = m["year_fuel"]
+    if sum(yf[y2].values()):
+        e_share = yf[y2].get("חשמל", 0) / sum(yf[y2].values())
+        fact(f"מהרכבים שיוצרו ב-{y2}, בערך אחד מכל {round(1 / e_share)} חשמלי. מאלה שיוצרו ב-2011 יש בארץ רק {yf[2011].get('חשמל', 0)}.",
+             f"Of the cars built in {y2}, about one in {round(1 / e_share)} is electric. Of those built in 2011, Israel has just {yf[2011].get('חשמל', 0)}.")
+    latest = max(y for y in yf if sum(yf[y].values()) > T * 0.02)
+    green = sum(v for f_, v in yf[latest].items() if "חשמל" in f_) / sum(yf[latest].values())
+    fact(f"בערך {round(green * 10)} מכל 10 רכבים שיוצרו ב-{latest} הם היברידיים או חשמליים.",
+         f"About {round(green * 10)} in 10 cars built in {latest} are hybrid or electric.")
+
+    jan, dec = m["month"].get(1, 0), m["month"].get(12, 1)
+    busiest = max(m["month"], key=m["month"].get)
+    he_months = ["", "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
+    en_months = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    quiet = min(m["month"], key=m["month"].get)
+    ratio = m["month"][busiest] / m["month"][quiet]
+    fact(f"{he_months[busiest]} הוא החודש העמוס ביותר לרכבים חדשים: כמעט פי {round(ratio)} מ{he_months[quiet]}.",
+         f"{en_months[busiest]} is the busiest month for new cars: almost {round(ratio)} times {en_months[quiet]}.")
+
+    lease = m["own"].get("ליסינג", 0) / T
+    fact(f"כ-{round(lease * 100)}% מהרכבים בארץ הם רכבי ליסינג.", f"About {round(lease * 100)}% of the cars in Israel are leased.")
+
+    full_years = [y for y in gone_year if y < this_year][-5:]
+    if full_years:
+        per_year = sum(gone_year[y] for y in full_years) / len(full_years)
+        age = gone_age.most_common(1)[0][0]
+        fact(f"בכל שנה יורדים מהכביש כ-{k(per_year)[0]} רכבים. הגיל הנפוץ ביותר לפרידה: {age}.",
+             f"About {k(per_year)[1]} cars leave the road every year. The most common age to go: {age}.")
+
+    series = sorted(e for e in m["end_brand"] if sum(m["end_brand"][e].values()) > 500)
+    parts_he = [f"{e} {m['end_brand'][e].most_common(1)[0][0]}" for e in series]
+    parts_en = [f"{e} {en(m['end_brand'][e].most_common(1)[0][0])}" for e in series]
+    fact("המותג הנפוץ בכל סדרה של הלוחיות החדשות: " + ", ".join(parts_he) + ".",
+         "The most common brand in each new-plate series: " + ", ".join(parts_en) + ".")
+
+    best = None
+    for h in range(10):
+        c = collections.Counter(top_brand[h * 100:(h + 1) * 100])
+        i, cnt = c.most_common(1)[0]
+        if not best or cnt > best[2]:
+            best = (h, i, cnt)
+    if best and best[2] >= 70:
+        h, i, _ = best
+        fact(f"רוב הרכבים שנושאים את המספרים {h}00 עד {h}99 הם {brands[i]['he']}.",
+             f"Most cars that carry the numbers {h}00 to {h}99 are made by {brands[i]['en']}.")
+
+    taxis = public["type"].get("מונית", 0)
+    buses = sum(v for t_, v in public["type"].items() if "אוטובוס" in t_)
+    pb = public["brand"].most_common(1)[0][0]
+    fact(f"יש בארץ כ-{k(taxis)[0]} מוניות וכ-{k(buses)[0]} אוטובוסים. המותג הנפוץ ביניהם: {pb}.",
+         f"Israel has about {k(taxis)[1]} taxis and {k(buses)[1]} buses. Their most common brand: {en(pb)}.")
+
+    if oldest[0] < 1950:
+        fact(f"ברשימת רכבי הייבוא האישי יש {oldest[1]} משנת {oldest[0]}, הוותיק ביותר במאגר.",
+             f"The personal-import list includes a {oldest[0]} {en(oldest[1])}, the oldest car in the registry.")
+
+    mb1 = moto.most_common(1)[0][0]
+    fact(f"יש בארץ כ-{k(moto_total)[0]} אופנועים, והמותג הנפוץ שבהם הוא {mb1}.",
+         f"Israel has about {k(moto_total)[1]} motorcycles, and the most common brand is {en(mb1)}.")
+
+    fact(f"במאגר יש {len(m['makes'])} יצרנים ומפעלים ויותר מ-{len(m['models']) // 1000 * 1000:,} דגמים.",
+         f"The registry lists {len(m['makes'])} makers and factories and over {len(m['models']) // 1000 * 1000:,} models.")
+
+    hard = min(range(1000), key=lambda n: cars[n])
+    easy = max(range(1000), key=lambda n: cars[n])
+    fact(f"המספר הכי קשה לציד הוא {hard:03d}: רק {cars[hard]:,} רכבים נושאים אותו. הכי קל הוא {easy:03d}, עם {cars[easy]:,}.",
+         f"The hardest number to hunt is {hard:03d}: only {cars[hard]:,} cars carry it. The easiest is {easy:03d}, with {cars[easy]:,}.")
+
+    out = {
+        "version": datetime.date.today().isoformat(),
+        "total": counted[0],
+        "cars": cars,
+        "brands": brands,
+        "topBrand": top_brand,
+        "facts": facts,
+    }
+    assert len(cars) == 1000 and counted[0] > int(os.environ.get("MIN_VEHICLES", "4000000")), "scan looks incomplete"
+    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    print(f"wrote {out_path}: {counted[0]:,} vehicles, {len(facts)} facts", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "data/stats.json")
