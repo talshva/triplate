@@ -28,6 +28,11 @@ struct PlateRead: Identifiable, Equatable {
         zip(groups, countingFlags).filter { $0.1 }.map { $0.0 }
     }
 
+    /// The counting numbers for display, kept left to right ("123 / 434") even inside Hebrew text.
+    var shownNumbers: String {
+        "\u{2066}" + countingNumbers.joined(separator: " / ") + "\u{2069}"
+    }
+
     var rarity: Rarity? { PlateLogic.rarity(of: digits) }
 }
 

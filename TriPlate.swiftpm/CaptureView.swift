@@ -34,7 +34,7 @@ struct CaptureView: View {
                             .id(store.targetLabel)
                             .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity),
                                                     removal: .opacity))
-                        Text(t("קיימות \(NumberStats.carsWith(store.target).formatted()) לוחיות עם המספר הזה · 1:\(NumberStats.oneIn(store.target).formatted())",
+                        Text(t("קיימות במאגר \(NumberStats.carsWith(store.target).formatted()) לוחיות עם המספר הזה · 1:\(NumberStats.oneIn(store.target).formatted())",
                                "\(NumberStats.carsWith(store.target).formatted()) plates have this number · 1:\(NumberStats.oneIn(store.target).formatted())"))
                             .font(.caption)
                             .foregroundColor(Theme.muted)
@@ -116,8 +116,8 @@ struct CaptureView: View {
                 withAnimation { note = nil }
                 count(read, info: nil, verified: false)
             case .notFound:
-                show(t("\(read.countingNumbers.joined(separator: " / ")) · המספר לא נמצא במאגרי הרכב. אם זו תמונה מהאינטרנט… לא יפה לרמות. המשחק הוא בשביל הכיף.",
-                       "\(read.countingNumbers.joined(separator: " / ")) · Not in the registry. If that's a picture from the internet… cheating isn't cool. The game is for fun."),
+                show(t("\(read.shownNumbers) · המספר לא נמצא במאגרי הרכב. אם זו תמונה מהאינטרנט… לא יפה לרמות. המשחק הוא בשביל הכיף.",
+                       "\(read.shownNumbers) · Not in the registry. If that's a picture from the internet… cheating isn't cool. The game is for fun."),
                      good: false, seconds: 3.5)
             default:
                 show(t("אין חיבור למאגר. נסו שוב כשיש אינטרנט.", "Can't reach the registry. Try again when you're online."), good: false)
@@ -176,7 +176,7 @@ struct CaptureView: View {
                 ? (t("\(rare.he) · +\(rare.points) נק׳", "\(rare.en) · +\(rare.points) pts"), true)
                 : (t("\(rare.he) · כבר קיבלתם עליה נקודות", "\(rare.en) · already scored"), false)
         }
-        let seen = read.countingNumbers.joined(separator: " / ")
+        let seen = read.shownNumbers
         return store.finished ? (t("נקרא: \(seen)", "Read: \(seen)"), false)
                               : (t("\(seen) · לא \(wanted)", "\(seen) · not \(wanted)"), false)
     }
