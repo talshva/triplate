@@ -113,9 +113,11 @@ struct CaptureView: View {
             case .found(let info):
                 withAnimation { note = nil }
                 count(read, info: info)
-            case .notFound where read.rarity?.collectible == true:
+            case .notFound where read.rarity?.collectible == true && read.digits.count >= 7:
                 // Some real cars are missing from the registry. A rare one still goes to the album,
-                // marked unverified and kept off the public board.
+                // marked unverified and kept off the public board. Not for 5- and 6-digit reads:
+                // their rarity is the length itself, and a partly read 8-digit plate (73-301 out of
+                // 710-73-301) looks just like one, so those need the registry.
                 withAnimation { note = nil }
                 count(read, info: nil, verified: false)
             case .notFound:
