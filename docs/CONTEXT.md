@@ -1,0 +1,89 @@
+# TriPlate: project context (for a new chat)
+
+The working notes behind TriPlate (טריפלייט): every decision taken so far, how the parts fit together, and what's still open. Read this before changing anything.
+
+## What it is
+- A native iPhone game, built as a SwiftUI Swift Playgrounds package (`TriPlate.swiftpm`).
+- You find Israeli licence plates in order, 000 → 999, using the live camera.
+- Tal builds it in Xcode on his Mac (`~/code/triplate`, free Apple ID, team `66GRU9Z89Z`).
+- **To update:** `git pull`, then press Run. `Package.swift` already matches what Xcode writes (its header, `teamIdentifier`, and no trailing newline), so don't stash or pop it. The old `stash@{0}` can be dropped.
+- Interface languages: Hebrew first, plus English. No emoji in app messages.
+
+## Game rules (decided)
+- **Which digits count:**
+  - 7-digit plate (12-345-67): the middle three.
+  - 8-digit plate (123-45-678): the first three or the last three.
+  - 6-digit collector plate (750-834): the first three or the last three.
+  - 5-digit historic plate (12-345): the three-digit group.
+  - Two-row motorcycle plate (top 721-19, bottom 302): read as one 8-digit number, top row then bottom.
+- **Proof is the camera only.**
+  - Every read is checked against the data.gov.il registry. A plate that isn't in the registry doesn't count. The message is soft: "לא מצאנו את המספר במאגר הממשלתי…".
+  - A rare plate that isn't in the registry still goes to the album, marked "לא מאומת", with 0 points.
+- **Skip (on a repeat sighting):**
+  - Say the hunt is on 604. A second 603 shows "ברצינות? שוב 603!".
+  - A third 603 pauses the camera and asks "לדלג על 604?" ("מזל רע, אבל הרווחתם את זה").
+  - Choosing to keep searching (or dismissing the dialog) gives +50 points.
+  - The skip is offered only once, and skips can't be stacked.
+- **Points:**
+  - Find: 100 (5/6/7-digit plates), 75 (8-digit plates).
+  - Full lap (999): 500,000, then the hunt restarts at 000.
+  - Rare bonus: about 1 point per 10 vehicles in the real registry odds (2 significant figures, minimum 3).
+  - A plate scores only its best rare match, but it appears in every album pile it matches.
+- **Facts box ("הידעתם?"):**
+  - Facts about the current number come first, then general facts in a carousel: every 10 s, or immediately on tap. The carousel resets when the target changes.
+  - Spell Mazda "מאזדה".
+  - Taxi plates almost always end in 26, rarely in 25.
+- **Under the target number:** "קיימות במאגר X לוחיות עם המספר הזה · 1:Y".
+- **Number pairs** show left to right inside Hebrew text (wrapped in Unicode isolates).
+- **Rare tab:** piles by category. Found piles first, rarest first; locked piles are faded. "×N" badge; tapping opens a detail sheet.
+- **Boot screen:** "מעדכן את המידע ממאגר הנתונים…", then "המידע מעודכן", or "לא ניתן לעדכן כרגע…".
+
+## Data
+- **Registry tables checked by the app (data.gov.il, CKAN `datastore_search`):**
+  - main `053cea08-09bc-40ec-8f7a-156f0677aff3`
+  - public `cf29862d-ca25-4691-84f6-1be60dcb4a1e`
+  - import `03adc637-b6fe-402b-9937-7c3d3afc9140`
+  - heavy `cd3acc5c-03c3-4c89-9c54-d40f93c0d790`
+  - motorcycles `bf9df4e2-d90d-4c0a-a400-19e15af8e95f`
+- **Registry quirks:**
+  - `tozeret_nm` is cut at 15 characters. `MakeName.display` restores country names (תאילנד, קוריאה).
+  - The site rate-limits requests (bursts of 403).
+- **Monthly statistics:**
+  - `tools/update_stats.py` writes `data/stats.json`. The GitHub Action `update-stats.yml` runs it at 02:17 UTC on the 1st of each month, or on demand.
+  - The app downloads the file from raw.githubusercontent at boot and saves it when the bytes differ.
+  - The file holds: total, per-number counts, top brands, facts, and rare counts/odds/points.
+- The rare-pattern rules exist twice, Swift `PlateLogic.matchingKinds` and Python `rare_matches`. **Keep them in sync.**
+- 27 rare kinds, including "תאומים דו-ספרתיים", "פלינדרום דו-ספרתי", "לוחית אספנות" (6,032 vehicles, 82 points) and "לוחית היסטורית" (627 vehicles, 780 points).
+
+## Reading pipeline
+- Vision text recognition, with pieces on the same line joined and stacked rows joined for motorcycles.
+- Fallback: rectangle detection plus perspective correction.
+- The yellow share must be at least 0.22.
+- `PlateLogic.digits(from:)` checks that the digit groups match a real plate layout, and allows one lookalike-character swap.
+
+## Screen-photo detection (all display only for now; nothing blocks)
+1. Registry check: enforced.
+2. Flat/move parallax ratio at zoom below 1.5×: shown as "real r…" or "SCREEN?".
+3. Create ML image classifier (Feature Print V2, labels real/screen):
+   - Embedded as base64 in `ScreenCheckModel.swift`; the original is `models/TriPlateScreenCheck.mlmodel`.
+   - Test accuracy 88%, with 3 of 31 real samples called screen.
+   - Shown as "AI screen X%".
+- **Field results:** screens held zoomed → AI 100%. A screen at 1× was caught by the flat check only. 4 real cars at night (flash, blur, angle) → AI 0% and the flat check said real.
+- **Proposed fused rule (not built yet):**
+  - Block when the AI is at least 90% AND the flat check says screen (or can't judge because of zoom).
+  - Only one of the two flags it → ask the player to retake from another angle.
+  - Collect 30–50 more real cars first (daylight, zoomed, dirty plates, behind glass).
+
+## TEMP testing tools (keep until Tal says to remove them)
+Grey test line, the "בדיקה: המספר הבא" field, the driving simulation, the sample collector (off / real / screen, AirDrop zip), and the AI screen display.
+
+## Later / not now
+- Server: leaderboard, how many players found each number, optional city-only location for "cars near you", Sign in with Apple, App Attest.
+- TestFlight.
+- Special plate colours (police, military, etc.).
+- Optional, offered but not decided: an unverified rare plate shows a note instead of the celebration.
+
+## Working setup
+- The repo is public: `talshva/triplate`. `gh` works for Actions.
+- The Mac bridge (when online) reaches `~/Downloads` and `~/code/triplate`. The Mac's built-in browser can query data.gov.il; the Mac shell is blocked by a proxy.
+- None of the Swift is compiled in the cloud. Tal builds it and sends screenshots.
