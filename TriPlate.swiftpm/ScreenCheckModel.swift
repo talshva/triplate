@@ -2,7 +2,8 @@ import Foundation
 
 /// The screen-check model trained in Create ML (models/TriPlateScreenCheck.mlmodel in the repo),
 /// kept here as text: Swift Playgrounds-style app packages can't build .mlmodel resources.
-/// To update it: base64 the new .mlmodel file and replace the lines below.
+/// To update it: save the new model over models/TriPlateScreenCheck.mlmodel and run
+/// `python3 tools/embed_model.py`.
 enum ScreenCheckModel {
     static let base64 = [
         "CAgSqwQKEwoFaW1hZ2UaCiIICOgCEOgCGB5SDAoGdGFyZ2V0GgIaAFIZChF0YXJnZXRQcm9iYWJpbGl0eRoEMgISAFoGdGFyZ2V0",

@@ -4,6 +4,9 @@ import SwiftUI
 import UIKit
 import Vision
 
+/// What the flat-scene (parallax) check concluded about one frame.
+enum FlatVerdict: Equatable { case real, screen, unknown }
+
 /// Runs the back camera and reads plates from the live picture, on the phone.
 /// Frames are analysed in memory and then dropped; nothing is saved or uploaded.
 final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureDepthDataOutputDelegate {
@@ -38,7 +41,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     /// Plates reported in the last few seconds, so the same plate isn't reported again
     /// while it is still in front of the camera.
     private var recent: [String: Date] = [:]
-    private var votes: [(digits: String, time: Date)] = []
+    /// Recent readings, each with what the screen checks said about that frame.
+    private var votes: [(digits: String, time: Date, ai: Double?, flat: FlatVerdict)] = []
     private var frameCount = 0
     private let ciContext = CIContext()
     /// Small copies of the last second of frames, for the flat-scene check. Video queue only.
@@ -293,12 +297,17 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             acceptedBox = whole(found.box)
             seen = found.digits + "  (straightened)"
         }
+        var aiChance: Double?
+        var flat = FlatVerdict.unknown
         if accepted != nil {
-            // TEMP (testing): the trained model's guess, shown first so it isn't cut off.
-            if let chance = ScreenCheck.screenChance(pixels, rect: acceptedBox) {
+            // The trained model's guess, shown first in the test line so it isn't cut off.
+            aiChance = ScreenCheck.screenChance(pixels, rect: acceptedBox)
+            if let chance = aiChance {
                 seen += String(format: "  AI screen %.0f%%", chance * 100)
             }
-            seen += "  " + flatnessLabel(now: now)
+            let check = flatness(now: now)
+            flat = check.verdict
+            seen += "  " + check.label
             // TEMP (testing): save a labelled sample for training, at most twice a second.
             let label = UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off"
             // At most 2 per plate, 2 s apart; the same plate is ignored for a minute after that.
@@ -322,19 +331,41 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         guard let digits = accepted else { return }
 
         // Confirm only when two readings within a short time agree.
-        votes.append((digits, now))
+        votes.append((digits, now, aiChance, flat))
         votes.removeAll { now.timeIntervalSince($0.time) > 2.5 }
         recent = recent.filter { now.timeIntervalSince($0.value) < 6 }
         if recent[digits] != nil { return }
-        if votes.filter({ $0.digits == digits }).count >= 2 {
+        let agreeing = votes.filter { $0.digits == digits }
+        if agreeing.count >= 2 {
+            let screen = CameraModel.screenVerdict(agreeing.map { (ai: $0.ai, flat: $0.flat) })
             recent[digits] = now
             paused = true
             votes.removeAll()
             DispatchQueue.main.async {
-                self.found = PlateRead(digits: digits)
+                self.found = PlateRead(digits: digits, screen: screen)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             }
         }
+    }
+
+    // MARK: Screen-photo rule
+
+    /// The AI score at or above which a frame counts as "the model thinks it's a screen".
+    static let aiScreenBar = 0.9
+
+    /// Combines the two screen checks over the frames that confirmed a plate.
+    /// The flat check is trusted most: a moving phone at about 1x that sees depth means a real
+    /// street, whatever the AI says (it called a soft, zoomed real car 100% screen in the field).
+    /// - flat says real: ok.
+    /// - flat says screen and the AI agrees: block. Flat alone: retake.
+    /// - flat can't judge (zoomed or phone still) and the AI says screen: retake at 1x. Never block.
+    static func screenVerdict(_ frames: [(ai: Double?, flat: FlatVerdict)]) -> ScreenVerdict {
+        let ai = frames.compactMap { $0.ai }.max() ?? 0
+        let real = frames.contains { $0.flat == .real }
+        let screen = frames.contains { $0.flat == .screen }
+        if real && !screen { return .ok }
+        if screen && !real { return ai >= aiScreenBar ? .block : .retakeMove }
+        return ai >= aiScreenBar ? .retakeZoomOut : .ok
     }
 
     // MARK: Flat-scene check
@@ -352,19 +383,19 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     /// Compares the newest frame with one from about 0.4 s earlier. A real street has depth,
     /// so its parts move by different amounts; a screen moves as one flat sheet. Shows how far
     /// the motion is from a single flat (homography) movement, and how much the phone moved.
-    private func flatnessLabel(now: Date) -> String {
+    private func flatness(now: Date) -> (label: String, verdict: FlatVerdict) {
         guard let current = history.last,
               let earlier = history.min(by: { abs(now.timeIntervalSince($0.time) - 0.4) < abs(now.timeIntervalSince($1.time) - 0.4) }),
-              earlier.image !== current.image else { return "flat ?" }
+              earlier.image !== current.image else { return ("flat ?", .unknown) }
         let request = VNGenerateOpticalFlowRequest(targetedCGImage: earlier.image, options: [:])
         request.computationAccuracy = .medium
         let handler = VNImageRequestHandler(cgImage: current.image, options: [:])
-        do { try handler.perform([request]) } catch { return "flat err" }
-        guard let flow = request.results?.first?.pixelBuffer else { return "flat ?" }
+        do { try handler.perform([request]) } catch { return ("flat err", .unknown) }
+        guard let flow = request.results?.first?.pixelBuffer else { return ("flat ?", .unknown) }
 
         CVPixelBufferLockBaseAddress(flow, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(flow, .readOnly) }
-        guard let base = CVPixelBufferGetBaseAddress(flow) else { return "flat ?" }
+        guard let base = CVPixelBufferGetBaseAddress(flow) else { return ("flat ?", .unknown) }
         let width = CVPixelBufferGetWidth(flow)
         let height = CVPixelBufferGetHeight(flow)
         let rowBytes = CVPixelBufferGetBytesPerRow(flow)
@@ -382,10 +413,10 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 to.append((Double(x) + dx, Double(y) + dy))
             }
         }
-        guard from.count >= 20 else { return "flat ?" }
+        guard from.count >= 20 else { return ("flat ?", .unknown) }
         let motions = zip(from, to).map { hypot($1.0 - $0.0, $1.1 - $0.1) }.sorted()
         let motion = motions[motions.count / 2]
-        guard let h = CameraModel.fitHomography(from, to) else { return String(format: "flat ? move %.1f", motion) }
+        guard let h = CameraModel.fitHomography(from, to) else { return (String(format: "flat ? move %.1f", motion), .unknown) }
         let residuals = zip(from, to).map { p, q -> Double in
             let w = h[6] * p.0 + h[7] * p.1 + 1
             let x = (h[0] * p.0 + h[1] * p.1 + h[2]) / w
@@ -396,11 +427,12 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         let numbers = String(format: "flat %.2f move %.1f", residual, motion)
         // A real street leaves depth (parallax) behind when the phone moves; a screen doesn't.
         // Only judged near 1x (zoom removes parallax from real cars too) and with enough motion.
-        // Logging only for now: nothing is blocked on this yet.
-        if zoomNow >= 1.5 { return "zoom  " + numbers }
-        if motion < 1.0 { return "? still  " + numbers }
+        if zoomNow >= 1.5 { return ("zoom  " + numbers, .unknown) }
+        if motion < 1.0 { return ("? still  " + numbers, .unknown) }
         let ratio = residual / motion
-        return String(format: "%@ r%.3f  ", ratio < 0.06 ? "SCREEN?" : "real", ratio) + numbers
+        let isScreen = ratio < 0.06
+        return (String(format: "%@ r%.3f  ", isScreen ? "SCREEN?" : "real", ratio) + numbers,
+                isScreen ? .screen : .real)
     }
 
     /// Least-squares homography (h33 = 1) from point pairs, solved with Gaussian elimination.

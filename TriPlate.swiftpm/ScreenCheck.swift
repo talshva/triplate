@@ -2,8 +2,8 @@ import CoreImage
 import CoreML
 import Vision
 
-/// TEMP (testing): the image model trained in Create ML that guesses whether a plate is on a
-/// screen. Shown in the grey test line only; nothing is blocked on it yet.
+/// The image model trained in Create ML that guesses whether a plate is on a screen.
+/// Used together with the flat-scene check (see `CameraModel.screenVerdict`); never blocks on its own.
 enum ScreenCheck {
     private static let request: VNCoreMLRequest? = {
         // Write the model out and let Core ML compile it on the phone (about a second, once).

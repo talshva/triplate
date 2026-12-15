@@ -61,18 +61,23 @@ The working notes behind TriPlate (טריפלייט): every decision taken so fa
 - The yellow share must be at least 0.22.
 - `PlateLogic.digits(from:)` checks that the digit groups match a real plate layout, and allows one lookalike-character swap.
 
-## Screen-photo detection (all display only for now; nothing blocks)
+## Screen-photo detection
 1. Registry check: enforced.
-2. Flat/move parallax ratio at zoom below 1.5×: shown as "real r…" or "SCREEN?".
+2. Flat/move parallax ratio, judged only below 1.5× zoom with the phone moving: "real r…" or "SCREEN?". Otherwise unknown ("zoom", "? still", "flat ?").
 3. Create ML image classifier (Feature Print V2, labels real/screen):
-   - Embedded as base64 in `ScreenCheckModel.swift`; the original is `models/TriPlateScreenCheck.mlmodel`.
-   - Test accuracy 88%, with 3 of 31 real samples called screen.
-   - Shown as "AI screen X%".
-- **Field results:** screens held zoomed → AI 100%. A screen at 1× was caught by the flat check only. 4 real cars at night (flash, blur, angle) → AI 0% and the flat check said real.
-- **Proposed fused rule (not built yet):**
-  - Block when the AI is at least 90% AND the flat check says screen (or can't judge because of zoom).
-  - Only one of the two flags it → ask the player to retake from another angle.
-  - Collect 30–50 more real cars first (daylight, zoomed, dirty plates, behind glass).
+   - Embedded as base64 in `ScreenCheckModel.swift`; the original is `models/TriPlateScreenCheck.mlmodel`. After retraining, save over that file and run `python3 tools/embed_model.py`.
+   - Test accuracy 88%, with 3 of 31 real samples called screen. Shown as "AI screen X%".
+- **Field results:**
+  - Screens held zoomed → AI 100%. A screen at 1× was caught by the flat check only.
+  - 4 real cars at night (flash, blur, angle) → AI 0%, flat check said real.
+  - Morning, 15 Dec: Mitsubishi 36-402-76 and Nissan 25-455-84 at 2.1× → AI 0%. **Red Skoda Fabia 41-428-54 at 2.5× (soft, wet) → AI 100% in two frames**: a real car the model calls a screen, likely because it learned "soft and zoomed = screen".
+- **Fused rule (built, `CameraModel.screenVerdict`), over the frames that confirmed the read:**
+  - Flat says real → counts, whatever the AI says.
+  - Flat says screen + AI ≥ 90% → blocked ("נראה שזו תמונה של מסך…").
+  - Flat says screen only → retake from another angle, moving the phone.
+  - Flat unknown (zoomed or still) + AI ≥ 90% → retake at 1×, moving the phone. The AI never blocks on its own.
+  - Known gap: a screen at 1× held still gets no flat verdict, and the AI misses screens at 1×.
+- **Next:** retrain with the new samples (zoomed, soft real cars are the most useful), then recheck the Skoda case.
 
 ## TEMP testing tools (keep until Tal says to remove them)
 Grey test line, the "בדיקה: המספר הבא" field, the driving simulation, the sample collector (off / real / screen, AirDrop zip), and the AI screen display.
