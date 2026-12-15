@@ -20,6 +20,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private var sampled: [String: (count: Int, last: Date)] = [:]  // TEMP (testing)
     /// TEMP (testing): recent AI screen scores, to show their average over the last 2 s.
     private var aiScores: [(time: Date, chance: Double)] = []
+    /// TEMP (testing): recent flat-check verdicts (R real, S screen, ? unknown), summed over 2 s.
+    private var flatVerdicts: [(time: Date, verdict: Character)] = []
     @Published var maxZoom: CGFloat = 5
 
     let session = AVCaptureSession()
@@ -304,7 +306,13 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 let average = aiScores.map(\.chance).reduce(0, +) / Double(aiScores.count)
                 seen += String(format: "  AI screen %.0f%% avg %.0f%%", chance * 100, average * 100)
             }
-            seen += "  " + flatnessLabel(now: now)
+            let flat = flatnessLabel(now: now)
+            seen += "  " + flat
+            flatVerdicts.append((now, flat.hasPrefix("real") ? "R" : flat.hasPrefix("SCREEN") ? "S" : "?"))
+            flatVerdicts.removeAll { now.timeIntervalSince($0.time) > 2 }
+            func tally(_ c: Character) -> Int { flatVerdicts.filter { $0.verdict == c }.count }
+            seen += String(format: "  flat2s R%d S%d ?%d", tally("R"), tally("S"), tally("?"))
+            seen += "  " + extraMeasures(pixels, box: acceptedBox)
             // TEMP (testing): save a labelled sample for training, at most twice a second.
             let label = UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off"
             // At most 2 per plate, 2 s apart; the same plate is ignored for a minute after that.
@@ -341,6 +349,61 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             }
         }
+    }
+
+    // MARK: TEMP (testing): more measurements for the screen check, logged only
+
+    /// Focus, exposure, flash, the plate's size and the distance it suggests, its brightness
+    /// against its surroundings, and the depth-map distance where the phone has one.
+    private func extraMeasures(_ pixels: CVPixelBuffer, box: CGRect) -> String {
+        var parts: [String] = []
+        if let d = device {
+            // lensPosition: 0 is the closest focus, 1 the farthest.
+            parts.append(String(format: "lens %.2f", d.lensPosition))
+            parts.append(String(format: "iso %.0f exp %.1fms", d.iso, CMTimeGetSeconds(d.exposureDuration) * 1000))
+            parts.append(d.torchMode == .on ? "torch on" : "torch off")
+            // Plate distance from its size: the digits of a car plate span about 43 cm.
+            // The picture is portrait, so its width is the sensor's short side.
+            let dims = CMVideoFormatDescriptionGetDimensions(d.activeFormat.formatDescription)
+            let long = Double(max(dims.width, dims.height)), short = Double(min(dims.width, dims.height))
+            let fov = Double(d.activeFormat.videoFieldOfView) * .pi / 180
+            let halfTan = tan(fov / 2) * short / max(long, 1) / Double(max(d.videoZoomFactor, 1))
+            let width = Double(box.width)
+            if width > 0.01, halfTan > 0 {
+                parts.append(String(format: "w %.2f size≈%.1fm", width, 0.43 / (width * 2 * halfTan)))
+            }
+        }
+        let inside = CameraModel.meanLuma(in: pixels, rect: box, excluding: nil)
+        let around = CameraModel.meanLuma(in: pixels, rect: box.insetBy(dx: -box.width * 0.6, dy: -box.height * 2), excluding: box)
+        if inside > 0, around > 0 { parts.append(String(format: "bright %.0f/%.0f", inside, around)) }
+        parts.append(distanceLabel(in: box))
+        return parts.joined(separator: "  ")
+    }
+
+    /// Average brightness (0-255) of `rect` (normalised, origin bottom-left), leaving out `excluding`.
+    private static func meanLuma(in buffer: CVPixelBuffer, rect: CGRect, excluding: CGRect?) -> Double {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return 0 }
+        let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer)
+        let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+        let r = rect.intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+        if r.isNull || r.width <= 0 || r.height <= 0 { return 0 }
+        let bytes = base.assumingMemoryBound(to: UInt8.self)
+        var total = 0.0, count = 0
+        for gy in 0..<24 {
+            for gx in 0..<40 {
+                let nx = r.minX + r.width * (CGFloat(gx) + 0.5) / 40
+                let ny = r.minY + r.height * (CGFloat(gy) + 0.5) / 24
+                if let skip = excluding, skip.contains(CGPoint(x: nx, y: ny)) { continue }
+                let x = min(width - 1, Int(nx * CGFloat(width)))
+                let y = min(height - 1, Int((1 - ny) * CGFloat(height)))
+                let o = y * rowBytes + x * 4
+                total += 0.114 * Double(bytes[o]) + 0.587 * Double(bytes[o + 1]) + 0.299 * Double(bytes[o + 2])
+                count += 1
+            }
+        }
+        return count == 0 ? 0 : total / Double(count)
     }
 
     // MARK: Flat-scene check
