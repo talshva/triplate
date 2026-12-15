@@ -71,12 +71,9 @@ The working notes behind TriPlate (טריפלייט): every decision taken so fa
   - Screens held zoomed → AI 100%. A screen at 1× was caught by the flat check only.
   - 4 real cars at night (flash, blur, angle) → AI 0%, flat check said real.
   - Morning, 15 Dec: Mitsubishi 36-402-76 and Nissan 25-455-84 at 2.1× → AI 0%. **Red Skoda Fabia 41-428-54 at 2.5× (soft, wet) → AI 100% in two frames**: a real car the model calls a screen, likely because it learned "soft and zoomed = screen".
-- **Fused rule (built, `CameraModel.screenVerdict`), over the frames that confirmed the read:**
-  - Flat says real → counts, whatever the AI says.
-  - Flat says screen + AI ≥ 90% → blocked ("נראה שזו תמונה של מסך…").
-  - Flat says screen only → retake from another angle, moving the phone.
-  - Flat unknown (zoomed or still) + AI ≥ 90% → retake at 1×, moving the phone. The AI never blocks on its own.
-  - Known gap: a screen at 1× held still gets no flat verdict, and the AI misses screens at 1×.
+- **Proposed fused rule (not built; display only, nothing blocks):**
+  - Earlier idea: block when AI ≥ 90% AND the flat check says screen (or can't judge because of zoom). The Skoda shows the "can't judge because of zoom" half would block real cars.
+  - Tal does not want player-facing prompts such as "go back to 1×" or "this looks like a screen photo". Any future behaviour must be agreed with him first.
 - **Next:** retrain with the new samples (zoomed, soft real cars are the most useful), then recheck the Skoda case.
 
 ## TEMP testing tools (keep until Tal says to remove them)

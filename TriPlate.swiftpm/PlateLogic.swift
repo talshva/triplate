@@ -1,21 +1,9 @@
 import Foundation
 
 /// One confirmed reading of a plate. Nothing here is stored outside the running app.
-/// What the screen-photo checks decided about a confirmed read.
-enum ScreenVerdict: Equatable {
-    case ok
-    /// Both checks say it's a photo of a screen: not counted.
-    case block
-    /// Only the flat check says screen: try again from another angle, moving the phone.
-    case retakeMove
-    /// Zoomed in (or phone still) and the AI says screen: try again at 1x, moving the phone.
-    case retakeZoomOut
-}
-
 struct PlateRead: Identifiable, Equatable {
     let id = UUID()
     let digits: String
-    var screen: ScreenVerdict = .ok
     let date = Date()
 
     /// Old plates are 7 digits (12-345-67), new ones 8 (123-45-678), collector plates 6 (750-834).

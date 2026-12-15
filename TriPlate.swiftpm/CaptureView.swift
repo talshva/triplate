@@ -105,26 +105,6 @@ struct CaptureView: View {
     /// Every read is checked in the registry first. A real car is there; a misread
     /// or a made-up plate usually isn't.
     private func handle(_ read: PlateRead) {
-        // The screen-photo checks come first; a read that fails them never reaches the registry.
-        switch read.screen {
-        case .block:
-            show(t("נראה שזו תמונה של מסך, אז היא לא נספרת. צלמו את הלוחית על הרכב עצמו.",
-                   "This looks like a photo of a screen, so it doesn't count. Scan the plate on the car itself."),
-                 good: false, seconds: 4)
-            return
-        case .retakeMove:
-            show(t("לא הצלחנו לאמת את הצילום. נסו שוב מזווית אחרת, והזיזו מעט את הטלפון בזמן הצילום.",
-                   "We couldn't confirm this shot. Try again from another angle, moving the phone a little."),
-                 good: false, seconds: 4)
-            return
-        case .retakeZoomOut:
-            show(t("לא הצלחנו לאמת את הצילום. חזרו לזום 1×, התקרבו לרכב והזיזו מעט את הטלפון בזמן הצילום.",
-                   "We couldn't confirm this shot. Go back to 1× zoom, step closer and move the phone a little."),
-                 good: false, seconds: 4)
-            return
-        case .ok:
-            break
-        }
         withAnimation { note = t("בודק במאגר…", "Checking the registry…"); noteGood = false }
         Task { @MainActor in
             let state = await Registry.lookup(read.digits)
