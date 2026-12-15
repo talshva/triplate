@@ -18,6 +18,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private var zoomNow: CGFloat = 1
     private var lastSample = Date.distantPast  // TEMP (testing)
     private var sampled: [String: (count: Int, last: Date)] = [:]  // TEMP (testing)
+    /// TEMP (testing): recent AI screen scores, to show their average over the last 2 s.
+    private var aiScores: [(time: Date, chance: Double)] = []
     @Published var maxZoom: CGFloat = 5
 
     let session = AVCaptureSession()
@@ -296,7 +298,11 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         if accepted != nil {
             // TEMP (testing): the trained model's guess, shown first so it isn't cut off.
             if let chance = ScreenCheck.screenChance(pixels, rect: acceptedBox) {
-                seen += String(format: "  AI screen %.0f%%", chance * 100)
+                // One frame can jump between 0% and 100%; the average over the last 2 s is steadier.
+                aiScores.append((now, chance))
+                aiScores.removeAll { now.timeIntervalSince($0.time) > 2 }
+                let average = aiScores.map(\.chance).reduce(0, +) / Double(aiScores.count)
+                seen += String(format: "  AI screen %.0f%% avg %.0f%%", chance * 100, average * 100)
             }
             seen += "  " + flatnessLabel(now: now)
             // TEMP (testing): save a labelled sample for training, at most twice a second.
