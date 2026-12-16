@@ -42,6 +42,7 @@ struct CaptureView: View {
                                "\(NumberStats.carsWith(store.target).formatted()) plates have this number · 1:\(NumberStats.oneIn(store.target).formatted())"))
                             .font(.caption)
                             .foregroundColor(Theme.muted)
+                        if !store.finished { difficultyMeter(t) }
                         ProgressView(value: Double(min(store.target, 1000)), total: 1000)
                             .tint(Theme.go)
                     }
@@ -274,6 +275,38 @@ struct CaptureView: View {
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 2))
     }
 
+    /// How hard the number is to find, from how many registered vehicles carry it:
+    /// five steps by its place among all 1,000 numbers (rarest first).
+    private func difficultyMeter(_ t: Wording) -> some View {
+        let rank = NumberStats.rarityRank(store.target)
+        let level: Int  // 1 easiest ... 5 hardest
+        switch rank {
+        case ...50: level = 5
+        case ...250: level = 4
+        case ...750: level = 3
+        case ...950: level = 2
+        default: level = 1
+        }
+        let words = [("קל מאוד", "Very easy"), ("קל", "Easy"), ("בינוני", "Medium"), ("קשה", "Hard"), ("קשה מאוד", "Very hard")]
+        let colors: [Color] = [Theme.go, Theme.go, Theme.plate, .orange, .red]
+        return HStack(spacing: 6) {
+            Text(t("קושי:", "Difficulty:"))
+                .font(.caption.weight(.semibold))
+                .foregroundColor(Theme.muted)
+            HStack(spacing: 3) {
+                ForEach(1...5, id: \.self) { i in
+                    Rectangle()
+                        .fill(i <= level ? colors[level - 1] : Theme.line)
+                        .frame(width: 14, height: 6)
+                }
+            }
+            .environment(\.layoutDirection, .leftToRight)
+            Text(t(words[level - 1].0, words[level - 1].1))
+                .font(.caption.weight(.semibold))
+                .foregroundColor(colors[level - 1])
+        }
+    }
+
     /// Facts about the number being hunted, shown before the general ones.
     private var numberFacts: [(he: String, en: String)] {
         guard !store.finished else { return [] }
@@ -290,8 +323,8 @@ struct CaptureView: View {
             out.append(("\(label) הוא המספר ה-\(rank) בנדירותו מתוך 1,000. בהצלחה!",
                         "\(label) is number \(rank) of 1,000 for rarity. Good luck!"))
         } else {
-            out.append(("\(label) נפוץ יותר מ-\(1000 - rank) מספרים אחרים. אמור להופיע מהר.",
-                        "\(label) is more common than \(1000 - rank) other numbers. It should turn up soon."))
+            out.append(("\(label) נפוץ יותר מ-\(rank - 1) מתוך 1,000 המספרים. אמור להופיע מהר.",
+                        "\(label) is more common than \(rank - 1) of the 1,000 numbers. It should turn up soon."))
         }
         return out
     }
