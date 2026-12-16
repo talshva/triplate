@@ -298,6 +298,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             seen = found.digits + "  (straightened)"
         }
         if accepted != nil {
+            var averageAI: Double?
             // TEMP (testing): the trained model's guess, shown first so it isn't cut off.
             if let chance = ScreenCheck.screenChance(pixels, rect: acceptedBox) {
                 // One frame can jump between 0% and 100%; the average over the last 2 s is steadier.
@@ -305,6 +306,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 aiScores.removeAll { now.timeIntervalSince($0.time) > 2 }
                 let average = aiScores.map(\.chance).reduce(0, +) / Double(aiScores.count)
                 seen += String(format: "  AI screen %.0f%% avg %.0f%%", chance * 100, average * 100)
+                averageAI = average
             }
             let flat = flatnessLabel(now: now)
             seen += "  " + flat
@@ -313,6 +315,14 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             func tally(_ c: Character) -> Int { flatVerdicts.filter { $0.verdict == c }.count }
             seen += String(format: "  flat2s R%d S%d ?%d", tally("R"), tally("S"), tally("?"))
             seen += "  " + extraMeasures(pixels, box: acceptedBox)
+            // TEMP (testing): the candidate screen rule, shown and logged only; nothing is blocked.
+            // A plate would be blocked when the AI average over 2 s is high AND the camera agrees
+            // it is close: focus set near, or (at 1x) a plate size that means under 2.5 m away.
+            let lens = Double(device?.lensPosition ?? 1)
+            let size = plateDistance(box: acceptedBox) ?? 99
+            let close = lens < 0.72 || (zoomNow < 1.5 && size < 2.5)
+            let wouldBlock = (averageAI ?? 0) >= 0.5 && close
+            seen = (wouldBlock ? "[BLOCK?] " : "[ok] ") + seen
             // TEMP (testing): save a labelled sample for training, at most twice a second.
             let label = UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off"
             // At most 2 per plate, 2 s apart; the same plate is ignored for a minute after that.
@@ -362,15 +372,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             parts.append(String(format: "lens %.2f", d.lensPosition))
             parts.append(String(format: "iso %.0f exp %.1fms", d.iso, CMTimeGetSeconds(d.exposureDuration) * 1000))
             parts.append(d.torchMode == .on ? "torch on" : "torch off")
-            // Plate distance from its size: the digits of a car plate span about 43 cm.
-            // The picture is portrait, so its width is the sensor's short side.
-            let dims = CMVideoFormatDescriptionGetDimensions(d.activeFormat.formatDescription)
-            let long = Double(max(dims.width, dims.height)), short = Double(min(dims.width, dims.height))
-            let fov = Double(d.activeFormat.videoFieldOfView) * .pi / 180
-            let halfTan = tan(fov / 2) * short / max(long, 1) / Double(max(d.videoZoomFactor, 1))
-            let width = Double(box.width)
-            if width > 0.01, halfTan > 0 {
-                parts.append(String(format: "w %.2f size≈%.1fm", width, 0.43 / (width * 2 * halfTan)))
+            if let distance = plateDistance(box: box) {
+                parts.append(String(format: "w %.2f size≈%.1fm", Double(box.width), distance))
             }
         }
         let inside = CameraModel.meanLuma(in: pixels, rect: box, excluding: nil)
@@ -378,6 +381,19 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         if inside > 0, around > 0 { parts.append(String(format: "bright %.0f/%.0f", inside, around)) }
         parts.append(distanceLabel(in: box))
         return parts.joined(separator: "  ")
+    }
+
+    /// How far away the plate would be, judging by its size: the digits of a car plate span
+    /// about 43 cm. The picture is portrait, so its width is the sensor's short side.
+    private func plateDistance(box: CGRect) -> Double? {
+        guard let d = device else { return nil }
+        let dims = CMVideoFormatDescriptionGetDimensions(d.activeFormat.formatDescription)
+        let long = Double(max(dims.width, dims.height)), short = Double(min(dims.width, dims.height))
+        let fov = Double(d.activeFormat.videoFieldOfView) * .pi / 180
+        let halfTan = tan(fov / 2) * short / max(long, 1) / Double(max(d.videoZoomFactor, 1))
+        let width = Double(box.width)
+        guard width > 0.01, halfTan > 0 else { return nil }
+        return 0.43 / (width * 2 * halfTan)
     }
 
     /// Average brightness (0-255) of `rect` (normalised, origin bottom-left), leaving out `excluding`.
