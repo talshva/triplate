@@ -233,6 +233,31 @@ final class GameStore: ObservableObject {
         save()
     }
 
+    /// Test lab: as if the next `count` numbers had been found in order. With `oneADay`, one find
+    /// per day ending today, to test streaks. The cards have no car details.
+    func devAddFinds(_ count: Int, oneADay: Bool = false) {
+        let calendar = Calendar.current
+        for i in 0..<count {
+            var card = CarCard()
+            if oneADay { card.date = calendar.date(byAdding: .day, value: -(count - 1 - i), to: Date()) ?? Date() }
+            card.number = GameStore.label(saved.target)
+            card.points = GameStore.oldPlatePoints
+            card.make = "בדיקה"
+            saved.points += GameStore.oldPlatePoints
+            saved.cards.insert(card, at: 0)
+            if saved.target >= 999 {
+                saved.laps = (saved.laps ?? 0) + 1
+                saved.target = 0
+            } else {
+                saved.target += 1
+            }
+        }
+        saved.skips = 0
+        saved.lastCars = []
+        saved.skipGivenForLast = false
+        save()
+    }
+
     func reset() {
         saved = Saved()
         save()

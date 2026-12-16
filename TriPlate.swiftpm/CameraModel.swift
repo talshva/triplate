@@ -74,6 +74,12 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         }
     }
 
+    /// Test lab: hand the app a plate as if the camera had just confirmed it.
+    func inject(_ read: PlateRead) {
+        videoQueue.async { self.paused = true }
+        DispatchQueue.main.async { self.found = read }
+    }
+
     func resume() {
         found = nil
         videoQueue.async {

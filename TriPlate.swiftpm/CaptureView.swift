@@ -8,6 +8,8 @@ struct CaptureView: View {
     @EnvironmentObject private var drive: DriveMonitor
     @AppStorage("lang") private var lang = "he"
     @AppStorage("devMode") private var devMode = false
+    /// Test lab: a plate typed by hand, read as if the camera saw it.
+    @State private var fakePlate = ""
     @StateObject private var cam = CameraModel()
     @State private var pinchStart: CGFloat = 1
     @State private var note: String?
@@ -57,6 +59,27 @@ struct CaptureView: View {
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .environment(\.layoutDirection, .leftToRight)
+                        HStack {
+                            TextField(t("קריאה מדומה: 12-345-67", "Fake read: 12-345-67"), text: $fakePlate)
+                                .keyboardType(.numbersAndPunctuation)
+                                .font(.system(size: 15, weight: .bold, design: .monospaced))
+                                .foregroundColor(Theme.chalk)
+                                .padding(8)
+                                .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+                            Button(t("קריאה", "Read")) {
+                                // The same check as camera text, so a typed plate must look like a real one.
+                                if let digits = PlateLogic.digits(from: fakePlate) {
+                                    cam.inject(PlateRead(digits: digits))
+                                    fakePlate = ""
+                                } else {
+                                    show(t("זו לא נראית כמו לוחית", "That doesn't look like a plate"), good: false)
+                                }
+                            }
+                            .font(.headline)
+                            .foregroundColor(Theme.plate)
+                            .disabled(fakePlate.isEmpty)
+                        }
+                        .environment(\.layoutDirection, .leftToRight)
                     }
                     zoomRow
                     factBox

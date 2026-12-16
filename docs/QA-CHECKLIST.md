@@ -1,0 +1,106 @@
+# TriPlate QA checklist
+
+Everything here is done from **developer mode** (Settings → tap the About box 7 times).
+In Settings → "בדיקה" (the test lab) you can force the registry's answer, add finds, replay the
+opening screen and show any new-car animation. Under the camera there is a **fake read** row:
+type a plate and it goes through the full path as if the camera had read it.
+
+Tip: set the registry answer to **נמצא** (found) for most tests, so made-up plates count.
+
+## 1. First launch
+| Check | How |
+|---|---|
+| Opening screen: car drives, 999 grows into the logo, TriPlate appears | Test lab → "הצגת מסך הפתיחה" |
+| Status line: updating / updated / failed | Pick each in "מסך הפתיחה", then play it |
+| Each car's speed on the opening screen | Add finds to unlock cars (below), then play the opening |
+| Nickname screen | Test lab → "כינוי" |
+| Terms screen, including the fair-play line | Test lab → "תנאים" |
+| Walkthrough | Settings → "איך משחקים?" |
+
+## 2. Reading plates (fake read, registry = found)
+| Plate to type | Expect |
+|---|---|
+| Old plate with the target in the middle, e.g. target 000 → `12-000-34` | Find card, +100 |
+| New plate, target in front or back, e.g. `000-45-678` | Find card, +75 |
+| Collector plate `750-000` | Counts for 750 and 000 |
+| Historic plate `12-000` | Counts for 000 |
+| Motorcycle `12345678` read as two rows | Same as a new plate |
+| A plate without the target | Message, no card |
+| The same car again (same plate) | "already counted" message |
+| Something that isn't a plate, e.g. `12-34` | "זו לא נראית כמו לוחית" |
+
+## 3. Registry answers
+| Registry mode | Plate | Expect |
+|---|---|---|
+| לא נמצא | Normal plate | Soft "not in the registry" message, doesn't count |
+| לא נמצא | Rare 7/8-digit plate, e.g. `12-345-67` (full run) | Card marked "לא מאומת", "ללא נקודות" |
+| לא נמצא | 5- or 6-digit plate | Not counted (needs the registry) |
+| אין רשת | Any plate | "אין חיבור למאגר" message |
+| אמיתי | A real plate you know | Real make/model/colour on the card |
+
+## 4. Rare plates (registry = found)
+Each should show its card and points and land in the right pile (Collection → נדירות).
+Checked against the game's own rules:
+
+| Plate | Kinds it matches |
+|---|---|
+| `12-345-67` | רצף מלא, מדרגות, רצף של 6, רצף של 5, כולן שונות |
+| `31-415-92` | פאי |
+| `77-777-77` | כל הספרות זהות (+ 6/5/4/3 זהות, קבוצות אחידות, פלינדרום…) |
+| `12-121-21` | זיגזג מלא, פלינדרום דו-ספרתי, רק שתי ספרות, פלינדרום, זיגזג |
+| `55-777-66` | קבוצות אחידות, פול האוס, זוגות בקצוות, 3 זהות, שני זוגות |
+| `135-79-135` | קפיצות של 2, תאומים |
+| `750-834` | לוחית אספנות |
+| `12-345` | לוחית היסטורית |
+
+A plate matching several kinds shows in every one of those piles but scores only its best kind.
+Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so they get a small rare bonus.
+
+## 5. Skip
+1. Set the target (e.g. 604) with "בדיקה: המספר הבא".
+2. Fake-read three **different** plates with 603: `12-603-45`, `33-603-21`, `44-603-90`.
+| Sighting | Expect |
+|---|---|
+| 1st (the find of 603 itself, if you set 603 first) | Counts as sighting 1 |
+| 2nd | "ברצינות? שוב 603!" |
+| 3rd | Camera pauses, "לדלג על 604?" dialog |
+| "דלגו" | Moves to 605 |
+| "ממשיכים לחפש" or dismiss | +50 points, no second offer |
+
+## 6. Laps and the rocket
+1. Set the target to 999.
+2. Fake-read `12-999-34`.
+3. Expect the full-lap card (+500,000), the hunt back at 000, then the new-car animation for the rocket.
+
+## 7. Cars and badges
+| Check | How |
+|---|---|
+| New car after a find | Bring finds to 9, 49, 99, 249 or 499 with "+1"/"+10", then fake-read the target |
+| Each new-car animation | Test lab → each car button |
+| Garage: earned cars in colour, current one framed, locked ones show what's needed | Settings → "המוסך שלכם" |
+| Badges at 1, 5, 10, 25, 50, 100… finds | Add finds, then find one more; check the badge line on the card and the badges screen |
+| Streak badge and streak count | Test lab → "רצף 7 ימים" |
+
+## 8. Capture screen
+| Check | How |
+|---|---|
+| "קיימות במאגר X לוחיות · 1:Y" and the difficulty meter | Set different targets: a rare one (e.g. 056) and a common one (e.g. 601) |
+| Number facts first, then general facts every 10 s; tap advances | Watch the "הידעתם?" box; change the target and see it restart |
+| Taxi hint (ends in 26 / 25) | Fake-read `12-345-26` |
+| Zoom slider, pinch, tap to focus, flash | On the live camera |
+| Driving lock | "הדמיית נסיעה ברכב" toggle |
+
+## 9. Screen check (silent)
+| Check | How |
+|---|---|
+| A phone/monitor plate close up at 1× is ignored without a message | Point at a plate on a screen; the dev line shows `[ignored]` |
+| A real car is never held back | Real cars should always be accepted; watch for `[ignored]` on real cars and report it |
+
+## 10. Other
+| Check | How |
+|---|---|
+| Hebrew / English | EN button |
+| Dark / light appearance | Settings → מראה |
+| Share text | Settings → שיתוף |
+| Leaving developer mode hides everything and stops the sample collector | Tap About 7 times again |
+| Clear progress | Settings → מחיקת ההתקדמות |

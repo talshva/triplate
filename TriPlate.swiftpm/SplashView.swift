@@ -34,7 +34,13 @@ struct SplashView: View {
         .task {
             // Fetch the newest registry numbers while the car drives; the app goes on
             // without waiting if this takes longer.
-            updated = await RemoteStats.refresh()
+            // Test lab: a forced status instead of the real update.
+            switch DevLab.shared.splashStatus {
+            case .auto: updated = await RemoteStats.refresh()
+            case .updating: break
+            case .updated: try? await Task.sleep(nanoseconds: 600_000_000); updated = true
+            case .failed: try? await Task.sleep(nanoseconds: 600_000_000); updated = false
+            }
         }
         .onAppear {
             start = Date()

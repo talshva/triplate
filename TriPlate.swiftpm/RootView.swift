@@ -15,6 +15,7 @@ struct RootView: View {
     @AppStorage("carStyle") private var carStyle = "truck"
     /// A car just unlocked, shown with its own animation after the find card.
     @State private var newCar: CarStyle?
+    @ObservedObject private var lab = DevLab.shared
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -77,6 +78,17 @@ struct RootView: View {
         }
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))
+        .onChange(of: lab.replaySplash) { replay in
+            // Test lab: play the opening screen again.
+            guard replay else { return }
+            lab.replaySplash = false
+            splashDone = false
+        }
+        .onChange(of: lab.showCar?.id) { _ in
+            guard let car = lab.showCar else { return }
+            lab.showCar = nil
+            withAnimation(.easeInOut(duration: 0.3)) { newCar = car }
+        }
         .onAppear {
             // Players can't pick: the opening shows the newest car they've earned.
             carStyle = (CarStyle.all.last { $0.unlocked(finds: store.totalFinds, laps: store.laps) } ?? CarStyle.all[0]).id

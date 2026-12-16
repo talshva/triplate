@@ -187,6 +187,9 @@ struct SettingsView: View {
                     }
 
                     if devMode {
+                    group(t("בדיקה", "Testing")) {
+                        DevLabSection { dismiss() }
+                    }
                     // TEMP (testing): choose the next number. Remove before release.
                     group(t("בדיקה: המספר הבא", "Testing: next number")) {
                         HStack {

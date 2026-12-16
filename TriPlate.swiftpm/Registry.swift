@@ -29,6 +29,8 @@ enum Registry {
     ]
 
     static func lookup(_ digits: String) async -> CarState {
+        // Test lab (developer mode only): a forced answer instead of the real registry.
+        if let forced = DevLab.forcedLookup() { return forced }
         var failed = false
         for resource in resources {
             switch await lookup(digits, in: resource) {
