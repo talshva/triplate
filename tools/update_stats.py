@@ -218,15 +218,28 @@ def main(out_path):
     scan(PUBLIC, "mispar_rechev,tozeret_nm,sug_rechev_nm", public_row)
 
     oldest = [9999, "?"]
+    # "רכב ותיק": vehicles made 30 or more years ago, in the tables that give a year.
+    old_cut = datetime.date.today().year - 30
+    old_cars = [0]
+
+    def count_old(r):
+        y = r.get("shnat_yitzur") or 0
+        if 1880 < y <= old_cut:
+            old_cars[0] += 1
 
     def import_row(r):
         count_number(r)
+        count_old(r)
         y = r.get("shnat_yitzur") or 9999
         if 1880 < y < oldest[0]:
             oldest[0], oldest[1] = y, brand_of(r.get("tozeret_nm"))
 
     scan(IMPORT, "mispar_rechev,tozeret_nm,shnat_yitzur", import_row)
-    scan(HEAVY, "mispar_rechev,tozeret_nm", count_number)
+    def heavy_row(r):
+        count_number(r)
+        count_old(r)
+
+    scan(HEAVY, "mispar_rechev,tozeret_nm,shnat_yitzur", heavy_row)
 
     moto = collections.Counter()
     def moto_row(r):
@@ -372,6 +385,12 @@ def main(out_path):
         if c:
             one_in = round(counted[0] / c)
             rare.append({"he": name, "count": c, "oneIn": one_in, "points": nice_points(one_in)})
+    for y, c in m["year"].items():  # the main table's years were counted with its facts
+        if y and 1880 < y <= old_cut:
+            old_cars[0] += c
+    if old_cars[0]:
+        one_in = round(counted[0] / old_cars[0])
+        rare.append({"he": "רכב ותיק", "count": old_cars[0], "oneIn": one_in, "points": nice_points(one_in)})
     by = dict(zip(RARE_NAMES, rare_count))
     fact(f"רק {by['רצף מלא']} רכבים בארץ נושאים רצף מלא, כמו 12-345-67.",
          f"Only {by['רצף מלא']} cars in Israel carry a full straight, like 12-345-67.")
