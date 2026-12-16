@@ -159,6 +159,8 @@ struct SideCar: View {
             fill(&ctx, [p(52, 68), p(70, 44), p(106, 44), p(106, 68)], glass)
             fill(&ctx, [p(112, 68), p(112, 44), p(146, 44), p(174, 68)], glass)
             box(&ctx, CGRect(x: 12, y: 66, width: 196, height: 34), 14, paint)
+            // Roof spoiler: a hot-hatch wing continuing the roof line backwards.
+            fill(&ctx, [p(52, 35), p(86, 35), p(86, 40), p(66, 40), p(50, 41)], Color(white: 0.12))
             box(&ctx, CGRect(x: 196, y: 74, width: 12, height: 9), 4, lamp)
             box(&ctx, CGRect(x: 12, y: 72, width: 8, height: 12), 3, tail)
             wheel(&ctx, x: 60, r: 22)
