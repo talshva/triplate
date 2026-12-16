@@ -11,10 +11,10 @@ struct SplashView: View {
     @State private var updated: Bool?
     @State private var start = Date()
     private let delay = 0.2
-    private let duration = 1.6
+    private let duration = 1.0
     /// The 999 growing into the logo, and the name appearing; then a short hold.
     private let outro = 0.8
-    private let hold = 0.4
+    private let hold = 1.0
 
     var body: some View {
         TimelineView(.animation) { timeline in
@@ -111,9 +111,9 @@ private struct LoadingScene: View {
             }
             .frame(width: w, height: h)
 
-            // About 4 turns across the screen: matches the distance driven, and slow enough
+            // About 2.5 turns across the screen in the 1 s drive: slow enough
             // that the spokes don't seem to spin backwards (the wagon-wheel effect).
-            SideCar(turn: progress * 4, style: style)
+            SideCar(turn: progress * 2.5, style: style)
                 .scaleEffect(scale)
                 .position(x: carX, y: roadTop - 26 * scale)
 
