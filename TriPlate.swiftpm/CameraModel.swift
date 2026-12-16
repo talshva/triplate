@@ -22,6 +22,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private var aiScores: [(time: Date, chance: Double)] = []
     /// TEMP (testing): recent flat-check verdicts (R real, S screen, ? unknown), summed over 2 s.
     private var flatVerdicts: [(time: Date, verdict: Character)] = []
+    /// TEMP (testing): the candidate rule's verdict on each read in the last 2 s.
+    private var ruleVotes: [(time: Date, block: Bool)] = []
     @Published var maxZoom: CGFloat = 5
 
     let session = AVCaptureSession()
@@ -323,6 +325,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             let close = lens < 0.72 || (zoomNow < 1.5 && size < 2.5)
             let wouldBlock = (averageAI ?? 0) >= 0.5 && close
             seen = (wouldBlock ? "[BLOCK?] " : "[ok] ") + seen
+            ruleVotes.append((now, wouldBlock))
+            ruleVotes.removeAll { now.timeIntervalSince($0.time) > 2 }
             // TEMP (testing): save a labelled sample for training, at most twice a second.
             let label = UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off"
             // At most 2 per plate, 2 s apart; the same plate is ignored for a minute after that.
@@ -354,6 +358,14 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             recent[digits] = now
             paused = true
             votes.removeAll()
+            // TEMP (testing): log the find itself, with how many reads of the last 2 s the
+            // candidate rule would have blocked. This is the moment a real rule would decide.
+            let label = UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off"
+            if SampleStore.labels.contains(label) {
+                let blocked = ruleVotes.filter(\.block).count
+                SampleStore.note(label: label, info: "FIND \(digits)  rule2s \(blocked)/\(ruleVotes.count)  last: " + seen
+                                 + String(format: "  zoom %.1f", zoomNow))
+            }
             DispatchQueue.main.async {
                 self.found = PlateRead(digits: digits)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)

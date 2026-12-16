@@ -54,6 +54,20 @@ enum SampleStore {
         }
     }
 
+    /// TEMP (testing): a log line with no picture, for each confirmed find.
+    static func note(label: String, info: String) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let line = "\(label)/find-\(stamp.string(from: Date())),\(info.replacingOccurrences(of: ",", with: " "))\n"
+        let log = folder.appendingPathComponent("log.csv")
+        if let handle = try? FileHandle(forWritingTo: log) {
+            handle.seekToEndOfFile()
+            handle.write(Data(line.utf8))
+            try? handle.close()
+        } else {
+            try? Data(("file,seen\n" + line).utf8).write(to: log)
+        }
+    }
+
     static func count(_ label: String) -> Int {
         let dir = folder.appendingPathComponent(label, isDirectory: true)
         return (try? FileManager.default.contentsOfDirectory(atPath: dir.path).count) ?? 0
