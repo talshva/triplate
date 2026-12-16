@@ -53,9 +53,10 @@ struct CaptureView: View {
                                         }
                                     }
                                     .offset(x: 46)
-                                    .environment(\.layoutDirection, .leftToRight)
                                 }
                             }
+                            // Left to right, so "trailing" is always the plate's right-hand side.
+                            .environment(\.layoutDirection, .leftToRight)
                         Text(t("קיימות במאגר \(NumberStats.carsWith(store.target).formatted()) לוחיות עם המספר הזה · 1:\(NumberStats.oneIn(store.target).formatted())",
                                "\(NumberStats.carsWith(store.target).formatted()) plates have this number · 1:\(NumberStats.oneIn(store.target).formatted())"))
                             .font(.caption)
