@@ -32,14 +32,30 @@ struct CaptureView: View {
                     TopBar { LogoTitle() }
 
                     VStack(spacing: 8) {
-                        Text(store.laps > 0 ? t("המספר הבא · סיבוב \(store.laps + 1)", "Next number · lap \(store.laps + 1)")
-                                            : t("המספר הבא", "Next number"))
+                        Text(t("המספר הבא", "Next number"))
                             .font(.headline)
                             .foregroundColor(Theme.muted)
                         NumberPlate(text: store.targetLabel, size: 60)
                             .id(store.targetLabel)
                             .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity),
                                                     removal: .opacity))
+                            // A small medal beside the plate for each full lap (000 to 999) completed.
+                            .overlay(alignment: .trailing) {
+                                if store.laps > 0 {
+                                    VStack(spacing: 0) {
+                                        Image(systemName: "medal.fill")
+                                            .font(.system(size: 28, weight: .bold))
+                                            .foregroundColor(Color(red: 0.95, green: 0.72, blue: 0.15))
+                                        if store.laps > 1 {
+                                            Text("×\(store.laps)")
+                                                .font(.caption.weight(.heavy))
+                                                .foregroundColor(Theme.chalk)
+                                        }
+                                    }
+                                    .offset(x: 46)
+                                    .environment(\.layoutDirection, .leftToRight)
+                                }
+                            }
                         Text(t("קיימות במאגר \(NumberStats.carsWith(store.target).formatted()) לוחיות עם המספר הזה · 1:\(NumberStats.oneIn(store.target).formatted())",
                                "\(NumberStats.carsWith(store.target).formatted()) plates have this number · 1:\(NumberStats.oneIn(store.target).formatted())"))
                             .font(.caption)
