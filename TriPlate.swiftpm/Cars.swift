@@ -5,7 +5,7 @@ import UIKit
 
 /// A car that can drive across the opening screen. They get wilder as the player finds more plates.
 struct CarStyle: Identifiable {
-    enum Kind { case truck, old, hatchback, sedan, sports, formula, rocket }
+    enum Kind { case truck, vespa, old, hatchback, sports, formula, rocket }
 
     let id: String
     let he: String
@@ -18,9 +18,9 @@ struct CarStyle: Identifiable {
 
     static let all: [CarStyle] = [
         CarStyle(id: "truck", he: "משאית", en: "Truck", finds: 0, kind: .truck, drive: 2.2),
-        CarStyle(id: "old", he: "טוסטוס", en: "Jalopy", finds: 10, kind: .old, drive: 1.9),
-        CarStyle(id: "hatchback", he: "סובארו", en: "Subaru", finds: 50, kind: .hatchback, drive: 1.6),
-        CarStyle(id: "sedan", he: "משפחתית", en: "Family car", finds: 100, kind: .sedan, drive: 1.4),
+        CarStyle(id: "vespa", he: "טוסטוס", en: "Scooter", finds: 10, kind: .vespa, drive: 2.0),
+        CarStyle(id: "old", he: "סובארו", en: "Subaru", finds: 50, kind: .old, drive: 1.8),
+        CarStyle(id: "hatchback", he: "משפחתית", en: "Family car", finds: 100, kind: .hatchback, drive: 1.5),
         CarStyle(id: "sports", he: "ספורט", en: "Sports car", finds: 250, kind: .sports, drive: 1.1),
         CarStyle(id: "formula", he: "מירוץ", en: "Racer", finds: 500, kind: .formula, drive: 0.9),
         CarStyle(id: "rocket", he: "רקטה", en: "Rocket", finds: 1000, kind: .rocket, drive: 0.7)
@@ -122,6 +122,21 @@ struct SideCar: View {
             wheel(&ctx, x: 82, r: 18)
             wheel(&ctx, x: 182, r: 18)
 
+        case .vespa:
+            // A classic scooter: round rear body, floorboard, leg shield, handlebar and a round lamp.
+            let paint = Color(red: 0.55, green: 0.82, blue: 0.72)
+            box(&ctx, CGRect(x: 150, y: 36, width: 6, height: 50), 2, Color(white: 0.35))
+            box(&ctx, CGRect(x: 138, y: 34, width: 34, height: 5), 2, Color(white: 0.2))
+            dot(&ctx, p(170, 46), 7, lamp)
+            fill(&ctx, [p(140, 96), p(150, 50), p(166, 50), p(162, 96)], paint)
+            box(&ctx, CGRect(x: 90, y: 86, width: 64, height: 10), 4, paint)
+            ctx.fill(Path(ellipseIn: CGRect(x: 30, y: 62, width: 84, height: 40)), with: .color(paint))
+            box(&ctx, CGRect(x: 44, y: 54, width: 60, height: 10), 5, Color(red: 0.45, green: 0.28, blue: 0.18))
+            box(&ctx, CGRect(x: 28, y: 76, width: 6, height: 8), 2, tail)
+            box(&ctx, CGRect(x: 30, y: 98, width: 40, height: 4), 2, Color(white: 0.6))
+            wheel(&ctx, x: 64, r: 14)
+            wheel(&ctx, x: 164, r: 14)
+
         case .old:
             // A boxy 1970s sedan in faded beige, with chrome bumpers and a bit of rust.
             let paint = Color(red: 0.86, green: 0.78, blue: 0.60)
@@ -146,23 +161,11 @@ struct SideCar: View {
             box(&ctx, CGRect(x: 12, y: 66, width: 196, height: 34), 14, paint)
             box(&ctx, CGRect(x: 196, y: 74, width: 12, height: 9), 4, lamp)
             box(&ctx, CGRect(x: 12, y: 72, width: 8, height: 12), 3, tail)
+            // Rear spoiler (the 100-finds car).
+            box(&ctx, CGRect(x: 50, y: 32, width: 34, height: 5), 2, Color(white: 0.12))
+            box(&ctx, CGRect(x: 64, y: 36, width: 4, height: 4), 1, Color(white: 0.12))
             wheel(&ctx, x: 60, r: 22)
             wheel(&ctx, x: 160, r: 22)
-
-        case .sedan:
-            let paint = Color(red: 0.20, green: 0.45, blue: 0.85)
-            fill(&ctx, [p(50, 74), p(82, 44), p(148, 44), p(182, 74)], Color(red: 0.15, green: 0.36, blue: 0.72))
-            fill(&ctx, [p(64, 72), p(86, 50), p(112, 50), p(112, 72)], glass)
-            fill(&ctx, [p(118, 72), p(118, 50), p(144, 50), p(168, 72)], glass)
-            box(&ctx, CGRect(x: 6, y: 72, width: 208, height: 28), 12, paint)
-            box(&ctx, CGRect(x: 200, y: 78, width: 12, height: 8), 4, lamp)
-            box(&ctx, CGRect(x: 7, y: 78, width: 8, height: 10), 3, tail)
-            // Rear spoiler on the boot lid.
-            box(&ctx, CGRect(x: 4, y: 58, width: 34, height: 5), 2, Color(white: 0.12))
-            box(&ctx, CGRect(x: 12, y: 62, width: 4, height: 11), 1, Color(white: 0.12))
-            box(&ctx, CGRect(x: 26, y: 62, width: 4, height: 11), 1, Color(white: 0.12))
-            wheel(&ctx, x: 56, r: 21)
-            wheel(&ctx, x: 168, r: 21)
 
         case .sports:
             let paint = Color(red: 0.98, green: 0.78, blue: 0.10)
