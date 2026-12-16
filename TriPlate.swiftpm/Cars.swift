@@ -235,11 +235,12 @@ struct CarPicker: View {
                     .frame(height: 44)
                     .overlay(Rectangle().stroke(current == style.id ? Theme.plate : Theme.line,
                                                 lineWidth: current == style.id ? 3 : 1))
-                    Text(unlocked ? (lang == "he" ? style.he : style.en)
+                    // Only locked cars get a label: what it takes to earn them.
+                    Text(unlocked ? " "
                                   : style.finds >= 1000 ? (lang == "he" ? "סיבוב שלם" : "Full lap")
                                   : (lang == "he" ? "\(style.finds) מציאות" : "\(style.finds) finds"))
                         .font(.caption2)
-                        .foregroundColor(unlocked ? Theme.chalk : Theme.muted)
+                        .foregroundColor(Theme.muted)
                 }
             }
         }
