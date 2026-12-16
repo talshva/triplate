@@ -30,5 +30,5 @@ jobs:
             echo "No changes."
           else
             git commit -m "Update registry stats ($(date -u +%Y-%m-%d))"
-            git push
+            git pull --rebase origin main && git push
           fi
