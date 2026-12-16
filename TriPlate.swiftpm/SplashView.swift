@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The full-screen opening, used as a loading bar: a car drives from left to right
-/// while the plate below counts from 12-000-67 to 12-999-67.
+/// while the plate below counts from 12-000-67 to 12-999-67. Then the plate's middle 999
+/// grows into the logo plate and the name TriPlate appears above it.
 struct SplashView: View {
     let done: () -> Void
     @AppStorage("carStyle") private var carStyle = "red"
@@ -11,13 +12,17 @@ struct SplashView: View {
     @State private var start = Date()
     private let delay = 0.3
     private let duration = 2.6
+    /// The 999 growing into the logo, and the name appearing; then a short hold.
+    private let outro = 1.3
+    private let hold = 0.7
 
     var body: some View {
         TimelineView(.animation) { timeline in
             let elapsed = timeline.date.timeIntervalSince(start)
             let progress = min(max((elapsed - delay) / duration, 0), 1)
+            let ending = min(max((elapsed - delay - duration) / outro, 0), 1)
             GeometryReader { geo in
-                LoadingScene(progress: progress, size: geo.size, style: CarStyle.named(carStyle))
+                LoadingScene(progress: progress, outro: ending, size: geo.size, style: CarStyle.named(carStyle))
             }
         }
         .overlay(alignment: .bottom) { status }
@@ -32,7 +37,7 @@ struct SplashView: View {
         }
         .onAppear {
             start = Date()
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay + duration + 0.5) { done() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay + duration + outro + hold) { done() }
         }
     }
 }
@@ -60,6 +65,8 @@ extension SplashView {
 
 private struct LoadingScene: View {
     let progress: Double
+    /// 0 while the car drives, then up to 1 as the 999 becomes the logo.
+    let outro: Double
     let size: CGSize
     let style: CarStyle
 
@@ -110,22 +117,45 @@ private struct LoadingScene: View {
                 .scaleEffect(scale)
                 .position(x: carX, y: roadTop - 26 * scale)
 
-            VStack(spacing: 18) {
-                Text("TriPlate")
-                    .font(.system(size: 44, weight: .heavy, design: .rounded))
-                    .foregroundColor(.white)
-                    .shadow(color: .black.opacity(0.25), radius: 6)
-                Spacer()
-                PlateView(read: PlateRead(digits: "12" + String(format: "%03d", number) + "67"), size: min(40, w / 10))
-                    .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
-            }
-            .padding(.top, h * 0.1)
-            .padding(.bottom, h * 0.1)
-            .frame(width: w, height: h)
+            // The counting plate at the bottom; it fades out as its 999 becomes the logo.
+            let plateSize = min(40, w / 10)
+            let plateY = h * 0.9 - plateSize * 0.75
+            PlateView(read: PlateRead(digits: "12" + String(format: "%03d", number) + "67"), size: plateSize)
+                .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+                .opacity(1 - ease(outro / 0.25))
+                .position(x: w / 2, y: plateY)
+
+            // The logo: appears over the plate's middle digits, then grows and rises.
+            let grow = ease((outro - 0.2) / 0.6)
+            let logoY = plateY + (h * 0.44 - plateY) * grow
+            let logoScale = 1 + 1.3 * grow
+            LogoPlate(size: plateSize)
+                .scaleEffect(logoScale)
+                .shadow(color: .black.opacity(0.3), radius: 10, y: 5)
+                .opacity(ease(outro / 0.2))
+                // The plate's middle group sits a little right of its centre (the blue IL band
+                // is on the left), so the logo starts there and slides to the middle.
+                .position(x: w / 2 + plateSize * 0.31 * (1 - grow), y: logoY)
+
+            // The name, above the logo, once the logo has arrived.
+            let title = ease((outro - 0.55) / 0.45)
+            Text("TriPlate")
+                .font(.system(size: 52, weight: .heavy, design: .rounded))
+                .foregroundColor(.white)
+                .shadow(color: .black.opacity(0.3), radius: 6)
+                .opacity(title)
+                .scaleEffect(0.85 + 0.15 * title)
+                .position(x: w / 2, y: h * 0.44 - plateSize * logoScale * 0.75 - 46 + (1 - title) * 12)
         }
         .frame(width: w, height: h)
         .clipped()
     }
+}
+
+/// Smooth start and stop, for a value clamped to 0...1.
+private func ease(_ t: Double) -> Double {
+    let x = min(max(t, 0), 1)
+    return x * x * (3 - 2 * x)
 }
 
 /// A red car seen from the side, facing right.
