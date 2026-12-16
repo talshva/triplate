@@ -66,8 +66,8 @@ struct RulesView: View {
                             text: t("מצאתם את 999? מקבלים בונוס ענק ומתחילים שוב מ-000.",
                                     "Found 999? You get a huge bonus and start again from 000."))
                     InfoBox(title: t("דילוג", "Skip"),
-                            text: t("נתקעתם, ובמקום המספר הבא אתם רואים שוב ושוב את המספר הקודם? אחרי 3 מכוניות שונות אפשר לדלג. מוותרים על הדילוג? מקבלים \(GameStore.declinedSkipPoints) נקודות.",
-                                    "Stuck, and you keep seeing the previous number instead of the next one? After 3 different cars you can skip. Turn the skip down and you get \(GameStore.declinedSkipPoints) points."))
+                            text: t("מתחילים עם \(GameStore.startingSkips) דילוגים, וכל אחד מהם מדלג על המספר שאתם מחפשים. נתקעתם ואתם רואים שוב ושוב את המספר הקודם? 3 מכוניות שונות איתו מוסיפות לכם דילוג.",
+                                    "You start with \(GameStore.startingSkips) skips; each one skips the number you're hunting. Stuck, and you keep seeing the previous number? 3 different cars with it add a skip."))
                     InfoBox(title: t("לוחיות נדירות", "Rare plates"),
                             text: t("לוחית עם דפוס מיוחד שווה בונוס, גם אם היא לא המספר שאתם מחפשים. הטבלה המלאה בלשונית אוסף.",
                                     "A plate with a special pattern earns a bonus, even if it isn't the number you're after. The full table is in the Collection tab."))

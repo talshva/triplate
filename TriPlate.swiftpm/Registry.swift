@@ -33,7 +33,14 @@ enum Registry {
         if let forced = DevLab.forcedLookup() { return forced }
         var failed = false
         for resource in resources {
-            switch await lookup(digits, in: resource) {
+            var answer = await lookup(digits, in: resource)
+            if case .failed = answer {
+                // The registry often refuses a quick burst of requests; one retry after a pause
+                // keeps a real car from being turned away because of it.
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                answer = await lookup(digits, in: resource)
+            }
+            switch answer {
             case .found(let info): return .found(info)
             case .failed: failed = true
             default: break

@@ -39,8 +39,8 @@ struct ScanOutcome: Equatable {
 final class GameStore: ObservableObject {
     /// Points for a find. Old plates are rarer than new ones, so they are worth a little more.
     static let oldPlatePoints = 100
-    /// Comfort points for turning a skip down and searching on.
-    static let declinedSkipPoints = 50
+    /// Skips a new player starts with, to use on any number they're stuck on.
+    static let startingSkips = 5
     static let newPlatePoints = 75
     /// A lap is a thousand finds of steady effort, so it is worth more than any single lucky plate.
     static let lapBonus = 500_000
@@ -50,7 +50,8 @@ final class GameStore: ObservableObject {
         var target = 0
         /// Completed laps of 000 to 999. Optional so that older saves still load.
         var laps: Int?
-        var skips = 0
+        /// Skips in the bank. Starts at 5; 3 different cars with the previous number add one.
+        var skips = GameStore.startingSkips
         var points = 0
         var cards: [CarCard] = []
         /// Random value that makes the car fingerprints below meaningless off this phone.
@@ -122,8 +123,6 @@ final class GameStore: ObservableObject {
                 saved.findCars.append(car)
                 saved.lastCars = [car]
                 saved.skipGivenForLast = false
-                // A skip belongs to the number it was earned on: finding that number uses it up.
-                saved.skips = 0
                 let worth = read.digits.count == 8 ? GameStore.newPlatePoints : GameStore.oldPlatePoints
                 saved.points += worth
                 card.number = out.foundNumber
@@ -149,8 +148,9 @@ final class GameStore: ObservableObject {
             if !saved.lastCars.contains(car) {
                 saved.lastCars.append(car)
             }
-            if saved.lastCars.count >= GameStore.sightingsForSkip, !saved.skipGivenForLast, saved.skips == 0 {
-                saved.skips = 1
+            // Stuck on the same old number: the third different car with it earns a skip for the bank.
+            if saved.lastCars.count >= GameStore.sightingsForSkip, !saved.skipGivenForLast {
+                saved.skips += 1
                 saved.skipGivenForLast = true
                 out.skipEarned = true
             }
@@ -216,18 +216,9 @@ final class GameStore: ObservableObject {
         save()
     }
 
-    /// The player chose to keep searching: the skip is gone, a few points make up for it.
-    func declineSkip() {
-        guard saved.skips > 0 else { return }
-        saved.skips = 0
-        saved.points += GameStore.declinedSkipPoints
-        save()
-    }
-
     // TEMP (testing): jump straight to any target. Remove before release.
     func setTarget(_ number: Int) {
         saved.target = min(max(number, 0), 999)
-        saved.skips = 0
         saved.lastCars = []
         saved.skipGivenForLast = false
         save()
@@ -252,7 +243,6 @@ final class GameStore: ObservableObject {
                 saved.target += 1
             }
         }
-        saved.skips = 0
         saved.lastCars = []
         saved.skipGivenForLast = false
         save()

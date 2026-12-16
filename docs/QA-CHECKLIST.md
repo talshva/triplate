@@ -57,15 +57,13 @@ A plate matching several kinds shows in every one of those piles but scores only
 Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so they get a small rare bonus.
 
 ## 5. Skip
-1. Set the target (e.g. 604) with "בדיקה: המספר הבא".
-2. Fake-read three **different** plates with 603: `12-603-45`, `33-603-21`, `44-603-90`.
-| Sighting | Expect |
+| Check | How |
 |---|---|
-| 1st (the find of 603 itself, if you set 603 first) | Counts as sighting 1 |
-| 2nd | "ברצינות? שוב 603!" |
-| 3rd | Camera pauses, "לדלג על 604?" dialog |
-| "דלגו" | Moves to 605 |
-| "ממשיכים לחפש" or dismiss | +50 points, no second offer |
+| A new game starts with 5 skips | Clear progress; the button under the target shows "דילוג · 5" |
+| Using a skip | Tap it → "לדלג על X?" → "דלגו": the target moves on, one skip fewer |
+| No skips left | The button is grey and does nothing |
+| Earning a skip | Set the target (e.g. 604), then fake-read three **different** plates with 603: `12-603-45`, `33-603-21`, `44-603-90`. 2nd: "ברצינות? שוב 603!"; 3rd: "הרווחתם דילוג!" and one more skip |
+| Only one skip per stuck number | A 4th and 5th car with 603 add nothing |
 
 ## 6. Laps and the rocket
 1. Set the target to 999.

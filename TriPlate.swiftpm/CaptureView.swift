@@ -61,7 +61,20 @@ struct CaptureView: View {
                                "\(NumberStats.carsWith(store.target).formatted()) plates have this number · 1:\(NumberStats.oneIn(store.target).formatted())"))
                             .font(.caption)
                             .foregroundColor(Theme.muted)
-                        if !store.finished { difficultyMeter(t) }
+                        if !store.finished {
+                            difficultyMeter(t)
+                            // Skip the current number, using one from the bank.
+                            Button { confirmSkip = true } label: {
+                                Label(t("דילוג · \(store.skips)", "Skip · \(store.skips)"), systemImage: "forward.end.fill")
+                                    .font(.caption.weight(.bold))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .foregroundColor(store.skips > 0 ? Theme.ink : Theme.muted)
+                                    .background(store.skips > 0 ? Theme.plate : Theme.line)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(store.skips == 0)
+                        }
                         ProgressView(value: Double(min(store.target, 1000)), total: 1000)
                             .tint(Theme.go)
                     }
@@ -112,7 +125,6 @@ struct CaptureView: View {
         .onAppear {
             if drive.locked { return }
             cam.start()
-            if store.skips > 0 { confirmSkip = true; return }
             if store.celebration == nil { cam.resume() }
         }
         .onDisappear { cam.stop() }
@@ -134,15 +146,10 @@ struct CaptureView: View {
                 show(t("דילגתם על \(skipped). עכשיו מחפשים \(store.targetLabel).",
                        "Skipped \(skipped). Now looking for \(store.targetLabel)."), good: true)
             }
-            // Also runs when the dialog is dismissed, so turning it down is never lost.
-            Button(t("ממשיכים לחפש (+\(GameStore.declinedSkipPoints) נק׳)", "Keep searching (+\(GameStore.declinedSkipPoints) pts)"), role: .cancel) {
-                guard store.skips > 0 else { return }
-                store.declineSkip()
-                show(t("+\(GameStore.declinedSkipPoints) נק׳ על ההתעקשות. ממשיכים לחפש \(store.targetLabel)!",
-                       "+\(GameStore.declinedSkipPoints) pts for sticking with it. Keep hunting \(store.targetLabel)!"), good: true)
-            }
+            Button(t("ממשיכים לחפש", "Keep searching"), role: .cancel) {}
         } message: {
-            Text(t("מזל רע, אבל הרווחתם את זה.", "Bad luck, but you earned it."))
+            Text(t("משתמשים בדילוג אחד. יישארו לכם \(max(store.skips - 1, 0)).",
+                   "This uses one skip. You'll have \(max(store.skips - 1, 0)) left."))
         }
     }
 
@@ -184,9 +191,9 @@ struct CaptureView: View {
             return
         }
         if outcome.skipEarned {
-            // The camera stays paused until the player chooses.
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
-            confirmSkip = true
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            show(t("שוב \(outcome.lastNumber ?? "")? מזל רע, אבל הרווחתם דילוג! (יש לכם \(store.skips))",
+                   "\(outcome.lastNumber ?? "") again? Bad luck, but you earned a skip! (You have \(store.skips))"), good: true, seconds: 3.5)
             return
         }
         var (text, good) = message(outcome, wanted: wanted, read: read)
