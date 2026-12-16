@@ -162,7 +162,8 @@ struct TermsView: View {
 
     private var points: [(icon: String, he: String, en: String)] {
         [
-            ("face.smiling", "המשחק נועד להנאה בלבד.", "The game is just for fun."),
+            ("face.smiling", "המשחק נועד להנאה בלבד. הכיף הוא למצוא את הלוחיות בעצמכם, ברחוב.\nצילום מסך, תמונות של אחרים או תמונות שנוצרו בבינה מלאכותית לא יעזרו לכם לנצח, רק יקלקלו את המשחק לכולם.",
+             "The game is just for fun. The fun is finding the plates yourself, on the street.\nScreenshots, other people's photos or AI-generated images won't help you win; they only spoil the game for everyone."),
             ("camera.fill", "התמונות נקראות על הטלפון ולא נשמרות ולא נשלחות. רק מספר הלוחית נשלח למאגר הרכב הפתוח של משרד התחבורה, כדי להציג את פרטי הרכב (בלי פרטי בעלים). מספר מלא נשמר רק בלוחיות נדירות, ורק על הטלפון.",
              "Pictures are read on the phone and are never saved or sent. Only the plate number is sent to the Transport Ministry's open vehicle registry, to show the car's details (no owner details). A full number is kept only for rare plates, and only on the phone."),
             ("car.fill", "אסור להשתמש באפליקציה בזמן נהיגה. לחיצה על \"אני לא הנהג/ת\" היא אישור שלכם שאינכם נוהגים, והאחריות על השימוש בזמן נסיעה היא שלכם בלבד.",
