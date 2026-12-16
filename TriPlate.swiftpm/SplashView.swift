@@ -5,13 +5,14 @@ import SwiftUI
 /// grows into the logo plate and the name TriPlate appears above it.
 struct SplashView: View {
     let done: () -> Void
-    @AppStorage("carStyle") private var carStyle = "old"
+    @AppStorage("carStyle") private var carStyle = "truck"
     @AppStorage("lang") private var lang = "he"
     /// nil while downloading the latest registry numbers, then whether that worked.
     @State private var updated: Bool?
     @State private var start = Date()
     private let delay = 0.2
-    private let duration = 1.5
+    /// The drive takes as long as the chosen car needs: the truck is slow, the rocket flies.
+    private var duration: Double { CarStyle.named(carStyle).drive }
     /// The 999 growing into the logo, and the name appearing; then a short hold.
     private let outro = 0.8
     private let hold = 1.0

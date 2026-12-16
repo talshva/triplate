@@ -4,7 +4,7 @@ import SwiftUI
 
 /// A car that can drive across the opening screen. They get wilder as the player finds more plates.
 struct CarStyle: Identifiable {
-    enum Kind { case old, hatchback, sedan, jeep, sports, race, monster, hover }
+    enum Kind { case truck, old, hatchback, sedan, sports, formula, rocket }
 
     let id: String
     let he: String
@@ -12,16 +12,17 @@ struct CarStyle: Identifiable {
     /// Finds needed to unlock it. 1,000 means a full lap (000 to 999).
     let finds: Int
     let kind: Kind
+    /// Seconds to cross the screen: the first cars are slow, the last ones fly.
+    let drive: Double
 
     static let all: [CarStyle] = [
-        CarStyle(id: "old", he: "ותיקה", en: "Old timer", finds: 0, kind: .old),
-        CarStyle(id: "hatchback", he: "משפחתית", en: "Hatchback", finds: 10, kind: .hatchback),
-        CarStyle(id: "sedan", he: "סדאן", en: "Sedan", finds: 25, kind: .sedan),
-        CarStyle(id: "jeep", he: "ג׳יפ שטח", en: "Off-roader", finds: 50, kind: .jeep),
-        CarStyle(id: "sports", he: "ספורט", en: "Sports car", finds: 100, kind: .sports),
-        CarStyle(id: "race", he: "מרוץ", en: "Race car", finds: 250, kind: .race),
-        CarStyle(id: "monster", he: "מפלצת", en: "Monster truck", finds: 500, kind: .monster),
-        CarStyle(id: "hover", he: "מרחפת", en: "Hover car", finds: 1000, kind: .hover)
+        CarStyle(id: "truck", he: "משאית", en: "Truck", finds: 0, kind: .truck, drive: 2.2),
+        CarStyle(id: "old", he: "ותיקה", en: "Old timer", finds: 10, kind: .old, drive: 1.9),
+        CarStyle(id: "hatchback", he: "משפחתית", en: "Family car", finds: 50, kind: .hatchback, drive: 1.6),
+        CarStyle(id: "sedan", he: "חדשה", en: "New model", finds: 100, kind: .sedan, drive: 1.4),
+        CarStyle(id: "sports", he: "מכונית מרוץ", en: "Race car", finds: 250, kind: .sports, drive: 1.1),
+        CarStyle(id: "formula", he: "פורמולה", en: "Formula car", finds: 500, kind: .formula, drive: 0.9),
+        CarStyle(id: "rocket", he: "טיל", en: "Rocket", finds: 1000, kind: .rocket, drive: 0.7)
     ]
 
     static func named(_ id: String) -> CarStyle {
@@ -32,7 +33,7 @@ struct CarStyle: Identifiable {
         self.finds >= 1000 ? laps > 0 : finds >= self.finds
     }
 
-    /// The car unlocked exactly at this number of finds, if any (the hover car comes with the lap).
+    /// The car unlocked exactly at this number of finds, if any (the rocket comes with the full lap).
     static func unlocked(at finds: Int) -> CarStyle? {
         all.first { $0.finds == finds && $0.finds > 0 && $0.finds < 1000 }
     }
@@ -78,6 +79,12 @@ struct SideCar: View {
             }
         }
         dot(&ctx, center, r * 0.46, rim)
+        // Fast cars: the spokes would seem to turn backwards, so show a blurred wheel instead.
+        if style.drive < 1.2 {
+            ctx.stroke(Path(ellipseIn: CGRect(x: center.x - r * 0.7, y: center.y - r * 0.7, width: r * 1.4, height: r * 1.4)),
+                       with: .color(Color(white: 0.4).opacity(0.8)), lineWidth: r * 0.18)
+            return
+        }
         var c = ctx
         c.translateBy(x: center.x, y: center.y)
         c.rotate(by: .radians(turn * 2 * .pi * 22 / Double(r)))
@@ -98,6 +105,22 @@ struct SideCar: View {
 
     private func draw(_ ctx: inout GraphicsContext) {
         switch style.kind {
+        case .truck:
+            // A slow delivery truck: a big box, a cab in front, three wheels and a puff of smoke.
+            let puff = CGFloat((turn * 1.5).truncatingRemainder(dividingBy: 1))
+            ctx.fill(Path(ellipseIn: CGRect(x: 2 - puff * 10, y: 14 - puff * 12, width: 12 + puff * 10, height: 12 + puff * 10)),
+                     with: .color(Color(white: 0.55).opacity(0.6 * Double(1 - puff))))
+            box(&ctx, CGRect(x: 8, y: 22, width: 4, height: 16), 1, Color(white: 0.3))
+            box(&ctx, CGRect(x: 14, y: 20, width: 136, height: 76), 4, Color(white: 0.95))
+            box(&ctx, CGRect(x: 14, y: 56, width: 136, height: 8), 0, Color(red: 0.95, green: 0.55, blue: 0.12))
+            fill(&ctx, [p(152, 98), p(152, 40), p(186, 40), p(208, 66), p(208, 98)], Color(red: 0.95, green: 0.55, blue: 0.12))
+            fill(&ctx, [p(160, 64), p(160, 46), p(182, 46), p(198, 64)], glass)
+            box(&ctx, CGRect(x: 200, y: 76, width: 9, height: 9), 3, lamp)
+            box(&ctx, CGRect(x: 12, y: 96, width: 198, height: 6), 2, Color(white: 0.3))
+            wheel(&ctx, x: 40, r: 18)
+            wheel(&ctx, x: 82, r: 18)
+            wheel(&ctx, x: 182, r: 18)
+
         case .old:
             // A boxy 1970s sedan in faded beige, with chrome bumpers and a bit of rust.
             let paint = Color(red: 0.86, green: 0.78, blue: 0.60)
@@ -136,19 +159,6 @@ struct SideCar: View {
             wheel(&ctx, x: 56, r: 21)
             wheel(&ctx, x: 168, r: 21)
 
-        case .jeep:
-            let paint = Color(red: 0.38, green: 0.47, blue: 0.26)
-            box(&ctx, CGRect(x: 40, y: 26, width: 112, height: 36), 4, Color(red: 0.31, green: 0.39, blue: 0.21))
-            box(&ctx, CGRect(x: 48, y: 32, width: 46, height: 22), 3, glass)
-            box(&ctx, CGRect(x: 100, y: 32, width: 44, height: 22), 3, glass)
-            box(&ctx, CGRect(x: 44, y: 20, width: 104, height: 5), 2, Color(white: 0.25))
-            box(&ctx, CGRect(x: 14, y: 58, width: 192, height: 38), 6, paint)
-            dot(&ctx, p(14, 70), 16, Color(white: 0.12))
-            dot(&ctx, p(14, 70), 7, Color(white: 0.45))
-            box(&ctx, CGRect(x: 194, y: 66, width: 12, height: 10), 3, lamp)
-            wheel(&ctx, x: 62, r: 26, tread: true)
-            wheel(&ctx, x: 162, r: 26, tread: true)
-
         case .sports:
             let paint = Color(red: 0.98, green: 0.78, blue: 0.10)
             fill(&ctx, [p(4, 98), p(10, 82), p(70, 74), p(100, 54), p(150, 52), p(186, 72), p(214, 82), p(216, 98)], paint)
@@ -157,10 +167,13 @@ struct SideCar: View {
             box(&ctx, CGRect(x: 16, y: 64, width: 4, height: 16), 1, Color(white: 0.12))
             box(&ctx, CGRect(x: 30, y: 84, width: 170, height: 4), 2, Color(white: 0.12))
             box(&ctx, CGRect(x: 200, y: 84, width: 12, height: 6), 3, lamp)
+            // Race number.
+            dot(&ctx, p(146, 82), 9, Color.white)
+            ctx.draw(Text("7").font(.system(size: 13, weight: .heavy)).foregroundColor(Theme.ink), at: p(146, 82))
             wheel(&ctx, x: 52, r: 21, rim: Color(white: 0.3))
             wheel(&ctx, x: 172, r: 21, rim: Color(white: 0.3))
 
-        case .race:
+        case .formula:
             let paint = Color(red: 0.86, green: 0.12, blue: 0.14)
             box(&ctx, CGRect(x: 4, y: 50, width: 32, height: 8), 2, Color(white: 0.12))
             box(&ctx, CGRect(x: 17, y: 57, width: 6, height: 24), 1, Color(white: 0.12))
@@ -173,30 +186,19 @@ struct SideCar: View {
             wheel(&ctx, x: 48, r: 26, rim: Color(white: 0.3))
             wheel(&ctx, x: 178, r: 22, rim: Color(white: 0.3))
 
-        case .monster:
-            let paint = Color(red: 0.55, green: 0.32, blue: 0.80)
-            box(&ctx, CGRect(x: 40, y: 54, width: 140, height: 8), 3, Color(white: 0.55))
-            box(&ctx, CGRect(x: 108, y: 6, width: 72, height: 30), 6, Color(red: 0.45, green: 0.25, blue: 0.68))
-            box(&ctx, CGRect(x: 118, y: 11, width: 54, height: 18), 3, glass)
-            box(&ctx, CGRect(x: 14, y: 30, width: 192, height: 28), 8, paint)
-            box(&ctx, CGRect(x: 20, y: 32, width: 180, height: 4), 2, Color(red: 1, green: 0.55, blue: 0.1))
-            box(&ctx, CGRect(x: 194, y: 36, width: 12, height: 9), 3, lamp)
-            wheel(&ctx, x: 54, r: 38, tread: true)
-            wheel(&ctx, x: 168, r: 38, tread: true)
-
-        case .hover:
-            // No wheels: it floats, bobbing gently, with a glow under it and a jet behind.
-            let bob = CGFloat(sin(turn * 2 * .pi)) * 3
-            ctx.fill(Path(ellipseIn: CGRect(x: 40, y: 104, width: 150, height: 12)),
-                     with: .color(Color(red: 0.3, green: 0.9, blue: 1).opacity(0.45)))
-            var c = ctx
-            c.translateBy(x: 0, y: bob)
-            fill(&c, [p(24, 66), p(2, 74), p(24, 82)], Color(red: 1, green: 0.6, blue: 0.1))
-            fill(&c, [p(24, 70), p(12, 74), p(24, 78)], Color(red: 1, green: 0.95, blue: 0.5))
-            c.fill(Path(ellipseIn: CGRect(x: 70, y: 38, width: 90, height: 44)), with: .color(glass.opacity(0.9)))
-            box(&c, CGRect(x: 24, y: 60, width: 190, height: 30), 15, Color(red: 0.80, green: 0.82, blue: 0.90))
-            box(&c, CGRect(x: 40, y: 72, width: 160, height: 4), 2, Color(red: 0.3, green: 0.9, blue: 1))
-            box(&c, CGRect(x: 200, y: 66, width: 12, height: 7), 3, lamp)
+        case .rocket:
+            // A rocket flying just above the road, with a flickering flame.
+            let flicker = CGFloat(abs(sin(turn * 9)))
+            let tailX: CGFloat = 40
+            fill(&ctx, [p(tailX, 64), p(tailX - 30 - flicker * 14, 75), p(tailX, 86)], Color(red: 1, green: 0.5, blue: 0.1))
+            fill(&ctx, [p(tailX, 69), p(tailX - 16 - flicker * 8, 75), p(tailX, 81)], Color(red: 1, green: 0.95, blue: 0.55))
+            fill(&ctx, [p(52, 58), p(36, 44), p(70, 58)], Color(red: 0.85, green: 0.15, blue: 0.2))
+            fill(&ctx, [p(52, 92), p(36, 106), p(70, 92)], Color(red: 0.85, green: 0.15, blue: 0.2))
+            box(&ctx, CGRect(x: 40, y: 58, width: 140, height: 34), 10, Color(white: 0.93))
+            fill(&ctx, [p(176, 58), p(218, 75), p(176, 92)], Color(red: 0.85, green: 0.15, blue: 0.2))
+            dot(&ctx, p(146, 75), 9, Color(white: 0.4))
+            dot(&ctx, p(146, 75), 6.5, glass)
+            box(&ctx, CGRect(x: 60, y: 72, width: 70, height: 6), 3, Color(red: 0.85, green: 0.15, blue: 0.2))
         }
     }
 }
@@ -205,7 +207,7 @@ struct SideCar: View {
 struct CarPicker: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
-    @AppStorage("carStyle") private var carStyle = "old"
+    @AppStorage("carStyle") private var carStyle = "truck"
 
     var body: some View {
         let selected = CarStyle.named(carStyle).id
