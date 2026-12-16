@@ -184,7 +184,7 @@ struct CaptureView: View {
 
     private func count(_ read: PlateRead, info: CarInfo?, verified: Bool = true) {
         let wanted = store.targetLabel
-        let outcome = store.process(read, verified: verified)
+        let outcome = store.process(read, verified: verified, year: info?.year)
         if let cardID = outcome.cardID {
             // The celebration takes over; the camera resumes when it closes.
             if let info = info { store.attach(info, to: cardID) }
@@ -200,7 +200,13 @@ struct CaptureView: View {
         if let hint = PlateLogic.hint(for: read.digits) {
             text += "\n" + (lang == "he" ? hint.he : hint.en)
         }
-        show(text, good: good)
+        // What the registry says about this car: make, model, year, colour.
+        if let info = info {
+            let parts = [MakeName.display(info.make), info.model, info.year.map(String.init) ?? "", info.color]
+                .filter { !$0.isEmpty }
+            if !parts.isEmpty { text += "\n" + parts.joined(separator: " · ") }
+        }
+        show(text, good: good, seconds: info == nil ? 2.5 : 3.5)
     }
 
     /// Shows a note on the camera and goes straight back to scanning; the note fades by itself.

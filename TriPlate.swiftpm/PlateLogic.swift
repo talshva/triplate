@@ -208,7 +208,11 @@ enum PlateLogic {
                  example: "750834", oneIn: 816, count: 6_032),
         RareKind(points: 780, he: "לוחית היסטורית", en: "Historic plate",
                  heRule: "לוחית בת 5 ספרות בלבד, מימי הלוחיות הראשונות (12-345)", enRule: "A plate with only 5 digits, from the earliest plates (12-345)",
-                 example: "12345", oneIn: 7_846, count: 627)
+                 example: "12345", oneIn: 7_846, count: 627),
+        // Judged by the registry's year of manufacture, not by the digits.
+        RareKind(points: 120, he: "רכב ותיק", en: "Veteran car",
+                 heRule: "רכב שיוצר לפני 30 שנה או יותר, לפי שנת הייצור במאגר", enRule: "A vehicle made 30 or more years ago, by its year in the registry",
+                 example: "4518236", oneIn: 1_200, count: 4_000)
     ]
 
     private static var cachedKinds: (version: String?, kinds: [RareKind])?
@@ -230,6 +234,16 @@ enum PlateLogic {
         }
         cachedKinds = (version, list)
         return list
+    }
+
+    /// A car this old (by the registry's year of manufacture) is a "רכב ותיק".
+    static func isVeteran(year: Int?, at date: Date = Date()) -> Bool {
+        guard let year = year, year > 1880 else { return false }
+        return year <= Calendar.current.component(.year, from: date) - 30
+    }
+
+    static var veteranRarity: Rarity? {
+        kinds.first { $0.he == "רכב ותיק" }.map { Rarity(points: $0.points, he: $0.he, en: $0.en) }
     }
 
     static func rarity(of digits: String) -> Rarity? {

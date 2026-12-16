@@ -53,6 +53,11 @@ Checked against the game's own rules:
 | `750-834` | לוחית אספנות |
 | `12-345` | לוחית היסטורית |
 
+Veteran car: set the registry answer to **ותיק** (a 1993 car) and fake-read any plain plate,
+e.g. `12-345-89`. Expect the "רכב ותיק" card and pile. With **נמצא** (a 2021 car) the same plate is not rare.
+
+Every read with a registry answer also shows the car's make, model, year and colour under the message.
+
 A plate matching several kinds shows in every one of those piles but scores only its best kind.
 Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so they get a small rare bonus.
 

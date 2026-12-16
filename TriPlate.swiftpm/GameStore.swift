@@ -104,8 +104,14 @@ final class GameStore: ObservableObject {
         return hash.prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
-    func process(_ read: PlateRead, verified: Bool = true) -> ScanOutcome {
+    func process(_ read: PlateRead, verified: Bool = true, year: Int? = nil) -> ScanOutcome {
         var out = ScanOutcome()
+        // The plate's own pattern, or a veteran car (30+ years, from the registry), whichever is rarer.
+        var rarity = read.rarity
+        if verified, PlateLogic.isVeteran(year: year), let veteran = PlateLogic.veteranRarity,
+           veteran.points > (rarity?.points ?? 0) {
+            rarity = veteran
+        }
         let car = fingerprint(read.digits)
         let numbers = read.countingNumbers
         var card = CarCard()
@@ -157,7 +163,7 @@ final class GameStore: ObservableObject {
             out.lastSeen = saved.lastCars.count
         }
 
-        if let rare = read.rarity {
+        if let rare = rarity {
             out.rarity = rare
             if !saved.scoredCars.contains(car) {
                 // A plate the registry doesn't know may join the album, but it earns no points.

@@ -5,7 +5,7 @@ import SwiftUI
 final class DevLab: ObservableObject {
     static let shared = DevLab()
 
-    enum RegistryMode: String, CaseIterable { case auto, found, notFound, offline }
+    enum RegistryMode: String, CaseIterable { case auto, found, foundOld, notFound, offline }
     enum SplashStatus: String, CaseIterable { case auto, updating, updated, failed }
 
     /// What the registry answers. Not saved: every launch starts with real lookups.
@@ -19,6 +19,8 @@ final class DevLab: ObservableObject {
 
     /// The fake car the registry returns in "found" mode.
     static let fakeCar = CarInfo(make: "טויוטה יפן", model: "COROLLA", color: "לבן שנהב", year: 2021)
+    /// A veteran car (30+ years old), for the "רכב ותיק" kind.
+    static let fakeOldCar = CarInfo(make: "מיצובישי יפן", model: "LANCER", color: "כסף", year: 1993)
 
     /// The registry answer to use instead of a real lookup, if one is forced.
     static func forcedLookup() -> CarState? {
@@ -26,6 +28,7 @@ final class DevLab: ObservableObject {
         switch shared.registry {
         case .auto: return nil
         case .found: return .found(fakeCar)
+        case .foundOld: return .found(fakeOldCar)
         case .notFound: return .notFound
         case .offline: return .failed
         }
@@ -53,6 +56,7 @@ struct DevLabSection: View {
             Picker("", selection: $lab.registry) {
                 Text(t("אמיתי", "Real")).tag(DevLab.RegistryMode.auto)
                 Text(t("נמצא", "Found")).tag(DevLab.RegistryMode.found)
+                Text(t("ותיק", "Old car")).tag(DevLab.RegistryMode.foundOld)
                 Text(t("לא נמצא", "Not found")).tag(DevLab.RegistryMode.notFound)
                 Text(t("אין רשת", "Offline")).tag(DevLab.RegistryMode.offline)
             }

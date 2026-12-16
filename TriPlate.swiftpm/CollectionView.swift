@@ -71,6 +71,7 @@ struct RareShelf: View {
         var byKind: [String: [CarCard]] = [:]
         for card in cards {
             var names = card.plate.map { PlateLogic.matchingKinds(of: $0).map { PlateLogic.kinds[$0] }.filter { $0.points >= 20 }.map { $0.he } } ?? []
+            if PlateLogic.isVeteran(year: card.year, at: card.date), !names.contains("רכב ותיק") { names.append("רכב ותיק") }
             if names.isEmpty, let name = card.rareHe { names = [name] }
             for name in names { byKind[name, default: []].append(card) }
         }
