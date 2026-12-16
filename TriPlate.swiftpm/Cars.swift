@@ -18,12 +18,12 @@ struct CarStyle: Identifiable {
 
     static let all: [CarStyle] = [
         CarStyle(id: "truck", he: "משאית", en: "Truck", finds: 0, kind: .truck, drive: 2.2),
-        CarStyle(id: "old", he: "ותיקה", en: "Old timer", finds: 10, kind: .old, drive: 1.9),
-        CarStyle(id: "hatchback", he: "משפחתית", en: "Family car", finds: 50, kind: .hatchback, drive: 1.6),
-        CarStyle(id: "sedan", he: "חדשה", en: "New model", finds: 100, kind: .sedan, drive: 1.4),
-        CarStyle(id: "sports", he: "מכונית מרוץ", en: "Race car", finds: 250, kind: .sports, drive: 1.1),
-        CarStyle(id: "formula", he: "פורמולה", en: "Formula car", finds: 500, kind: .formula, drive: 0.9),
-        CarStyle(id: "rocket", he: "טיל", en: "Rocket", finds: 1000, kind: .rocket, drive: 0.7)
+        CarStyle(id: "old", he: "טוסטוס", en: "Jalopy", finds: 10, kind: .old, drive: 1.9),
+        CarStyle(id: "hatchback", he: "סובארו", en: "Subaru", finds: 50, kind: .hatchback, drive: 1.6),
+        CarStyle(id: "sedan", he: "משפחתית", en: "Family car", finds: 100, kind: .sedan, drive: 1.4),
+        CarStyle(id: "sports", he: "ספורט", en: "Sports car", finds: 250, kind: .sports, drive: 1.1),
+        CarStyle(id: "formula", he: "מירוץ", en: "Racer", finds: 500, kind: .formula, drive: 0.9),
+        CarStyle(id: "rocket", he: "רקטה", en: "Rocket", finds: 1000, kind: .rocket, drive: 0.7)
     ]
 
     static func named(_ id: String) -> CarStyle {
@@ -208,8 +208,8 @@ struct SideCar: View {
     }
 }
 
-/// The garage in settings: every car, the earned ones in colour and the rest locked. Players
-/// don't choose; the opening screen always shows the newest car they've earned.
+/// The garage in settings: every car, the earned ones in colour and the rest locked.
+/// Tap an earned car to put it on the opening screen; a newly earned car is chosen automatically.
 struct CarPicker: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
@@ -220,6 +220,7 @@ struct CarPicker: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
             ForEach(CarStyle.all) { style in
                 let unlocked = style.unlocked(finds: store.totalFinds, laps: store.laps)
+                Button(action: { if unlocked { carStyle = style.id } }) {
                 VStack(spacing: 4) {
                     ZStack {
                         Rectangle().fill(Theme.asphalt)
@@ -242,6 +243,8 @@ struct CarPicker: View {
                         .font(.caption2)
                         .foregroundColor(Theme.muted)
                 }
+                }
+                .buttonStyle(.plain)
             }
         }
     }

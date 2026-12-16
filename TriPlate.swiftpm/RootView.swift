@@ -90,8 +90,10 @@ struct RootView: View {
             withAnimation(.easeInOut(duration: 0.3)) { newCar = car }
         }
         .onAppear {
-            // Players can't pick: the opening shows the newest car they've earned.
-            carStyle = (CarStyle.all.last { $0.unlocked(finds: store.totalFinds, laps: store.laps) } ?? CarStyle.all[0]).id
+            // Keep the player's choice, unless it isn't earned (or no longer exists): then the newest earned car.
+            if !CarStyle.named(carStyle).unlocked(finds: store.totalFinds, laps: store.laps) || CarStyle.named(carStyle).id != carStyle {
+                carStyle = (CarStyle.all.last { $0.unlocked(finds: store.totalFinds, laps: store.laps) } ?? CarStyle.all[0]).id
+            }
         }
         .onChange(of: introSeen) { seen in
             // "Help" in settings starts the walkthrough again.
