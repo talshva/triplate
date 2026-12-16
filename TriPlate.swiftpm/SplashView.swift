@@ -10,11 +10,11 @@ struct SplashView: View {
     /// nil while downloading the latest registry numbers, then whether that worked.
     @State private var updated: Bool?
     @State private var start = Date()
-    private let delay = 0.3
-    private let duration = 2.6
+    private let delay = 0.2
+    private let duration = 1.6
     /// The 999 growing into the logo, and the name appearing; then a short hold.
-    private let outro = 1.3
-    private let hold = 0.7
+    private let outro = 0.8
+    private let hold = 0.4
 
     var body: some View {
         TimelineView(.animation) { timeline in
