@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: Unlockable cars for the opening animation
 
@@ -203,42 +204,103 @@ struct SideCar: View {
     }
 }
 
-/// Lets the player pick the car that drives across the opening screen.
+/// The garage in settings: every car, the earned ones in colour and the rest locked. Players
+/// don't choose; the opening screen always shows the newest car they've earned.
 struct CarPicker: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
     @AppStorage("carStyle") private var carStyle = "truck"
 
     var body: some View {
-        let selected = CarStyle.named(carStyle).id
+        let current = CarStyle.named(carStyle).id
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
             ForEach(CarStyle.all) { style in
                 let unlocked = style.unlocked(finds: store.totalFinds, laps: store.laps)
-                Button(action: { if unlocked { carStyle = style.id } }) {
-                    VStack(spacing: 4) {
-                        ZStack {
-                            Rectangle().fill(Theme.asphalt)
-                            SideCar(turn: 0, style: style)
-                                .scaleEffect(0.3)
-                                .frame(width: 66, height: 39)
-                                .opacity(unlocked ? 1 : 0.25)
-                                .saturation(unlocked ? 1 : 0)
-                            if !unlocked {
-                                Image(systemName: "lock.fill").foregroundColor(Theme.muted)
-                            }
+                VStack(spacing: 4) {
+                    ZStack {
+                        Rectangle().fill(Theme.asphalt)
+                        SideCar(turn: 0, style: style)
+                            .scaleEffect(0.3)
+                            .frame(width: 66, height: 39)
+                            .opacity(unlocked ? 1 : 0.25)
+                            .saturation(unlocked ? 1 : 0)
+                        if !unlocked {
+                            Image(systemName: "lock.fill").foregroundColor(Theme.muted)
                         }
-                        .frame(height: 44)
-                        .overlay(Rectangle().stroke(selected == style.id ? Theme.plate : Theme.line,
-                                                    lineWidth: selected == style.id ? 3 : 1))
-                        Text(unlocked ? (lang == "he" ? style.he : style.en)
-                                      : style.finds >= 1000 ? (lang == "he" ? "סיבוב שלם" : "Full lap")
-                                      : (lang == "he" ? "\(style.finds) מציאות" : "\(style.finds) finds"))
-                            .font(.caption2)
-                            .foregroundColor(unlocked ? Theme.chalk : Theme.muted)
                     }
+                    .frame(height: 44)
+                    .overlay(Rectangle().stroke(current == style.id ? Theme.plate : Theme.line,
+                                                lineWidth: current == style.id ? 3 : 1))
+                    Text(unlocked ? (lang == "he" ? style.he : style.en)
+                                  : style.finds >= 1000 ? (lang == "he" ? "סיבוב שלם" : "Full lap")
+                                  : (lang == "he" ? "\(style.finds) מציאות" : "\(style.finds) finds"))
+                        .font(.caption2)
+                        .foregroundColor(unlocked ? Theme.chalk : Theme.muted)
                 }
-                .buttonStyle(.plain)
             }
         }
+    }
+}
+
+/// Shown after the find that unlocks a car: the new car drives in and stops in the middle.
+struct CarUnlockView: View {
+    let car: CarStyle
+    let done: () -> Void
+    @AppStorage("lang") private var lang = "he"
+    @State private var start = Date()
+    @State private var leaving = false
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        return GeometryReader { geo in
+            TimelineView(.animation) { timeline in
+                let elapsed = timeline.date.timeIntervalSince(start)
+                // Drive in over 1.2 s, easing to a stop in the middle.
+                let x = min(max(elapsed / 1.2, 0), 1)
+                let arrive = 1 - pow(1 - x, 3)
+                let carX = -150 + (geo.size.width / 2 + 150) * arrive
+                let shown = min(max((elapsed - 1.0) / 0.4, 0), 1)
+                ZStack {
+                    Color.black.opacity(0.85)
+                    ConfettiView(count: 90).allowsHitTesting(false).opacity(shown)
+                    VStack(spacing: 14) {
+                        Text(t("רכב חדש!", "New car!"))
+                            .font(.system(size: 40, weight: .heavy, design: .rounded))
+                            .foregroundColor(Theme.plate)
+                            .opacity(shown)
+                            .scaleEffect(0.7 + 0.3 * shown)
+                        Rectangle().fill(Color.clear).frame(height: 150)
+                        Text(t(car.he, car.en))
+                            .font(.title.weight(.heavy))
+                            .foregroundColor(.white)
+                            .opacity(shown)
+                        Text(t("מעכשיו הוא יופיע במסך הפתיחה", "It will now drive across the opening screen"))
+                            .font(.subheadline)
+                            .foregroundColor(Theme.muted)
+                            .opacity(shown)
+                    }
+                    SideCar(turn: arrive * 2, style: car)
+                        .scaleEffect(1.3)
+                        .position(x: carX, y: geo.size.height / 2 + 8)
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+            }
+        }
+        .ignoresSafeArea()
+        .environment(\.layoutDirection, .leftToRight)
+        .opacity(leaving ? 0 : 1)
+        .contentShape(Rectangle())
+        .onTapGesture { finish() }
+        .onAppear {
+            start = Date()
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { finish() }
+        }
+    }
+
+    private func finish() {
+        guard !leaving else { return }
+        leaving = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { done() }
     }
 }

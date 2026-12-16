@@ -11,6 +11,10 @@ struct RootView: View {
     @AppStorage("appearance") private var appearance = "system"
     @State private var tab = 0
     @State private var coachStep = 0
+    /// The opening screen always shows the best car unlocked so far.
+    @AppStorage("carStyle") private var carStyle = "truck"
+    /// A car just unlocked, shown with its own animation after the find card.
+    @State private var newCar: CarStyle?
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -48,14 +52,35 @@ struct RootView: View {
                 }
                 .overlay {
                     if let id = store.celebration, let card = store.card(id) {
-                        CelebrationView(card: card) { store.celebration = nil }
-                            .id(id)
+                        CelebrationView(card: card) {
+                            store.celebration = nil
+                            // A find that unlocks a car (or the full lap, for the rocket) gets the garage moment.
+                            let car = card.lap != nil ? CarStyle.all.last
+                                : (card.number != nil ? CarStyle.unlocked(at: store.totalFinds) : nil)
+                            if let car {
+                                carStyle = car.id
+                                withAnimation(.easeInOut(duration: 0.3)) { newCar = car }
+                            }
+                        }
+                        .id(id)
+                    }
+                }
+                .overlay {
+                    if let car = newCar {
+                        CarUnlockView(car: car) {
+                            withAnimation(.easeInOut(duration: 0.3)) { newCar = nil }
+                        }
+                        .transition(.opacity)
                     }
                 }
             }
         }
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))
+        .onAppear {
+            // Players can't pick: the opening shows the newest car they've earned.
+            carStyle = (CarStyle.all.last { $0.unlocked(finds: store.totalFinds, laps: store.laps) } ?? CarStyle.all[0]).id
+        }
         .onChange(of: introSeen) { seen in
             // "Help" in settings starts the walkthrough again.
             if !seen {

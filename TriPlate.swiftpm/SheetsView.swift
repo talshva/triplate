@@ -130,7 +130,7 @@ struct SettingsView: View {
                         .pickerStyle(.segmented)
                     }
 
-                    group(t("הרכב במסך הפתיחה", "Car on the opening screen")) {
+                    group(t("המוסך שלכם", "Your garage")) {
                         CarPicker()
                     }
 
