@@ -161,9 +161,6 @@ struct SideCar: View {
             box(&ctx, CGRect(x: 12, y: 66, width: 196, height: 34), 14, paint)
             box(&ctx, CGRect(x: 196, y: 74, width: 12, height: 9), 4, lamp)
             box(&ctx, CGRect(x: 12, y: 72, width: 8, height: 12), 3, tail)
-            // Rear spoiler (the 100-finds car).
-            box(&ctx, CGRect(x: 50, y: 32, width: 34, height: 5), 2, Color(white: 0.12))
-            box(&ctx, CGRect(x: 64, y: 36, width: 4, height: 4), 1, Color(white: 0.12))
             wheel(&ctx, x: 60, r: 22)
             wheel(&ctx, x: 160, r: 22)
 
