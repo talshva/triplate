@@ -17,6 +17,7 @@ import urllib.request
 
 API = "https://data.gov.il/api/3/action/datastore_search"
 PAGE = 32000
+VETERAN_AGE = 30  # "רכב ותיק": made this many years ago or more
 MAIN = "053cea08-09bc-40ec-8f7a-156f0677aff3"      # private and light commercial
 PUBLIC = "cf29862d-ca25-4691-84f6-1be60dcb4a1e"    # buses and taxis
 IMPORT = "03adc637-b6fe-402b-9937-7c3d3afc9140"    # personal imports
@@ -219,11 +220,13 @@ def main(out_path):
 
     oldest = [9999, "?"]
     # "רכב ותיק": vehicles made 30 or more years ago, in the tables that give a year.
-    old_cut = datetime.date.today().year - 30
+    old_cut = datetime.date.today().year - VETERAN_AGE
     old_cars = [0]
+    other_years = collections.Counter()
 
     def count_old(r):
         y = r.get("shnat_yitzur") or 0
+        other_years[y] += 1
         if 1880 < y <= old_cut:
             old_cars[0] += 1
 
@@ -388,6 +391,11 @@ def main(out_path):
     for y, c in m["year"].items():  # the main table's years were counted with its facts
         if y and 1880 < y <= old_cut:
             old_cars[0] += c
+    all_years = m["year"] + other_years
+    this = datetime.date.today().year
+    for age in (25, 30, 35, 40, 45, 50):
+        c = sum(v for y, v in all_years.items() if y and 1880 < y <= this - age)
+        print(f"vehicles {age}+ years old: {c} (1 in {round(counted[0] / max(c, 1))})", file=sys.stderr)
     if old_cars[0]:
         one_in = round(counted[0] / old_cars[0])
         rare.append({"he": "רכב ותיק", "count": old_cars[0], "oneIn": one_in, "points": nice_points(one_in)})
