@@ -5,13 +5,13 @@ import SwiftUI
 /// grows into the logo plate and the name TriPlate appears above it.
 struct SplashView: View {
     let done: () -> Void
-    @AppStorage("carStyle") private var carStyle = "red"
+    @AppStorage("carStyle") private var carStyle = "old"
     @AppStorage("lang") private var lang = "he"
     /// nil while downloading the latest registry numbers, then whether that worked.
     @State private var updated: Bool?
     @State private var start = Date()
     private let delay = 0.2
-    private let duration = 1.0
+    private let duration = 1.5
     /// The 999 growing into the logo, and the name appearing; then a short hold.
     private let outro = 0.8
     private let hold = 1.0
@@ -111,9 +111,9 @@ private struct LoadingScene: View {
             }
             .frame(width: w, height: h)
 
-            // About 2.5 turns across the screen in the 1 s drive: slow enough
+            // About 3.5 turns (of a normal wheel) in the 1.5 s drive: slow enough
             // that the spokes don't seem to spin backwards (the wagon-wheel effect).
-            SideCar(turn: progress * 2.5, style: style)
+            SideCar(turn: progress * 3.5, style: style)
                 .scaleEffect(scale)
                 .position(x: carX, y: roadTop - 26 * scale)
 
@@ -156,64 +156,4 @@ private struct LoadingScene: View {
 private func ease(_ t: Double) -> Double {
     let x = min(max(t, 0), 1)
     return x * x * (3 - 2 * x)
-}
-
-/// A red car seen from the side, facing right.
-private struct SideCar: View {
-    /// How many turns the wheels have made.
-    let turn: Double
-    let style: CarStyle
-
-    var body: some View {
-        ZStack {
-            // Cabin and windows.
-            RoundedRectangle(cornerRadius: 22)
-                .fill(style.cabin)
-                .frame(width: 120, height: 52)
-                .offset(x: -8, y: -32)
-            HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color(red: 0.70, green: 0.88, blue: 0.98))
-                    .frame(width: 48, height: 30)
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color(red: 0.70, green: 0.88, blue: 0.98))
-                    .frame(width: 48, height: 30)
-            }
-            .offset(x: -8, y: -34)
-            // Body.
-            RoundedRectangle(cornerRadius: 18)
-                .fill(style.body)
-                .frame(width: 220, height: 52)
-            // Headlight and tail light.
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color(red: 1, green: 0.92, blue: 0.55))
-                .frame(width: 14, height: 10)
-                .offset(x: 103, y: -8)
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color(red: 1, green: 0.45, blue: 0.2))
-                .frame(width: 10, height: 12)
-                .offset(x: -105, y: -8)
-            wheel.offset(x: -62, y: 26)
-            wheel.offset(x: 64, y: 26)
-        }
-        .frame(width: 220, height: 130)
-    }
-
-    private var wheel: some View {
-        ZStack {
-            Circle()
-                .fill(Color(white: 0.1))
-                .frame(width: 48, height: 48)
-            Circle()
-                .fill(Color(white: 0.75))
-                .frame(width: 22, height: 22)
-            ForEach(0..<4, id: \.self) { i in
-                Rectangle()
-                    .fill(Color(white: 0.45))
-                    .frame(width: 4, height: 30)
-                    .rotationEffect(.degrees(Double(i) * 45))
-            }
-        }
-        .rotationEffect(.degrees(turn * 360))
-    }
 }

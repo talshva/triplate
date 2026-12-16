@@ -46,6 +46,23 @@ struct CelebrationView: View {
                             .background(Theme.go)
                             .opacity(showCard && !genie ? 1 : 0)
                     }
+                    if card.number != nil, let car = CarStyle.unlocked(at: store.totalFinds) {
+                        Label(t("רכב חדש נפתח: \(car.he)", "New car unlocked: \(car.en)"), systemImage: "car.fill")
+                            .font(.headline)
+                            .foregroundColor(Theme.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Theme.plate)
+                            .opacity(showCard && !genie ? 1 : 0)
+                    } else if card.lap != nil {
+                        Label(t("רכב חדש נפתח: \(CarStyle.all.last!.he)", "New car unlocked: \(CarStyle.all.last!.en)"), systemImage: "car.fill")
+                            .font(.headline)
+                            .foregroundColor(Theme.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Theme.plate)
+                            .opacity(showCard && !genie ? 1 : 0)
+                    }
                     Text(card.lap != nil ? t("+\(GameStore.lapBonus.formatted()) נק׳ · מתחילים שוב מ-000", "+\(GameStore.lapBonus.formatted()) pts · starting again from 000")
                                          : t("נכנס לאוסף…", "Adding to your collection…"))
                         .font(.subheadline)
