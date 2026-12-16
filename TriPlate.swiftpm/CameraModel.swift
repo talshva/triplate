@@ -24,6 +24,8 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private var flatVerdicts: [(time: Date, verdict: Character)] = []
     /// TEMP (testing): the candidate rule's verdict on each read in the last 2 s.
     private var ruleVotes: [(time: Date, block: Bool)] = []
+    /// Reads in the last 2 s that looked clearly like a screen (strict rule), for the silent ignore.
+    private var strictVotes: [(time: Date, screen: Bool)] = []
     @Published var maxZoom: CGFloat = 5
 
     let session = AVCaptureSession()
@@ -299,6 +301,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             acceptedBox = whole(found.box)
             seen = found.digits + "  (straightened)"
         }
+        var ignoredAsScreen = false
         if accepted != nil {
             var averageAI: Double?
             // TEMP (testing): the trained model's guess, shown first so it isn't cut off.
@@ -327,8 +330,21 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             seen = (wouldBlock ? "[BLOCK?] " : "[ok] ") + seen
             ruleVotes.append((now, wouldBlock))
             ruleVotes.removeAll { now.timeIntervalSince($0.time) > 2 }
+
+            // Silent screen filter. Strict on purpose, because a real car must never be held back:
+            // the AI average must be very high AND the camera must agree the plate is close, and
+            // that must hold on most reads of the last 2 s. Then this read simply doesn't count,
+            // with no message; a real car that misfires once is accepted a moment later.
+            let clearlyClose = lens < 0.66 || (zoomNow < 1.5 && size < 2.0)
+            strictVotes.append((now, (averageAI ?? 0) >= 0.9 && clearlyClose))
+            strictVotes.removeAll { now.timeIntervalSince($0.time) > 2 }
+            let screenReads = strictVotes.filter(\.screen).count
+            if strictVotes.count >= 4, Double(screenReads) >= 0.6 * Double(strictVotes.count) {
+                ignoredAsScreen = true
+                seen = "[ignored] " + seen
+            }
             // TEMP (testing): save a labelled sample for training, at most twice a second.
-            let label = UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off"
+            let label = UserDefaults.standard.bool(forKey: "devMode") ? (UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off") : "off"
             // At most 2 per plate, 2 s apart; the same plate is ignored for a minute after that.
             let key = accepted ?? ""
             sampled = sampled.filter { now.timeIntervalSince($0.value.last) < 60 }
@@ -347,7 +363,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             self.framesRead = count
             if !seen.isEmpty { self.lastText = seen }
         }
-        guard let digits = accepted else { return }
+        guard let digits = accepted, !ignoredAsScreen else { return }
 
         // Confirm only when two readings within a short time agree.
         votes.append((digits, now))
@@ -360,7 +376,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             votes.removeAll()
             // TEMP (testing): log the find itself, with how many reads of the last 2 s the
             // candidate rule would have blocked. This is the moment a real rule would decide.
-            let label = UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off"
+            let label = UserDefaults.standard.bool(forKey: "devMode") ? (UserDefaults.standard.string(forKey: SampleStore.labelKey) ?? "off") : "off"
             if SampleStore.labels.contains(label) {
                 let blocked = ruleVotes.filter(\.block).count
                 SampleStore.note(label: label, info: "FIND \(digits)  rule2s \(blocked)/\(ruleVotes.count)  last: " + seen

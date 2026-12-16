@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Header for a sheet: title and a close button.
 private struct SheetHeader: View {
@@ -93,6 +94,9 @@ struct SettingsView: View {
     @State private var draft = ""
     @State private var confirmReset = false
     @State private var testTarget = ""  // TEMP (testing)
+    /// Hidden developer mode: tap the About box 7 times to show or hide the testing tools.
+    @AppStorage("devMode") private var devMode = false
+    @State private var aboutTaps = 0
     @AppStorage(SampleStore.labelKey) private var sampleLabel = "off"  // TEMP (testing)
     @State private var sampleZip: URL?  // TEMP (testing)
     @State private var sampleCounts = (real: 0, screen: 0)  // TEMP (testing)
@@ -167,7 +171,22 @@ struct SettingsView: View {
                             .foregroundColor(Theme.chalk.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        aboutTaps += 1
+                        if aboutTaps >= 7 {
+                            aboutTaps = 0
+                            devMode.toggle()
+                            if !devMode {
+                                // Leaving developer mode: nothing keeps collecting or pretending.
+                                sampleLabel = "off"
+                                drive.simulate = false
+                            }
+                            UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        }
+                    }
 
+                    if devMode {
                     // TEMP (testing): choose the next number. Remove before release.
                     group(t("בדיקה: המספר הבא", "Testing: next number")) {
                         HStack {
@@ -232,6 +251,7 @@ struct SettingsView: View {
                         .foregroundColor(Theme.plate)
                     }
                     .onAppear(perform: refreshSamples)
+                    }
 
                     row(t("יציאה מהחשבון · בקרוב", "Log out · coming soon"), icon: "rectangle.portrait.and.arrow.right")
                         .opacity(0.45)

@@ -7,6 +7,7 @@ struct CaptureView: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var drive: DriveMonitor
     @AppStorage("lang") private var lang = "he"
+    @AppStorage("devMode") private var devMode = false
     @StateObject private var cam = CameraModel()
     @State private var pinchStart: CGFloat = 1
     @State private var note: String?
@@ -47,13 +48,15 @@ struct CaptureView: View {
                     .animation(.spring(response: 0.5, dampingFraction: 0.6), value: store.targetLabel)
 
                     cameraBox
-                    // TEMP (testing): what the reader last saw. Remove before release.
-                    Text(cam.lastText.isEmpty ? t("עדיין לא נקרא טקסט", "No text read yet") : cam.lastText)
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundColor(Theme.muted)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .environment(\.layoutDirection, .leftToRight)
+                    // TEMP (testing): what the reader last saw, in developer mode only.
+                    if devMode {
+                        Text(cam.lastText.isEmpty ? t("עדיין לא נקרא טקסט", "No text read yet") : cam.lastText)
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundColor(Theme.muted)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
                     zoomRow
                     factBox
 
