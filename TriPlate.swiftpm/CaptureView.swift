@@ -14,6 +14,8 @@ struct CaptureView: View {
     @State private var pinchStart: CGFloat = 1
     @State private var note: String?
     @State private var noteGood = false
+    /// The registry's details for the car just read, shown in their own box at the top of the camera.
+    @State private var carNote: CarInfo?
     @State private var confirmSkip = false
     @State private var noteToken = 0
     /// Where the player last tapped to focus, shown briefly as a square.
@@ -200,27 +202,49 @@ struct CaptureView: View {
         if let hint = PlateLogic.hint(for: read.digits) {
             text += "\n" + (lang == "he" ? hint.he : hint.en)
         }
-        // What the registry says about this car: make, model, year, colour.
-        if let info = info {
-            let parts = [MakeName.display(info.make), info.model, info.year.map(String.init) ?? "", info.color]
-                .filter { !$0.isEmpty }
-            if !parts.isEmpty { text += "\n" + parts.joined(separator: " · ") }
-        }
-        show(text, good: good, seconds: info == nil ? 2.5 : 3.5)
+        show(text, good: good, seconds: info == nil ? 2.5 : 3.5, car: info)
     }
 
     /// Shows a note on the camera and goes straight back to scanning; the note fades by itself.
-    private func show(_ text: String, good: Bool, seconds: Double = 2.5) {
+    private func show(_ text: String, good: Bool, seconds: Double = 2.5, car: CarInfo? = nil) {
         noteToken += 1
         let token = noteToken
-        withAnimation { note = text; noteGood = good }
+        withAnimation { note = text; noteGood = good; carNote = car }
         if good {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
         if store.celebration == nil { cam.resume() }
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
-            if token == noteToken { withAnimation { note = nil } }
+            if token == noteToken { withAnimation { note = nil; carNote = nil } }
         }
+    }
+
+    /// A small card with the registry's details: make and model, then year and colour.
+    private func carBox(_ car: CarInfo) -> some View {
+        let make = MakeName.display(car.make)
+        let second = [car.year.map(String.init) ?? "", car.color].filter { !$0.isEmpty }.joined(separator: " · ")
+        return HStack(spacing: 8) {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text([make, car.model].filter { !$0.isEmpty }.joined(separator: " "))
+                    .font(.subheadline.weight(.heavy))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if !second.isEmpty {
+                    Text(second)
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(Theme.ink.opacity(0.7))
+                        .lineLimit(1)
+                }
+            }
+            Image(systemName: "car.fill")
+                .font(.system(size: 18, weight: .bold))
+        }
+        .foregroundColor(Theme.ink)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Theme.chalk)
+        .overlay(Rectangle().stroke(Theme.ink, lineWidth: 2))
+        .frame(maxWidth: 240, alignment: .trailing)
     }
 
     private func message(_ o: ScanOutcome, wanted: String, read: PlateRead) -> (String, Bool) {
@@ -301,6 +325,13 @@ struct CaptureView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(8)
                         .environment(\.layoutDirection, .leftToRight)
+                    if let car = carNote {
+                        carBox(car)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                            .padding(10)
+                            .environment(\.layoutDirection, .leftToRight)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
                     if let note = note {
                         Text(note)
                             .font(.headline)
