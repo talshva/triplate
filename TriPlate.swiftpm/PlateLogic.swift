@@ -45,8 +45,9 @@ struct Rarity: Equatable {
     let points: Int
     let he: String
     let en: String
-    /// Rare enough to earn its own card in the album and a celebration.
-    var collectible: Bool { points >= 20 }
+    /// Rare enough to earn its own card in the album and a celebration. Veteran cars always are:
+    /// they're common in the registry (1 in ~150) but special to spot, so they get a card anyway.
+    var collectible: Bool { points >= 20 || he == "רכב ותיק" }
 }
 
 /// One row of the rare-plate table.
@@ -210,9 +211,9 @@ enum PlateLogic {
                  heRule: "לוחית בת 5 ספרות בלבד, מימי הלוחיות הראשונות (12-345)", enRule: "A plate with only 5 digits, from the earliest plates (12-345)",
                  example: "12345", oneIn: 7_846, count: 627),
         // Judged by the registry's year of manufacture, not by the digits.
-        RareKind(points: 120, he: "רכב ותיק", en: "Veteran car",
+        RareKind(points: 3, he: "רכב ותיק", en: "Veteran car",
                  heRule: "רכב שיוצר לפני 30 שנה או יותר, לפי שנת הייצור במאגר", enRule: "A vehicle made 30 or more years ago, by its year in the registry",
-                 example: "4518236", oneIn: 1_200, count: 4_000)
+                 example: "4518236", oneIn: 147, count: 33_404)
     ]
 
     private static var cachedKinds: (version: String?, kinds: [RareKind])?

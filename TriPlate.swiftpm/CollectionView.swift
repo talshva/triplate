@@ -70,12 +70,12 @@ struct RareShelf: View {
         // A card goes into every pile its plate matches; points were given for its best match only.
         var byKind: [String: [CarCard]] = [:]
         for card in cards {
-            var names = card.plate.map { PlateLogic.matchingKinds(of: $0).map { PlateLogic.kinds[$0] }.filter { $0.points >= 20 }.map { $0.he } } ?? []
+            var names = card.plate.map { PlateLogic.matchingKinds(of: $0).map { PlateLogic.kinds[$0] }.filter { $0.points >= 20 || $0.he == "רכב ותיק" }.map { $0.he } } ?? []
             if PlateLogic.isVeteran(year: card.year, at: card.date), !names.contains("רכב ותיק") { names.append("רכב ותיק") }
             if names.isEmpty, let name = card.rareHe { names = [name] }
             for name in names { byKind[name, default: []].append(card) }
         }
-        var out = PlateLogic.kinds.filter { $0.points >= 20 }.map { kind in
+        var out = PlateLogic.kinds.filter { $0.points >= 20 || $0.he == "רכב ותיק" }.map { kind in
             Pile(id: kind.he, kind: kind, he: kind.he, en: kind.en, cards: byKind[kind.he] ?? [])
         }
         // Cards from kinds that no longer exist keep a pile of their own.
