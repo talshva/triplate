@@ -221,7 +221,7 @@ struct CaptureView: View {
 
     /// A small card with the registry's details: make and model, then year and colour.
     private func carBox(_ car: CarInfo) -> some View {
-        let make = MakeName.display(car.make)
+        let make = MakeName.display(car.make, model: car.model)
         let second = [car.year.map(String.init) ?? "", car.color].filter { !$0.isEmpty }.joined(separator: " · ")
         return HStack(spacing: 8) {
             VStack(alignment: .trailing, spacing: 2) {

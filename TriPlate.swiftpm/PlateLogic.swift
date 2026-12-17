@@ -437,6 +437,27 @@ enum MakeName {
         s.filter { $0.isLetter }
     }
 
+    /// Brands the registry files under their parent company: Jeeps, Dodges and RAMs appear as
+    /// "קרייזלר ארה"ב". The model name tells which one it really is.
+    private static let modelBrands: [(models: [String], he: String)] = [
+        (["GRAND CHEROKEE", "CHEROKEE", "WRANGLER", "COMPASS", "RENEGADE", "GLADIATOR", "COMMANDER",
+          "PATRIOT", "LIBERTY", "AVENGER JEEP", "WAGONEER"], "ג׳יפ"),
+        (["DURANGO", "CHALLENGER", "CHARGER", "JOURNEY", "CALIBER", "NITRO", "AVENGER", "VIPER"], "דודג׳"),
+        (["RAM"], "ראם")
+    ]
+
+    /// The make to show, using the model name to correct parent-company entries.
+    static func display(_ raw: String, model: String) -> String {
+        let m = model.uppercased()
+        if let brand = modelBrands.first(where: { $0.models.contains { m.hasPrefix($0) || m.contains(" " + $0) } }) {
+            let shown = display(raw)
+            // Keep the country the registry gives (e.g. ארה"ב), with the real brand in front.
+            let country = countries.first { shown.hasSuffix(" " + $0) }
+            return country.map { brand.he + " " + $0 } ?? brand.he
+        }
+        return display(raw)
+    }
+
     static func display(_ raw: String) -> String {
         let words = raw.split(separator: " ").map(String.init)
         guard words.count >= 2 else { return brandFixes[raw] ?? raw }
