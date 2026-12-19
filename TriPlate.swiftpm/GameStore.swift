@@ -294,6 +294,7 @@ final class GameStore: ObservableObject {
     }
 
     func reset() {
+        PlateCrops.deleteAll()
         saved = Saved()
         save()
     }

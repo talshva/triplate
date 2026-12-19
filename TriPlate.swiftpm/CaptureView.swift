@@ -214,6 +214,10 @@ struct CaptureView: View {
     private func count(_ read: PlateRead, info: CarInfo?, verified: Bool = true) {
         let wanted = store.targetLabel
         let outcome = store.process(read, verified: verified, year: info?.year)
+        // Rare cards keep a photo of the plate.
+        if let id = outcome.cardID, store.card(id)?.rareHe != nil, let crop = cam.foundCrop {
+            PlateCrops.save(crop, for: id)
+        }
         if let cardID = outcome.cardID {
             // The celebration takes over; the camera resumes when it closes.
             if let info = info { store.attach(info, to: cardID) }

@@ -179,6 +179,15 @@ struct StickerCard: View {
                     .padding(.vertical, 2)
                     .background(Theme.go)
             }
+            if let photo = PlateCrops.image(for: card.id) {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(height: large ? 110 : 52)
+                    .frame(maxWidth: .infinity)
+                    .clipped()
+                    .overlay(Rectangle().stroke(Theme.ink, lineWidth: large ? 2 : 1))
+            }
             if let plate = card.plate {
                 PlateView(read: PlateRead(digits: plate), size: large ? 30 : 14, boxes: card.number != nil)
             } else if let number = card.number {

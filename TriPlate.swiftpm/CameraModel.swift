@@ -9,6 +9,8 @@ import Vision
 final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureDepthDataOutputDelegate {
     @Published var denied = false
     @Published var found: PlateRead?
+    /// A JPEG crop of the plate (and a little around it) from the moment it was confirmed.
+    var foundCrop: Data?
     @Published var lastText = ""
     @Published var framesRead = 0
     @Published var torchOn = false
@@ -77,7 +79,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     /// Test lab: hand the app a plate as if the camera had just confirmed it.
     func inject(_ read: PlateRead) {
         videoQueue.async { self.paused = true }
-        DispatchQueue.main.async { self.found = read }
+        DispatchQueue.main.async { self.foundCrop = nil; self.found = read }
     }
 
     func resume() {
@@ -388,11 +390,29 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 SampleStore.note(label: label, info: "FIND \(digits)  rule2s \(blocked)/\(ruleVotes.count)  last: " + seen
                                  + String(format: "  zoom %.1f", zoomNow))
             }
+            let crop = plateCrop(pixels, rect: acceptedBox)
             DispatchQueue.main.async {
+                self.foundCrop = crop
                 self.found = PlateRead(digits: digits)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             }
         }
+    }
+
+    /// The plate with a little of the car around it, at most 640 px, as JPEG.
+    private func plateCrop(_ pixels: CVPixelBuffer, rect: CGRect) -> Data? {
+        let image = CIImage(cvPixelBuffer: pixels)
+        let size = image.extent.size
+        var box = CGRect(x: rect.minX * size.width, y: rect.minY * size.height,
+                         width: rect.width * size.width, height: rect.height * size.height)
+        box = box.insetBy(dx: -box.width * 0.25, dy: -box.height * 0.9).intersection(image.extent)
+        guard box.width > 16, box.height > 16 else { return nil }
+        let scale = min(1, 640 / max(box.width, box.height))
+        let crop = image.cropped(to: box)
+            .transformed(by: CGAffineTransform(translationX: -box.minX, y: -box.minY))
+            .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        return ciContext.jpegRepresentation(of: crop, colorSpace: CGColorSpaceCreateDeviceRGB(),
+                                            options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.8])
     }
 
     // MARK: TEMP (testing): more measurements for the screen check, logged only
