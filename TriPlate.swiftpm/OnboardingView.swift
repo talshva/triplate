@@ -162,10 +162,10 @@ struct TermsView: View {
 
     private var points: [(icon: String, he: String, en: String)] {
         [
-            ("face.smiling", "המשחק נועד להנאה בלבד. הכיף הוא למצוא את הלוחיות בעצמכם, ברחוב.\nצילום מסך, תמונות של אחרים או תמונות שנוצרו בבינה מלאכותית לא יעזרו לכם לנצח, רק יקלקלו את המשחק לכולם.",
-             "The game is just for fun. The fun is finding the plates yourself, on the street.\nScreenshots, other people's photos or AI-generated images won't help you win; they only spoil the game for everyone."),
-            ("camera.fill", "התמונות נקראות על הטלפון ולא נשמרות ולא נשלחות. רק מספר הלוחית נשלח למאגר הרכב הפתוח של משרד התחבורה, כדי להציג את פרטי הרכב (בלי פרטי בעלים). מספר מלא נשמר רק בלוחיות נדירות, ורק על הטלפון.",
-             "Pictures are read on the phone and are never saved or sent. Only the plate number is sent to the Transport Ministry's open vehicle registry, to show the car's details (no owner details). A full number is kept only for rare plates, and only on the phone."),
+            ("face.smiling", "המשחק נועד להנאה בלבד. הכיף הוא למצוא את הלוחיות בעצמכם, ברחוב.\nצילום מסך, תמונות של אחרים או תמונות שנוצרו בבינה מלאכותית לא יעזרו לכם לנצח, רק יקלקלו את המשחק לכולם.\nרמאות מאומתת בטבלה המקוונת מאפסת את הנקודות.",
+             "The game is just for fun. The fun is finding the plates yourself, on the street.\nScreenshots, other people's photos or AI-generated images won't help you win; they only spoil the game for everyone.\nConfirmed cheating on the online board resets your points."),
+            ("camera.fill", "התמונות נקראות על הטלפון ולא נשלחות. רק מספר הלוחית נשלח למאגר הרכב הפתוח של משרד התחבורה, כדי להציג את פרטי הרכב (בלי פרטי בעלים). בלוחיות נדירות נשמרים על הטלפון המספר המלא ותמונה קטנה של הלוחית, לאלבום שלכם.",
+             "Pictures are read on the phone and are not sent anywhere. Only the plate number is sent to the Transport Ministry's open vehicle registry, to show the car's details (no owner details). For rare plates, the full number and a small photo of the plate are kept on the phone, for your album."),
             ("car.fill", "אסור להשתמש באפליקציה בזמן נהיגה. לחיצה על \"אני לא הנהג/ת\" היא אישור שלכם שאינכם נוהגים, והאחריות על השימוש בזמן נסיעה היא שלכם בלבד.",
              "Never use the app while driving. Tapping \"I'm not the driver\" is your confirmation that you are not driving, and you alone are responsible for using it in a moving car."),
             ("hand.raised.fill", "צלמו רק לוחיות שרואים ממקום ציבורי. בלי להטריד אנשים ובלי להיכנס לשטח פרטי.",
