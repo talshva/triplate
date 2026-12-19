@@ -66,31 +66,27 @@ struct CaptureView: View {
                             .foregroundColor(Theme.muted)
                         if !store.finished {
                             difficultyMeter(t)
-                            // Skip the current number, using one from the bank.
-                            Button { confirmSkip = true } label: {
-                                Label(t("דילוג · \(store.skips)", "Skip · \(store.skips)"), systemImage: "forward.end.fill")
-                                    .font(.caption.weight(.bold))
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .foregroundColor(store.skips > 0 ? Theme.ink : Theme.muted)
-                                    .background(store.skips > 0 ? Theme.plate : Theme.line)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(store.skips == 0)
-                            .overlay(alignment: .leading) {
-                                // Skip shop: buy one more with points.
+                            // Skip the current number from the bank, or buy one more with points (+).
+                            HStack(spacing: 8) {
+                                Button { confirmSkip = true } label: {
+                                    Label(t("דילוג · \(store.skips)", "Skip · \(store.skips)"), systemImage: "forward.end.fill")
+                                        .font(.caption.weight(.bold))
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .foregroundColor(store.skips > 0 ? Theme.ink : Theme.muted)
+                                        .background(store.skips > 0 ? Theme.plate : Theme.line)
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(store.skips == 0)
                                 Button { confirmBuySkip = true } label: {
                                     Image(systemName: "plus")
                                         .font(.caption.weight(.heavy))
-                                        .frame(width: 30, height: 30)
+                                        .frame(width: 30, height: 28)
                                         .foregroundColor(store.points >= store.skipPrice ? Theme.ink : Theme.muted)
                                         .background(store.points >= store.skipPrice ? Theme.plate : Theme.line)
                                 }
                                 .buttonStyle(.plain)
-                                .offset(x: -40)
-                                .environment(\.layoutDirection, .leftToRight)
                             }
-                            .environment(\.layoutDirection, .leftToRight)
                             .confirmationDialog(t("לקנות דילוג?", "Buy a skip?"), isPresented: $confirmBuySkip, titleVisibility: .visible) {
                                 if store.points >= store.skipPrice {
                                     Button(t("קונים ב-\(store.skipPrice.formatted()) נקודות", "Buy for \(store.skipPrice.formatted()) points")) {
