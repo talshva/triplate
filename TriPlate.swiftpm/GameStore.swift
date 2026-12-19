@@ -50,6 +50,8 @@ final class GameStore: ObservableObject {
         var target = 0
         /// Completed laps of 000 to 999. Optional so that older saves still load.
         var laps: Int?
+        /// Skips bought with points this lap; each one costs more. Optional for older saves.
+        var skipsBought: Int?
         /// Skips in the bank. Starts at 5; 3 different cars with the previous number add one.
         var skips = GameStore.startingSkips
         var points = 0
@@ -94,6 +96,23 @@ final class GameStore: ObservableObject {
     var targetLabel: String { GameStore.label(min(saved.target, 999)) }
     var laps: Int { saved.laps ?? 0 }
     var skips: Int { saved.skips }
+
+    /// Skip shop: the first skip of a lap costs 500 points (about 5 finds), each further one 250 more.
+    static let skipBasePrice = 500
+    static let skipPriceStep = 250
+    var skipPrice: Int { GameStore.skipBasePrice + GameStore.skipPriceStep * (saved.skipsBought ?? 0) }
+
+    /// Buy a skip with points. Returns false if there aren't enough.
+    @discardableResult
+    func buySkip() -> Bool {
+        let price = skipPrice
+        guard saved.points >= price else { return false }
+        saved.points -= price
+        saved.skips += 1
+        saved.skipsBought = (saved.skipsBought ?? 0) + 1
+        save()
+        return true
+    }
     var points: Int { saved.points }
     var cards: [CarCard] { saved.cards }
     var lastSeen: Int { saved.lastCars.count }
@@ -140,6 +159,7 @@ final class GameStore: ObservableObject {
                     // A full lap: big bonus, then the hunt starts again from 000.
                     let lap = (saved.laps ?? 0) + 1
                     saved.laps = lap
+                    saved.skipsBought = 0  // a new lap, fresh prices
                     saved.target = 0
                     saved.findCars = []
                     saved.skipped = []

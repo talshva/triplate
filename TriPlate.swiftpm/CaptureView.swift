@@ -14,6 +14,7 @@ struct CaptureView: View {
     @State private var pinchStart: CGFloat = 1
     @State private var note: String?
     @State private var noteGood = false
+    @State private var confirmBuySkip = false
     /// The registry's details for the car just read, shown in their own box at the top of the camera.
     @State private var carNote: CarInfo?
     @State private var confirmSkip = false
@@ -76,6 +77,36 @@ struct CaptureView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(store.skips == 0)
+                            .overlay(alignment: .leading) {
+                                // Skip shop: buy one more with points.
+                                Button { confirmBuySkip = true } label: {
+                                    Image(systemName: "plus")
+                                        .font(.caption.weight(.heavy))
+                                        .frame(width: 30, height: 30)
+                                        .foregroundColor(store.points >= store.skipPrice ? Theme.ink : Theme.muted)
+                                        .background(store.points >= store.skipPrice ? Theme.plate : Theme.line)
+                                }
+                                .buttonStyle(.plain)
+                                .offset(x: -40)
+                                .environment(\.layoutDirection, .leftToRight)
+                            }
+                            .environment(\.layoutDirection, .leftToRight)
+                            .confirmationDialog(t("לקנות דילוג?", "Buy a skip?"), isPresented: $confirmBuySkip, titleVisibility: .visible) {
+                                if store.points >= store.skipPrice {
+                                    Button(t("קונים ב-\(store.skipPrice.formatted()) נקודות", "Buy for \(store.skipPrice.formatted()) points")) {
+                                        if store.buySkip() {
+                                            show(t("קיבלתם דילוג! יש לכם \(store.skips)", "Skip bought! You have \(store.skips)"), good: true)
+                                        }
+                                    }
+                                }
+                                Button(t("ביטול", "Cancel"), role: .cancel) {}
+                            } message: {
+                                Text(store.points >= store.skipPrice
+                                     ? t("דילוג עולה \(store.skipPrice.formatted()) נקודות. כל דילוג נוסף באותו סיבוב יקר יותר ב-\(GameStore.skipPriceStep).",
+                                         "A skip costs \(store.skipPrice.formatted()) points. Each further skip this lap costs \(GameStore.skipPriceStep) more.")
+                                     : t("דילוג עולה \(store.skipPrice.formatted()) נקודות, ויש לכם \(store.points.formatted()).",
+                                         "A skip costs \(store.skipPrice.formatted()) points, and you have \(store.points.formatted())."))
+                            }
                         }
                         ProgressView(value: Double(min(store.target, 1000)), total: 1000)
                             .tint(Theme.go)
