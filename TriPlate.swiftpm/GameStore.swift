@@ -21,6 +21,8 @@ struct CarCard: Codable, Identifiable, Equatable {
     var lap: Int?
     /// True when the plate was not in the registry and the player confirmed it by hand.
     var unverified: Bool?
+    /// True when this find filled in a number the player had skipped earlier in the lap.
+    var recovered: Bool?
 }
 
 /// What one scan did to the game.
@@ -170,6 +172,21 @@ final class GameStore: ObservableObject {
                 } else {
                     saved.target += 1
                 }
+            }
+        } else if let gap = (saved.skipped ?? []).first(where: { numbers.contains(GameStore.label($0)) }) {
+            // A number skipped earlier in this lap turned up after all: fill the hole in the wall.
+            if saved.findCars.contains(car) {
+                out.alreadyUsed = true
+            } else {
+                out.foundNumber = GameStore.label(gap)
+                saved.findCars.append(car)
+                saved.skipped = (saved.skipped ?? []).filter { $0 != gap }
+                let worth = read.digits.count == 8 ? GameStore.newPlatePoints : GameStore.oldPlatePoints
+                saved.points += worth
+                card.number = out.foundNumber
+                card.points += worth
+                card.recovered = true
+                keepCard = true
             }
         } else if let previous = previous, numbers.contains(GameStore.label(previous)) {
             out.lastNumber = GameStore.label(previous)

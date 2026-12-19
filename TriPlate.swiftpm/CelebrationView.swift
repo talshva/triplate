@@ -15,6 +15,7 @@ struct CelebrationView: View {
     var body: some View {
         let t = Wording(he: lang == "he")
         let title = card.lap != nil ? t("סיבוב שלם! 000 עד 999", "Full lap! 000 to 999")
+            : card.recovered == true ? t("השלמתם את \(card.number ?? "")!", "You filled in \(card.number ?? "")!")
             : (card.number.map { t("מצאתם את \($0)!", "You found \($0)!") } ?? t("לוחית נדירה!", "Rare plate!"))
         return GeometryReader { geo in
             ZStack {
@@ -26,9 +27,19 @@ struct CelebrationView: View {
                 VStack(spacing: 18) {
                     Text(title)
                         .font(.system(size: 36, weight: .heavy, design: .rounded))
-                        .foregroundColor(Theme.plate)
+                        .foregroundColor(card.recovered == true ? Theme.go : Theme.plate)
                         .scaleEffect(showCard ? 1 : 0.4)
                         .opacity(genie ? 0 : 1)
+                    if card.recovered == true {
+                        // A different touch for a skipped number found later.
+                        Label(t("מספר שדילגתם עליו · החור בקיר נסגר", "A number you skipped · the gap is filled"), systemImage: "checkmark.seal.fill")
+                            .font(.headline)
+                            .foregroundColor(Theme.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Theme.go)
+                            .opacity(genie ? 0 : 1)
+                    }
                     StickerCard(card: card, large: true)
                         .frame(width: min(270, geo.size.width - 60))
                         .rotationEffect(.degrees(showCard && !genie ? -3 : 0))

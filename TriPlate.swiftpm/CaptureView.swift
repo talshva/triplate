@@ -98,8 +98,8 @@ struct CaptureView: View {
                                 Button(t("ביטול", "Cancel"), role: .cancel) {}
                             } message: {
                                 Text(store.points >= store.skipPrice
-                                     ? t("דילוג עולה \(store.skipPrice.formatted()) נקודות. כל דילוג נוסף באותו סיבוב יקר יותר ב-\(GameStore.skipPriceStep).",
-                                         "A skip costs \(store.skipPrice.formatted()) points. Each further skip this lap costs \(GameStore.skipPriceStep) more.")
+                                     ? t("דילוג עולה \(store.skipPrice.formatted()) נקודות.",
+                                         "A skip costs \(store.skipPrice.formatted()) points.")
                                      : t("דילוג עולה \(store.skipPrice.formatted()) נקודות, ויש לכם \(store.points.formatted()).",
                                          "A skip costs \(store.skipPrice.formatted()) points, and you have \(store.points.formatted())."))
                             }
