@@ -87,6 +87,19 @@ enum NumberStats {
     }
 
     /// Position of a number when all 1,000 are sorted from rarest (1) to most common (1,000).
+    /// Difficulty 1 (very easy) to 5 (very hard), by the share of the registry that carries the
+    /// number, so it keeps working as the registry grows.
+    static func difficulty(_ number: Int) -> Int {
+        let perMillion = Double(carsWith(number)) / max(Double(total), 1) * 1_000_000
+        switch perMillion {
+        case ..<508: return 5    // < ~2,500 of 4.92M (010-099, 950-999)
+        case ..<915: return 4    // < ~4,500 (900-949, rare 1xx-8xx)
+        case ..<1179: return 3   // < ~5,800
+        case ..<4065: return 2   // < ~20,000
+        default: return 1        // x01-x05
+        }
+    }
+
     static func rarityRank(_ number: Int) -> Int {
         let count = carsWith(number)
         let all = cars

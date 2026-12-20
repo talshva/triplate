@@ -46,6 +46,12 @@ final class GameStore: ObservableObject {
     static let newPlatePoints = 75
     /// A lap is a thousand finds of steady effort, so it is worth more than any single lucky plate.
     static let lapBonus = 500_000
+    /// The rarest numbers (difficulty "very hard", e.g. 010-099) are worth half as much again.
+    static let veryHardBonus = 1.5
+    static func findPoints(_ number: Int, eightDigit: Bool) -> Int {
+        let base = eightDigit ? newPlatePoints : oldPlatePoints
+        return NumberStats.difficulty(number) == 5 ? Int(Double(base) * veryHardBonus) : base
+    }
     static let sightingsForSkip = 3
 
     struct Saved: Codable {
@@ -152,7 +158,7 @@ final class GameStore: ObservableObject {
                 saved.findCars.append(car)
                 saved.lastCars = [car]
                 saved.skipGivenForLast = false
-                let worth = read.digits.count == 8 ? GameStore.newPlatePoints : GameStore.oldPlatePoints
+                let worth = GameStore.findPoints(saved.target, eightDigit: read.digits.count == 8)
                 saved.points += worth
                 card.number = out.foundNumber
                 card.points += worth
@@ -181,7 +187,7 @@ final class GameStore: ObservableObject {
                 out.foundNumber = GameStore.label(gap)
                 saved.findCars.append(car)
                 saved.skipped = (saved.skipped ?? []).filter { $0 != gap }
-                let worth = read.digits.count == 8 ? GameStore.newPlatePoints : GameStore.oldPlatePoints
+                let worth = GameStore.findPoints(gap, eightDigit: read.digits.count == 8)
                 saved.points += worth
                 card.number = out.foundNumber
                 card.points += worth
