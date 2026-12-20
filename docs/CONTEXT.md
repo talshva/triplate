@@ -89,3 +89,12 @@ Grey test line, the "בדיקה: המספר הבא" field, the driving simulatio
 - The repo is public: `talshva/triplate`. `gh` works for Actions.
 - The Mac bridge (when online) reaches `~/Downloads` and `~/code/triplate`. The Mac's built-in browser can query data.gov.il; the Mac shell is blocked by a proxy.
 - None of the Swift is compiled in the cloud. Tal builds it and sends screenshots.
+
+## Plan after the $99 Apple account + Firebase (decided Dec 2026)
+- Infra: move from .swiftpm to a regular Xcode project on the new Team ID; Dev app (`com.talshva.triplate.dev`, DEV icon, test tools under `#if DEBUG`) beside the real app; two Firebase projects (dev/prod); App Check + App Attest; TestFlight.
+- Opt-in online board: sign in with Apple/Google + terms; intro step inviting players to join. Unverified plates never on the board.
+- Public profile (ProfileView) with the rare-plate photo wall. Photos: plate crop only, no location or exact time; report/remove button. Confirmed cheating resets points.
+- Optional GPS: coarse area, 3-digit numbers only, delayed ("003 found within 1 km"); "how many players found this number".
+- Team hunt: invite pop-up after the intro and in settings, shared by link (WhatsApp). Up to 4 players. A new team starts at 000. Any member's find moves the shared target; points and rare plates stay personal; one car counts once per team; the team wall shows who found what. Board has Players and Teams tabs. Each player's solo hunt is kept: joining a team pauses it, leaving returns to it; switching teams = leave + join.
+- Anti-cheat stays silent: screen filter, registry, community reports. Train only on Tal's labelled samples.
+- Later: App Store, Android, bigger profile/gallery, remove TEMP tools when Tal says.
