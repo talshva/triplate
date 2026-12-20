@@ -105,10 +105,15 @@ final class GameStore: ObservableObject {
     var laps: Int { saved.laps ?? 0 }
     var skips: Int { saved.skips }
 
-    /// Skip shop: the first skip of a lap costs 500 points (about 5 finds), each further one 250 more.
+    /// Skip shop: the first skip of a lap costs 500 points (about 5 finds), each further one 250 more;
+    /// half price on a very hard number.
     static let skipBasePrice = 500
     static let skipPriceStep = 250
-    var skipPrice: Int { GameStore.skipBasePrice + GameStore.skipPriceStep * (saved.skipsBought ?? 0) }
+    /// Half price while the target is a "very hard" number (010-099, 950-999).
+    var skipPrice: Int {
+        let full = GameStore.skipBasePrice + GameStore.skipPriceStep * (saved.skipsBought ?? 0)
+        return !finished && NumberStats.difficulty(target) == 5 ? full / 2 : full
+    }
 
     /// Buy a skip with points. Returns false if there aren't enough.
     @discardableResult
