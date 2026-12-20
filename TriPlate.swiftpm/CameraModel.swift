@@ -374,10 +374,10 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         guard let digits = accepted, !ignoredAsScreen else { return }
 
         // Confirm only when the last two readings agree back to back, and that number is the
-        // clear majority of the last 2.5 s. One misread digit then can't slip through: a tilted
+        // clear majority of the last second (older reads are forgotten). One misread digit then can't slip through: a tilted
         // plate that flickers between 7737737 and 7737731 waits until it settles.
         votes.append((digits, now))
-        votes.removeAll { now.timeIntervalSince($0.time) > 2.5 }
+        votes.removeAll { now.timeIntervalSince($0.time) > 1.0 }
         recent = recent.filter { now.timeIntervalSince($0.value) < 6 }
         if recent[digits] != nil { return }
         let lastTwoAgree = votes.count >= 2 && votes[votes.count - 2].digits == digits
