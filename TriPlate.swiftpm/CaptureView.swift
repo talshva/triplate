@@ -393,14 +393,17 @@ struct CaptureView: View {
     /// How hard the number is to find, from how many registered vehicles carry it:
     /// five steps by its place among all 1,000 numbers (rarest first).
     private func difficultyMeter(_ t: Wording) -> some View {
-        let rank = NumberStats.rarityRank(store.target)
+        // By how many registered vehicles carry the number (share of the
+        // whole registry, so it keeps working as the registry grows).
+        let total = max(Double(NumberStats.total), 1)
+        let perMillion = Double(NumberStats.carsWith(store.target)) / total * 1_000_000
         let level: Int  // 1 easiest ... 5 hardest
-        switch rank {
-        case ...50: level = 5
-        case ...250: level = 4
-        case ...750: level = 3
-        case ...950: level = 2
-        default: level = 1
+        switch perMillion {
+        case ..<508: level = 5    // < ~2,500 of 4.92M (010-099, 950-999)
+        case ..<915: level = 4    // < ~4,500 (900-949, rare 1xx-8xx)
+        case ..<1179: level = 3   // < ~5,800
+        case ..<4065: level = 2   // < ~20,000
+        default: level = 1        // x01-x05
         }
         let words = [("קל מאוד", "Very easy"), ("קל", "Easy"), ("בינוני", "Medium"), ("קשה", "Hard"), ("קשה מאוד", "Very hard")]
         let colors: [Color] = [Theme.go, Theme.go, Theme.plate, .orange, .red]
