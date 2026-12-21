@@ -158,6 +158,7 @@ def main(out_path):
     num_brand = [collections.Counter() for _ in range(1000)]
     counted = [0]
     pair_cars = [0] * 100  # what-if: 0xx also counts from the two-digit groups
+    pair_mid8 = [0] * 100  # what-if: only the middle pair of an 8-digit plate
     rare_count = [0] * len(RARE_NAMES)
 
     def count_number(r):
@@ -179,6 +180,8 @@ def main(out_path):
         pairs = {s[0:2], s[5:7]} if len(s) == 7 else {s[3:5]} if len(s) == 8 else set()
         for q in pairs | {n[1:] for n in nums if n[0] == "0"}:
             pair_cars[int(q)] += 1
+        for q in ({s[3:5]} if len(s) == 8 else set()) | {n[1:] for n in nums if n[0] == "0"}:
+            pair_mid8[int(q)] += 1
         brand = brand_of(r.get("tozeret_nm"))
         for n in nums:
             cars[int(n)] += 1
@@ -430,6 +433,7 @@ def main(out_path):
     rest = sorted(cars[100:])
     print("what-if pairs: 0xx now " + " ".join(f"{i:03d}:{cars[i]}" for i in range(100)), file=sys.stderr)
     print("what-if pairs: 0xx with pairs " + " ".join(f"{i:03d}:{pair_cars[i]}" for i in range(100)), file=sys.stderr)
+    print("what-if pairs: 0xx mid8 " + " ".join(f"{i:03d}:{pair_mid8[i]}" for i in range(100)), file=sys.stderr)
     print(f"what-if pairs: 100-999 min {rest[0]} median {rest[450]} max {rest[-1]}", file=sys.stderr)
     print(f"wrote {out_path}: {counted[0]:,} vehicles, {len(facts)} facts", file=sys.stderr)
 
