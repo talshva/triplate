@@ -28,8 +28,9 @@ A team of k players sees k times the cars, so divides the time by k.
 010-099 alone is 216,847 cars, 20% of the lap.
 (An earlier simulation overstated these times by ~1.6x; it under-counted 8-digit plates.)
 
-## 3. Points for numbers (proposal)
-points(n) = K / c(n), with K chosen so the lap sums to exactly 999,999 (largest-remainder rounding).
+## 3. Points for numbers (in the app since 21 Dec)
+points(n) = K / c(n), with K chosen so the lap sums to exactly 1,000,000 (largest-remainder rounding,
+computed in the app from the monthly stats). Finishing a lap adds 999,999, so a lap is worth 1,999,999.
 K/T = 0.90, so points ~= 0.9 x "1 in N": x01 ~56, regular ~780, 0xx ~2,100.
 Expected points per car seen while hunting = 0.9, whatever the target.
 
