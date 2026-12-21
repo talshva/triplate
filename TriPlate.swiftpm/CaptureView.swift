@@ -73,19 +73,25 @@ struct CaptureView: View {
                                         .font(.caption.weight(.bold))
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 6)
-                                        .foregroundColor(store.skips > 0 ? Theme.ink : Theme.muted)
-                                        .background(store.skips > 0 ? Theme.plate : Theme.line)
+                                        .foregroundColor(store.skips > 0 && !store.holesFull ? Theme.ink : Theme.muted)
+                                        .background(store.skips > 0 && !store.holesFull ? Theme.plate : Theme.line)
                                 }
                                 .buttonStyle(.plain)
-                                .disabled(store.skips == 0)
+                                .disabled(store.skips == 0 || store.holesFull)
                                 Button { confirmBuySkip = true } label: {
                                     Image(systemName: "plus")
                                         .font(.caption.weight(.heavy))
                                         .frame(width: 30, height: 28)
-                                        .foregroundColor(store.points >= store.skipPrice ? Theme.ink : Theme.muted)
-                                        .background(store.points >= store.skipPrice ? Theme.plate : Theme.line)
+                                        .foregroundColor(store.points >= store.skipPrice && !store.holesFull ? Theme.ink : Theme.muted)
+                                        .background(store.points >= store.skipPrice && !store.holesFull ? Theme.plate : Theme.line)
                                 }
                                 .buttonStyle(.plain)
+                                .disabled(store.holesFull)
+                            }
+                            if store.holesFull {
+                                Text(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"))
+                                    .font(.caption2)
+                                    .foregroundColor(Theme.muted)
                             }
                             .confirmationDialog(t("לקנות דילוג?", "Buy a skip?"), isPresented: $confirmBuySkip, titleVisibility: .visible) {
                                 if store.points >= store.skipPrice {

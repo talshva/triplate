@@ -66,8 +66,8 @@ struct RulesView: View {
                             text: t("מצאתם את 999? מקבלים בונוס, מדליה ליד המספר, ומתחילים שוב מ-000.",
                                     "Found 999? You get a bonus, a medal by the number, and start again from 000."))
                     InfoBox(title: t("דילוג", "Skip"),
-                            text: t("מתחילים עם \(GameStore.startingSkips) דילוגים, וכל אחד מהם מדלג על המספר שאתם מחפשים. נתקעתם ואתם רואים שוב ושוב את המספר הקודם? 3 מכוניות שונות איתו מוסיפות לכם דילוג. אפשר גם לקנות דילוג בנקודות (כפתור ה-+). מצאתם אחר כך מספר שדילגתם עליו? הוא נספר ומשלים את החור בקיר.",
-                                    "You start with \(GameStore.startingSkips) skips; each one skips the number you're hunting. Stuck, and you keep seeing the previous number? 3 different cars with it add a skip. You can also buy a skip with points (the + button). Find a skipped number later and it still counts, filling the gap in the wall."))
+                            text: t("מתחילים עם \(GameStore.startingSkips) דילוגים, וכל אחד מהם מדלג על המספר שאתם מחפשים. נתקעתם ואתם רואים שוב ושוב את המספר הקודם? 3 מכוניות שונות איתו מוסיפות לכם דילוג. אפשר גם לקנות דילוג בנקודות (כפתור ה-+). אפשר להשאיר עד 3 מספרים פתוחים בכל רגע; כדי לדלג שוב משלימים אחד מהם. מצאתם אחר כך מספר שדילגתם עליו? הוא נספר ומשלים את החור בקיר.",
+                                    "You start with \(GameStore.startingSkips) skips; each one skips the number you're hunting. Stuck, and you keep seeing the previous number? 3 different cars with it add a skip. You can also buy a skip with points (the + button). Up to 3 skipped numbers can be open at a time; complete one to skip again. Find a skipped number later and it still counts, filling the gap in the wall."))
                     InfoBox(title: t("לוחיות נדירות", "Rare plates"),
                             text: t("לוחית עם דפוס מיוחד שווה בונוס, גם אם היא לא המספר שאתם מחפשים. הטבלה המלאה בלשונית אוסף.",
                                     "A plate with a special pattern earns a bonus, even if it isn't the number you're after. The full table is in the Collection tab."))

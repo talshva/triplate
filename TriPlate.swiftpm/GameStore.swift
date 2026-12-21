@@ -103,11 +103,16 @@ final class GameStore: ObservableObject {
     /// The same everywhere: skipping a hard number already costs more, in the points it would have paid.
     var skipPrice: Int { GameStore.skipBasePrice + GameStore.skipPriceStep * (saved.skipsBought ?? 0) }
 
-    /// Buy a skip with points. Returns false if there aren't enough.
+    /// At most this many skipped numbers may be open at once; finding one frees a place.
+    /// Simulated on the registry: it doesn't slow normal play, and stops skipping dozens of hard numbers.
+    static let maxOpenHoles = 3
+    var holesFull: Bool { skipped.count >= GameStore.maxOpenHoles }
+
+    /// Buy a skip with points. Returns false if there aren't enough, or 3 holes are open.
     @discardableResult
     func buySkip() -> Bool {
         let price = skipPrice
-        guard saved.points >= price else { return false }
+        guard saved.points >= price, !holesFull else { return false }
         saved.points -= price
         saved.skips += 1
         saved.skipsBought = (saved.skipsBought ?? 0) + 1
@@ -245,7 +250,7 @@ final class GameStore: ObservableObject {
     }
 
     func useSkip() {
-        guard saved.skips > 0, !finished else { return }
+        guard saved.skips > 0, !finished, !holesFull else { return }
         saved.skips -= 1
         saved.skipped = (saved.skipped ?? []) + [saved.target]
         if saved.target >= 999 {
