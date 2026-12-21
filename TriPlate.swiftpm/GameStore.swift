@@ -39,19 +39,11 @@ struct ScanOutcome: Equatable {
 }
 
 final class GameStore: ObservableObject {
-    /// Points for a find. Old plates are rarer than new ones, so they are worth a little more.
-    static let oldPlatePoints = 100
     /// Skips a new player starts with, to use on any number they're stuck on.
     static let startingSkips = 5
-    static let newPlatePoints = 75
-    /// A lap is a thousand finds of steady effort, so it is worth more than any single lucky plate.
-    static let lapBonus = 500_000
-    /// The rarest numbers (difficulty "very hard", e.g. 010-099) are worth half as much again.
-    static let veryHardBonus = 1.5
-    static func findPoints(_ number: Int, eightDigit: Bool) -> Int {
-        let base = eightDigit ? newPlatePoints : oldPlatePoints
-        return NumberStats.difficulty(number) == 5 ? Int(Double(base) * veryHardBonus) : base
-    }
+    /// A full lap's finds add up to 1,000,000 (NumberStats.findPoints); finishing it adds this.
+    static let lapBonus = 999_999
+    static func findPoints(_ number: Int) -> Int { NumberStats.points(number) }
     static let sightingsForSkip = 3
 
     struct Saved: Codable {
@@ -105,10 +97,10 @@ final class GameStore: ObservableObject {
     var laps: Int { saved.laps ?? 0 }
     var skips: Int { saved.skips }
 
-    /// Skip shop: the first skip of a lap costs 500 points (about 5 finds), each further one 250 more;
+    /// Skip shop: the first skip of a lap costs 4,000 points (about 5 regular finds), each further one 2,000 more;
     /// half price on a very hard number.
-    static let skipBasePrice = 500
-    static let skipPriceStep = 250
+    static let skipBasePrice = 4_000
+    static let skipPriceStep = 2_000
     /// Half price while the target is a "very hard" number (010-099, 950-999).
     var skipPrice: Int {
         let full = GameStore.skipBasePrice + GameStore.skipPriceStep * (saved.skipsBought ?? 0)
@@ -163,7 +155,7 @@ final class GameStore: ObservableObject {
                 saved.findCars.append(car)
                 saved.lastCars = [car]
                 saved.skipGivenForLast = false
-                let worth = GameStore.findPoints(saved.target, eightDigit: read.digits.count == 8)
+                let worth = GameStore.findPoints(saved.target)
                 saved.points += worth
                 card.number = out.foundNumber
                 card.points += worth
@@ -192,7 +184,7 @@ final class GameStore: ObservableObject {
                 out.foundNumber = GameStore.label(gap)
                 saved.findCars.append(car)
                 saved.skipped = (saved.skipped ?? []).filter { $0 != gap }
-                let worth = GameStore.findPoints(gap, eightDigit: read.digits.count == 8)
+                let worth = GameStore.findPoints(gap)
                 saved.points += worth
                 card.number = out.foundNumber
                 card.points += worth
@@ -288,9 +280,10 @@ final class GameStore: ObservableObject {
             var card = CarCard()
             if oneADay { card.date = calendar.date(byAdding: .day, value: -(count - 1 - i), to: Date()) ?? Date() }
             card.number = GameStore.label(saved.target)
-            card.points = GameStore.oldPlatePoints
+            let worth = GameStore.findPoints(saved.target)
+            card.points = worth
             card.make = "בדיקה"
-            saved.points += GameStore.oldPlatePoints
+            saved.points += worth
             saved.cards.insert(card, at: 0)
             if saved.target >= 999 {
                 saved.laps = (saved.laps ?? 0) + 1
