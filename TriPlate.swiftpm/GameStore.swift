@@ -41,8 +41,8 @@ struct ScanOutcome: Equatable {
 final class GameStore: ObservableObject {
     /// Skips a new player starts with, to use on any number they're stuck on.
     static let startingSkips = 5
-    /// A full lap's finds add up to 1,000,000 (NumberStats.findPoints); finishing it adds this.
-    static let lapBonus = 999_999
+    /// A full lap's finds come to about 110,000; finishing it adds this. The real prize is the medal.
+    static let lapBonus = 9_999
     static func findPoints(_ number: Int) -> Int { NumberStats.points(number) }
     static let sightingsForSkip = 3
 
@@ -97,15 +97,11 @@ final class GameStore: ObservableObject {
     var laps: Int { saved.laps ?? 0 }
     var skips: Int { saved.skips }
 
-    /// Skip shop: the first skip of a lap costs 4,000 points (about 5 regular finds), each further one 2,000 more;
-    /// half price on a very hard number.
-    static let skipBasePrice = 4_000
-    static let skipPriceStep = 2_000
-    /// Half price while the target is a "very hard" number (010-099, 950-999).
-    var skipPrice: Int {
-        let full = GameStore.skipBasePrice + GameStore.skipPriceStep * (saved.skipsBought ?? 0)
-        return !finished && NumberStats.difficulty(target) == 5 ? full / 2 : full
-    }
+    /// Skip shop: the first skip of a lap costs 300 points (about 3 finds), each further one 150 more.
+    static let skipBasePrice = 300
+    static let skipPriceStep = 150
+    /// The same everywhere: skipping a hard number already costs more, in the points it would have paid.
+    var skipPrice: Int { GameStore.skipBasePrice + GameStore.skipPriceStep * (saved.skipsBought ?? 0) }
 
     /// Buy a skip with points. Returns false if there aren't enough.
     @discardableResult
@@ -211,9 +207,11 @@ final class GameStore: ObservableObject {
                 // A plate the registry doesn't know may join the album, but it earns no points.
                 if verified {
                     saved.scoredCars.append(car)
-                    saved.points += rare.points
-                    out.rarePoints = rare.points
-                    card.points += rare.points
+                    let first = !saved.cards.contains { $0.rareHe == rare.he }
+                    let worth = rare.award(first: first)
+                    saved.points += worth
+                    out.rarePoints = worth
+                    card.points += worth
                 }
                 if rare.collectible {
                     card.rareHe = rare.he

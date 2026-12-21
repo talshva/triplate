@@ -107,34 +107,9 @@ enum NumberStats {
     }
 
     /// Vehicles that carry this number.
-    /// Points for finding each number: in inverse proportion to how many vehicles carry it,
-    /// rounded (largest remainder) so a whole lap adds up to exactly 1,000,000.
-    /// About 0.9 points per car a player looks at, whichever number they hunt.
-    static let lapPoints = 1_000_000
-    private static var pointsCache: (cars: [Int], points: [Int])?
-    static var findPoints: [Int] {
-        let c = cars
-        if let cached = pointsCache, cached.cars == c { return cached.points }
-        let inverse = c.map { 1.0 / Double(max($0, 1)) }
-        let scale = Double(lapPoints) / inverse.reduce(0, +)
-        let exact = inverse.map { $0 * scale }
-        var points = exact.map { max(Int($0), 1) }
-        var left = lapPoints - points.reduce(0, +)
-        let order = exact.indices.sorted { exact[$0] - Double(Int(exact[$0])) > exact[$1] - Double(Int(exact[$1])) }
-        var i = 0
-        while left > 0 && !order.isEmpty { points[order[i % order.count]] += 1; left -= 1; i += 1 }
-        while left < 0 && !order.isEmpty {
-            let j = order[order.count - 1 - (i % order.count)]
-            if points[j] > 1 { points[j] -= 1; left += 1 }
-            i += 1
-        }
-        pointsCache = (c, points)
-        return points
-    }
-    static func points(_ number: Int) -> Int {
-        let p = findPoints
-        return number >= 0 && number < p.count ? p[number] : 0
-    }
+    /// Points for finding a number, by its difficulty: small round steps (a lap is about 110,000).
+    static let pointsByDifficulty = [1: 50, 2: 80, 3: 100, 4: 150, 5: 200]
+    static func points(_ number: Int) -> Int { pointsByDifficulty[difficulty(number)] ?? 100 }
 
     static func carsWith(_ number: Int) -> Int {
         guard number >= 0, number < cars.count else { return 0 }

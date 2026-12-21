@@ -289,8 +289,11 @@ struct CaptureView: View {
                 : (t("עוד \(last)... מחפשים \(wanted)", "Another \(last)... still looking for \(wanted)"), false)
         }
         if let rare = o.rarity {
-            return o.rarePoints > 0
-                ? (t("\(rare.he) · +\(rare.points) נק׳", "\(rare.en) · +\(rare.points) pts"), true)
+            if o.rarePoints > 0 {
+                return (t("\(rare.he) · +\(o.rarePoints) נק׳", "\(rare.en) · +\(o.rarePoints) pts"), true)
+            }
+            return rare.award(first: true) == 0
+                ? (t(rare.he, rare.en), true)
                 : (t("\(rare.he) · כבר קיבלתם עליה נקודות", "\(rare.en) · already scored"), false)
         }
         let seen = read.shownNumbers

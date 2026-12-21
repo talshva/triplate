@@ -42,12 +42,28 @@ struct PlateRead: Identifiable, Equatable {
 }
 
 struct Rarity: Equatable {
+    /// The table's rarity weight (about one point per 10 vehicles). Used to rank kinds and to
+    /// decide which earn a card; the points a player gets come from `award(first:)`.
     let points: Int
+    var oneIn: Int = 0
     let he: String
     let en: String
     /// Rare enough to earn its own card in the album and a celebration. Veteran cars always are:
     /// they're common in the registry (1 in ~150) but special to spot, so they get a card anyway.
     var collectible: Bool { points >= 20 || he == "רכב ותיק" }
+
+    /// Points for spotting it, in round tiers (like a new Pokédex entry): the first plate of a
+    /// kind pays the full tier, a repeat pays a tenth. No single plate beats five hard finds.
+    func award(first: Bool) -> Int {
+        let tier: Int
+        if he == "רכב ותיק" { tier = 50 }
+        else if oneIn >= 100_000 { tier = 1_000 }
+        else if oneIn >= 10_000 { tier = 500 }
+        else if oneIn >= 1_000 { tier = 200 }
+        else if oneIn >= 200 { tier = 50 }
+        else { tier = 0 }
+        return first ? tier : tier / 10
+    }
 }
 
 /// One row of the rare-plate table.
@@ -63,6 +79,8 @@ struct RareKind {
     var oneIn: Int
     /// Vehicles in Israel with the pattern.
     var count: Int
+    /// Points for the first plate of this kind (a repeat pays a tenth).
+    var award: Int { Rarity(points: points, oneIn: oneIn, he: he, en: en).award(first: true) }
 }
 
 enum PlateLogic {
@@ -244,12 +262,12 @@ enum PlateLogic {
     }
 
     static var veteranRarity: Rarity? {
-        kinds.first { $0.he == "רכב ותיק" }.map { Rarity(points: $0.points, he: $0.he, en: $0.en) }
+        kinds.first { $0.he == "רכב ותיק" }.map { Rarity(points: $0.points, oneIn: $0.oneIn, he: $0.he, en: $0.en) }
     }
 
     static func rarity(of digits: String) -> Rarity? {
         guard let i = matchingKinds(of: digits).first else { return nil }
-        return Rarity(points: kinds[i].points, he: kinds[i].he, en: kinds[i].en)
+        return Rarity(points: kinds[i].points, oneIn: kinds[i].oneIn, he: kinds[i].he, en: kinds[i].en)
     }
 
     /// Every kind in `kinds` the plate matches, rarest first. A plate scores only the first,

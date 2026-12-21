@@ -161,7 +161,7 @@ private struct RarePile: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             if let kind = pile.kind {
-                Text(t("\(kind.points.formatted()) נק׳", "\(kind.points.formatted()) pts"))
+                Text(kind.award > 0 ? t("\(kind.award.formatted()) נק׳", "\(kind.award.formatted()) pts") : t("קלף", "Card"))
                     .font(.caption.weight(.semibold))
                     .foregroundColor(found ? Theme.plate : Theme.muted)
             }
@@ -199,7 +199,7 @@ private struct RarePileDetail: View {
                             PlateView(read: PlateRead(digits: kind.example), size: 16, boxes: false)
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
-                                Text(t("\(kind.points.formatted()) נק׳", "\(kind.points.formatted()) pts"))
+                                Text(kind.award > 0 ? t("\(kind.award.formatted()) נק׳", "\(kind.award.formatted()) pts") : t("קלף", "Card"))
                                     .font(.system(size: 17, weight: .heavy, design: .rounded))
                                     .foregroundColor(Theme.plate)
                                 Text(t("\(kind.count.formatted()) בארץ · 1 מכל \(kind.oneIn.formatted())",
@@ -256,9 +256,9 @@ struct RareTable: View {
                             .font(.headline)
                             .foregroundColor(Theme.chalk)
                         Spacer()
-                        Text(t("\(kind.points.formatted()) נק׳", "\(kind.points.formatted()) pts"))
+                        Text(kind.award > 0 ? t("\(kind.award.formatted()) נק׳", "\(kind.award.formatted()) pts") : t("קלף", "Card"))
                             .font(.system(size: 16, weight: .heavy, design: .rounded))
-                            .foregroundColor(kind.points >= 5_000 ? Theme.plate : Theme.chalk)
+                            .foregroundColor(kind.award >= 500 ? Theme.plate : Theme.chalk)
                     }
                     Text(lang == "he" ? kind.heRule : kind.enRule)
                         .font(.subheadline)

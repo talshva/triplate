@@ -60,14 +60,14 @@ struct RulesView: View {
                             text: t("לוחית ישנה (12-345-67): שלוש הספרות האמצעיות.\nלוחית חדשה (123-45-678): שלוש הראשונות או שלוש האחרונות.",
                                     "Old plate (12-345-67): the middle three digits.\nNew plate (123-45-678): the first three or the last three."))
                     InfoBox(title: t("נקודות על מציאה", "Points for a find"),
-                            text: t("כל מספר שווה לפי כמה הוא נדיר: מספר נפוץ כמו 501 שווה מעט, ו-050 שווה הרבה. כל המספרים בסיבוב שווים יחד מיליון נקודות.",
-                                    "Each number is worth as much as it is rare: a common one like 501 is worth little, and 050 a lot. All the numbers in a lap add up to a million points."))
+                            text: t("לפי מד הקושי: קל מאוד 50, קל 80, בינוני 100, קשה 150, קשה מאוד 200.\nלוחית נדירה: בפעם הראשונה מכל סוג 50 עד 1,000 נקודות, לפי כמה היא נדירה. בפעם הבאה עשירית מזה.",
+                                    "By the difficulty meter: very easy 50, easy 80, medium 100, hard 150, very hard 200.\nRare plate: the first of each kind 50 to 1,000 points, by how rare it is. Again later, a tenth of that."))
                     InfoBox(title: t("סיבוב שלם: \(GameStore.lapBonus.formatted()) נקודות", "Full lap: \(GameStore.lapBonus.formatted()) points"),
-                            text: t("מצאתם את 999? מקבלים בונוס ענק ומתחילים שוב מ-000.",
-                                    "Found 999? You get a huge bonus and start again from 000."))
+                            text: t("מצאתם את 999? מקבלים בונוס, מדליה ליד המספר, ומתחילים שוב מ-000.",
+                                    "Found 999? You get a bonus, a medal by the number, and start again from 000."))
                     InfoBox(title: t("דילוג", "Skip"),
-                            text: t("מתחילים עם \(GameStore.startingSkips) דילוגים, וכל אחד מהם מדלג על המספר שאתם מחפשים. נתקעתם ואתם רואים שוב ושוב את המספר הקודם? 3 מכוניות שונות איתו מוסיפות לכם דילוג. אפשר גם לקנות דילוג בנקודות (כפתור ה-+), ובמספר "קשה מאוד" הוא בחצי מחיר. מצאתם אחר כך מספר שדילגתם עליו? הוא נספר ומשלים את החור בקיר.",
-                                    "You start with \(GameStore.startingSkips) skips; each one skips the number you're hunting. Stuck, and you keep seeing the previous number? 3 different cars with it add a skip. You can also buy a skip with points (the + button), at half price on a "very hard" number. Find a skipped number later and it still counts, filling the gap in the wall."))
+                            text: t("מתחילים עם \(GameStore.startingSkips) דילוגים, וכל אחד מהם מדלג על המספר שאתם מחפשים. נתקעתם ואתם רואים שוב ושוב את המספר הקודם? 3 מכוניות שונות איתו מוסיפות לכם דילוג. אפשר גם לקנות דילוג בנקודות (כפתור ה-+). מצאתם אחר כך מספר שדילגתם עליו? הוא נספר ומשלים את החור בקיר.",
+                                    "You start with \(GameStore.startingSkips) skips; each one skips the number you're hunting. Stuck, and you keep seeing the previous number? 3 different cars with it add a skip. You can also buy a skip with points (the + button). Find a skipped number later and it still counts, filling the gap in the wall."))
                     InfoBox(title: t("לוחיות נדירות", "Rare plates"),
                             text: t("לוחית עם דפוס מיוחד שווה בונוס, גם אם היא לא המספר שאתם מחפשים. הטבלה המלאה בלשונית אוסף.",
                                     "A plate with a special pattern earns a bonus, even if it isn't the number you're after. The full table is in the Collection tab."))

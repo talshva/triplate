@@ -28,24 +28,17 @@ A team of k players sees k times the cars, so divides the time by k.
 010-099 alone is 216,847 cars, 20% of the lap.
 (An earlier simulation overstated these times by ~1.6x; it under-counted 8-digit plates.)
 
-## 3. Points for numbers (in the app since 21 Dec)
-points(n) = K / c(n), with K chosen so the lap sums to exactly 1,000,000 (largest-remainder rounding,
-computed in the app from the monthly stats). Finishing a lap adds 999,999, so a lap is worth 1,999,999.
-K/T = 0.90, so points ~= 0.9 x "1 in N": x01 ~56, regular ~780, 0xx ~2,100.
-Expected points per car seen while hunting = 0.9, whatever the target.
-
-## 4. Rare plates (proposal)
-Under the same proportional rule every rare kind would pay 0.9 per car seen, so 20 kinds would pay
-~18 points per car and drown the numbers. Instead:
-- rare points = oneIn / 20, only for kinds rarer than 1 in 500 (collectible); commoner kinds pay 0.
-- Expected rare points per car ~= 20 kinds x 0.05 = ~1.0, about the same as numbers (50/50 split).
-- Full straight (1 in 2.46M) ~123,000; palindrome (1 in 1,963) ~100.
+## 3. Points (in the app since 21 Dec, after comparing Pokémon GO and Munzee)
+Small round steps, rarity rewarded mostly by collecting:
+- Number find by difficulty: very easy 50, easy 80, medium 100, hard 150, very hard 200. Lap ~110,000.
+- Rare plate, first of its kind / repeat: 1 in 100k+ 1,000/100; 10k+ 500/50; 1k+ 200/20; 200+ 50/5;
+  commoner kinds 0 (card only). Veteran car 50/5. All first-of-kind together ~10,000.
+- Lap bonus 9,999; the medal is the real prize.
+- Expected points per car seen: ~0.1 from numbers + ~0.1 from rare plates. 300 cars/day ~ 20,000 a year.
 
 ## 5. Skips
-Earning ~1.9 points per car (numbers + rare). A skip on a very hard number saves ~2,450 cars
-= ~4,650 points of earning. Price: 4,000 + 2,000 per further skip in a lap, half on very hard numbers
-(2,000, 3,000, 4,000, ...). So the first 3 bought skips on hard numbers are worth it, then not:
-skips trim the hard stretch without replacing the hunt.
+Flat 300, +150 per further skip in a lap. No hard-number discount: skipping a hard number already costs
+more in the points it would have paid (200 vs 100), and a skipped number found later still counts.
 
 ## 6. Target pace
 - Solo, 300 cars/day: 100 in ~2 years, lap ~10 years (the original game took 12 years to 310).
