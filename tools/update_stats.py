@@ -157,6 +157,7 @@ def main(out_path):
     cars = [0] * 1000
     num_brand = [collections.Counter() for _ in range(1000)]
     counted = [0]
+    pair_cars = [0] * 100  # what-if: 0xx also counts from the two-digit groups
     rare_count = [0] * len(RARE_NAMES)
 
     def count_number(r):
@@ -175,6 +176,9 @@ def main(out_path):
         for i, hit in enumerate(rare_matches(s)):
             if hit:
                 rare_count[i] += 1
+        pairs = {s[0:2], s[5:7]} if len(s) == 7 else {s[3:5]} if len(s) == 8 else set()
+        for q in pairs | {n[1:] for n in nums if n[0] == "0"}:
+            pair_cars[int(q)] += 1
         brand = brand_of(r.get("tozeret_nm"))
         for n in nums:
             cars[int(n)] += 1
@@ -423,6 +427,10 @@ def main(out_path):
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
+    rest = sorted(cars[100:])
+    print("what-if pairs: 0xx now " + " ".join(f"{i:03d}:{cars[i]}" for i in range(100)), file=sys.stderr)
+    print("what-if pairs: 0xx with pairs " + " ".join(f"{i:03d}:{pair_cars[i]}" for i in range(100)), file=sys.stderr)
+    print(f"what-if pairs: 100-999 min {rest[0]} median {rest[450]} max {rest[-1]}", file=sys.stderr)
     print(f"wrote {out_path}: {counted[0]:,} vehicles, {len(facts)} facts", file=sys.stderr)
 
 
