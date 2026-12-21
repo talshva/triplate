@@ -68,7 +68,7 @@ struct CaptureView: View {
                             difficultyMeter(t)
                             // Skip the current number from the bank, or buy one more with points (+).
                             HStack(spacing: 8) {
-                                Button { confirmSkip = true } label: {
+                                Button { if store.holesFull { show(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"), good: false) } else { confirmSkip = true } } label: {
                                     Label(t("דילוג · \(store.skips)", "Skip · \(store.skips)"), systemImage: "forward.end.fill")
                                         .font(.caption.weight(.bold))
                                         .padding(.horizontal, 12)
@@ -77,8 +77,8 @@ struct CaptureView: View {
                                         .background(store.skips > 0 && !store.holesFull ? Theme.plate : Theme.line)
                                 }
                                 .buttonStyle(.plain)
-                                .disabled(store.skips == 0 || store.holesFull)
-                                Button { confirmBuySkip = true } label: {
+                                .disabled(store.skips == 0 && !store.holesFull)
+                                Button { if store.holesFull { show(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"), good: false) } else { confirmBuySkip = true } } label: {
                                     Image(systemName: "plus")
                                         .font(.caption.weight(.heavy))
                                         .frame(width: 30, height: 28)
@@ -86,7 +86,6 @@ struct CaptureView: View {
                                         .background(store.points >= store.skipPrice && !store.holesFull ? Theme.plate : Theme.line)
                                 }
                                 .buttonStyle(.plain)
-                                .disabled(store.holesFull)
                             }
                             .confirmationDialog(t("לקנות דילוג?", "Buy a skip?"), isPresented: $confirmBuySkip, titleVisibility: .visible) {
                                 if store.points >= store.skipPrice {
@@ -103,11 +102,6 @@ struct CaptureView: View {
                                          "A skip costs \(store.skipPrice.formatted()) points.")
                                      : t("דילוג עולה \(store.skipPrice.formatted()) נקודות, ויש לכם \(store.points.formatted()).",
                                          "A skip costs \(store.skipPrice.formatted()) points, and you have \(store.points.formatted())."))
-                            }
-                            if store.holesFull {
-                                Text(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"))
-                                    .font(.caption2)
-                                    .foregroundColor(Theme.muted)
                             }
                         }
                         ProgressView(value: Double(min(store.target, 1000)), total: 1000)
