@@ -3,8 +3,8 @@ import AuthenticationServices
 import CryptoKit
 #if canImport(FirebaseAuth)
 import FirebaseCore
-import FirebaseAuth
-import FirebaseFirestore
+@preconcurrency import FirebaseAuth
+@preconcurrency import FirebaseFirestore
 #endif
 
 /// One row of the online board.
@@ -154,10 +154,10 @@ final class Online: ObservableObject {
     /// Leaving the board removes the row and the account (Apple requires an in-app way to delete it).
     func leave() {
         #if canImport(FirebaseAuth)
-        guard let user = Auth.auth().currentUser else { return }
+        guard let uid = Auth.auth().currentUser?.uid else { return }
         busy = true
-        Firestore.firestore().collection("players").document(user.uid).delete { [weak self] _ in
-            user.delete { error in
+        Firestore.firestore().collection("players").document(uid).delete { [weak self] _ in
+            Auth.auth().currentUser?.delete { error in
                 Task { @MainActor in
                     self?.busy = false
                     if error != nil { try? Auth.auth().signOut() }

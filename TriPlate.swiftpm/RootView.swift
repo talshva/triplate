@@ -19,7 +19,6 @@ struct RootView: View {
     @ObservedObject private var online = Online.shared
 
     var body: some View {
-        let t = Wording(he: lang == "he")
         return ZStack {
             Theme.asphalt.ignoresSafeArea()
             if !splashDone {
