@@ -6,6 +6,13 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		7A1E00000000000000000121 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1E00000000000000000111 /* FirebaseAuth */; };
+		7A1E00000000000000000122 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1E00000000000000000112 /* FirebaseFirestore */; };
+		7A1E00000000000000000123 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1E00000000000000000113 /* FirebaseStorage */; };
+		7A1E00000000000000000124 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1E00000000000000000114 /* FirebaseAppCheck */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		7A1E00000000000000000001 /* TriPlate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TriPlate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -36,6 +43,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7A1E00000000000000000121 /* FirebaseAuth in Frameworks */,
+				7A1E00000000000000000122 /* FirebaseFirestore in Frameworks */,
+				7A1E00000000000000000123 /* FirebaseStorage in Frameworks */,
+				7A1E00000000000000000124 /* FirebaseAppCheck in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,6 +89,10 @@
 			);
 			name = TriPlate;
 			packageProductDependencies = (
+				7A1E00000000000000000111 /* FirebaseAuth */,
+				7A1E00000000000000000112 /* FirebaseFirestore */,
+				7A1E00000000000000000113 /* FirebaseStorage */,
+				7A1E00000000000000000114 /* FirebaseAppCheck */,
 			);
 			productName = TriPlate;
 			productReference = 7A1E00000000000000000001 /* TriPlate.app */;
@@ -108,6 +123,9 @@
 			);
 			mainGroup = 7A1E00000000000000000004;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7A1E00000000000000000101 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7A1E00000000000000000005 /* Products */;
 			projectDirPath = "";
@@ -182,6 +200,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconDev;
+				CODE_SIGN_ENTITLEMENTS = TriPlate.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 66GRU9Z89Z;
@@ -213,6 +232,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = TriPlate.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 66GRU9Z89Z;
@@ -262,6 +282,40 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7A1E00000000000000000101 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7A1E00000000000000000111 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A1E00000000000000000101 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		7A1E00000000000000000112 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A1E00000000000000000101 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+		7A1E00000000000000000113 /* FirebaseStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A1E00000000000000000101 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseStorage;
+		};
+		7A1E00000000000000000114 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A1E00000000000000000101 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 7A1E00000000000000000007 /* Project object */;
 }

@@ -5,6 +5,8 @@ struct TriPlateApp: App {
     @StateObject private var store = GameStore()
     @StateObject private var drive = DriveMonitor()
 
+    init() { Online.configure() }
+
     var body: some Scene {
         WindowGroup {
             RootView()

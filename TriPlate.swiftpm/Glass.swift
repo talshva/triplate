@@ -275,6 +275,8 @@ struct UnevenRoundedCorners: Shape {
 /// Rare plates found, per album tier: a small row for the leaderboard and the profile.
 struct RareTierCounts: View {
     let cards: [CarCard]
+    /// Counts given directly (another player's row on the online board).
+    var given: [RareTier: Int]? = nil
     @AppStorage("lang") private var lang = "he"
 
     static func counts(_ cards: [CarCard]) -> [RareTier: Int] {
@@ -289,7 +291,7 @@ struct RareTierCounts: View {
 
     var body: some View {
         let t = Wording(he: lang == "he")
-        let counts = RareTierCounts.counts(cards)
+        let counts = given ?? RareTierCounts.counts(cards)
         let tiers: [(RareTier, String)] = [(.legendary, "crown.fill"), (.veryRare, "diamond.fill"), (.rare, "star.fill"), (.uncommon, "circle.fill")]
         return HStack(spacing: 8) {
             ForEach(tiers, id: \.0.rawValue) { entry in

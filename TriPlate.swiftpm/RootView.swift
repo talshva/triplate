@@ -16,6 +16,7 @@ struct RootView: View {
     /// A car just unlocked, shown with its own animation after the find card.
     @State private var newCar: CarStyle?
     @ObservedObject private var lab = DevLab.shared
+    @ObservedObject private var online = Online.shared
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -101,6 +102,13 @@ struct RootView: View {
                 carStyle = (CarStyle.all.last { $0.unlocked(finds: store.totalFinds, laps: store.laps) } ?? CarStyle.all[0]).id
             }
         }
+        // Keep the online board row up to date (only when the player joined it).
+        .onChange(of: store.target) { _ in publishOnline() }
+        .onChange(of: store.laps) { _ in publishOnline() }
+        .onChange(of: store.cards.count) { _ in publishOnline() }
+        .onChange(of: nickname) { _ in publishOnline() }
+        .onChange(of: carStyle) { _ in publishOnline() }
+        .onChange(of: online.uid) { _ in publishOnline() }
         .onChange(of: introSeen) { seen in
             // "Help" in settings starts the walkthrough again.
             if !seen {
@@ -121,6 +129,11 @@ struct RootView: View {
             tab = 0
             finishCoach()
         }
+    }
+
+    private func publishOnline() {
+        Online.shared.publish(nickname: nickname, car: carStyle, target: store.target, laps: store.laps,
+                              tiers: RareTierCounts.online(store.cards))
     }
 
     private func finishCoach() {

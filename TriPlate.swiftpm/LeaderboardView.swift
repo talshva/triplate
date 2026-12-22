@@ -1,7 +1,12 @@
 import SwiftUI
 
+import AuthenticationServices
+
 struct LeaderboardView: View {
     @EnvironmentObject private var store: GameStore
+    @ObservedObject private var online = Online.shared
+    @AppStorage("carStyle") private var carStyle = "truck"
+    @State private var confirmLeave = false
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
     @State private var showProfile = false
@@ -64,6 +69,9 @@ struct LeaderboardView: View {
                     }
                     .buttonStyle(.plain)
 
+                    if online.available {
+                        onlineSection(t)
+                    } else {
                     // The online board is opt-in; this explains what joining will take.
                     VStack(alignment: .leading, spacing: 8) {
                         Label(t("הטבלה המקוונת · בקרוב", "The online board · coming soon"), systemImage: "globe")
@@ -82,6 +90,7 @@ struct LeaderboardView: View {
                     }
                     .padding(12)
                     .background(Theme.panel)
+                    }
 
                     Text(t("המרוץ השבועי", "Weekly race"))
                         .font(.headline)
@@ -97,5 +106,101 @@ struct LeaderboardView: View {
             }
         }
         .sheet(isPresented: $showProfile) { ProfileView() }
+        .confirmationDialog(t("לצאת מהטבלה?", "Leave the board?"), isPresented: $confirmLeave, titleVisibility: .visible) {
+            Button(t("יציאה ומחיקת החשבון", "Leave and delete the account"), role: .destructive) { online.leave() }
+            Button(t("ביטול", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(t("השורה שלכם תימחק מהטבלה, וחשבון הטבלה יימחק. ההתקדמות בטלפון נשארת.",
+                   "Your row is removed from the board and the board account is deleted. Your progress on the phone stays."))
+        }
+    }
+
+    /// Join with Apple, or the live top 100 once joined.
+    @ViewBuilder
+    private func onlineSection(_ t: Wording) -> some View {
+        if !online.signedIn {
+            VStack(alignment: .leading, spacing: 10) {
+                Label(t("הטבלה המקוונת", "The online board"), systemImage: "globe")
+                    .font(.headline)
+                    .foregroundColor(Theme.plate)
+                Text(t("מצטרפים עם אפל ומתחרים מול כולם. בטבלה יופיעו הכינוי, הרכב מהמוסך, המספר שאתם מחפשים, המדליות והלוחיות הנדירות לפי דרגה. אפשר לצאת ולמחוק בכל רגע.",
+                       "Join with Apple and compete with everyone. The board shows your nickname, your car, the number you're hunting, your medals and your rare plates by tier. You can leave and delete at any time."))
+                    .font(.footnote)
+                    .foregroundColor(Theme.chalk)
+                    .fixedSize(horizontal: false, vertical: true)
+                SignInWithAppleButton(.continue) { online.prepare($0) } onCompletion: { result in
+                    online.finish(result) { publishNow() }
+                }
+                .signInWithAppleButtonStyle(.white)
+                .frame(height: 46)
+                .disabled(online.busy)
+            }
+            .padding(12)
+            .background(Theme.panel)
+        }
+        if let problem = online.problem {
+            Text(problem)
+                .font(.caption)
+                .foregroundColor(.red)
+                .onTapGesture { online.problem = nil }
+        }
+        if !online.board.isEmpty {
+            VStack(spacing: 8) {
+                ForEach(Array(online.board.enumerated()), id: \.element.id) { i, row in
+                    boardRow(i + 1, row, mine: row.id == online.uid)
+                }
+            }
+        }
+        if online.signedIn {
+            Button(t("יציאה מהטבלה", "Leave the board")) { confirmLeave = true }
+                .font(.footnote)
+                .foregroundColor(Theme.muted)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func boardRow(_ place: Int, _ row: BoardRow, mine: Bool) -> some View {
+        let tiers: [RareTier: Int] = [.legendary: row.tiers["legendary"] ?? 0, .veryRare: row.tiers["veryRare"] ?? 0,
+                                      .rare: row.tiers["rare"] ?? 0, .uncommon: row.tiers["uncommon"] ?? 0]
+        return HStack(spacing: 10) {
+            Text("\(place)")
+                .font(.headline.weight(.heavy))
+                .monospacedDigit()
+                .foregroundColor(place <= 3 ? Theme.ink : Theme.chalk)
+                .frame(width: 34, height: 34)
+                .background(place <= 3 ? Theme.plate : Theme.line)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(row.nickname)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(Theme.chalk)
+                    .lineLimit(1)
+                RareTierCounts(cards: [], given: tiers)
+            }
+            Spacer()
+            HStack(spacing: 4) {
+                if row.laps > 0 {
+                    Image(systemName: "medal.fill").foregroundColor(Theme.plate)
+                    if row.laps > 1 {
+                        Text("×\(row.laps)").font(.caption.weight(.heavy)).foregroundColor(Theme.plate)
+                    }
+                }
+                Text(GameStore.label(min(row.target, 999)))
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundColor(Theme.ink)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Theme.plate)
+            }
+            .environment(\.layoutDirection, .leftToRight)
+        }
+        .padding(10)
+        .background(Theme.panel)
+        .overlay(Rectangle().stroke(mine ? Theme.plate : .clear, lineWidth: 2))
+    }
+
+    private func publishNow() {
+        online.publish(nickname: nickname, car: carStyle, target: store.target, laps: store.laps,
+                       tiers: RareTierCounts.online(store.cards))
     }
 }
