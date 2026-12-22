@@ -29,7 +29,7 @@ let package = Package(
                 .portrait
             ],
             capabilities: [
-                .camera(purposeString: "TriPlate reads licence plates with the camera. Nothing is uploaded; only small photos of rare plates are kept on your phone."),
+                .camera(purposeString: "TriPlate reads licence plates with the camera. Small photos of rare plates are kept for your album, and shown to other players only if you join the online board."),
                 .motion(purposeString: "TriPlate pauses the camera while you are driving, unless you confirm you are a passenger.")
             ]
         )

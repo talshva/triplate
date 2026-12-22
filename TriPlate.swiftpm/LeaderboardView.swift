@@ -9,6 +9,7 @@ struct LeaderboardView: View {
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
     @State private var showProfile = false
+    @State private var openPlayer: BoardRow?
     /// 0: the online leaderboard, 1: the player's own stats.
     @State private var section = 0
 
@@ -115,6 +116,7 @@ struct LeaderboardView: View {
             }
         }
         .sheet(isPresented: $showProfile) { ProfileView() }
+        .sheet(item: $openPlayer) { PublicProfileView(row: $0) }
     }
 
     /// Join with Apple, or the live top 100 once joined.
@@ -128,6 +130,11 @@ struct LeaderboardView: View {
                 Text(t("התחברו כדי להצטרף לטבלת השיאים המקוונת.", "Sign in to join the online leaderboard."))
                     .font(.footnote)
                     .foregroundColor(Theme.chalk)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(t("הכינוי וההתקדמות שלכם יוצגו לכולם, ותמונות הלוחיות הנדירות לשחקנים מחוברים.",
+                       "Your nickname and progress are shown to everyone, and your rare-plate photos to signed-in players."))
+                    .font(.caption)
+                    .foregroundColor(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 SignInWithAppleButton(.continue) { online.prepare($0) } onCompletion: { result in
                     online.finish(result) { publishNow() }
@@ -151,8 +158,11 @@ struct LeaderboardView: View {
                     if row.id == online.uid {
                         Button { showProfile = true } label: { boardRow("\(i + 1)", row, mine: true) }
                             .buttonStyle(.plain)
-                    } else {
-                        boardRow("\(i + 1)", row, mine: false)
+                    } else if !online.isHidden(player: row.id) {
+                        // Profiles are open to players who joined the board themselves.
+                        Button { openPlayer = row } label: { boardRow("\(i + 1)", row, mine: false) }
+                            .buttonStyle(.plain)
+                            .allowsHitTesting(online.signedIn)
                     }
                 }
                 // Joined, but below the 100 rows shown: your own row still closes the list.
@@ -168,8 +178,6 @@ struct LeaderboardView: View {
     }
 
     private func boardRow(_ place: String, _ row: BoardRow, mine: Bool) -> some View {
-        let tiers: [RareTier: Int] = [.legendary: row.tiers["legendary"] ?? 0, .veryRare: row.tiers["veryRare"] ?? 0,
-                                      .rare: row.tiers["rare"] ?? 0, .uncommon: row.tiers["uncommon"] ?? 0]
         let top3 = ["1", "2", "3"].contains(place)
         return HStack(spacing: 10) {
             Text(place)
@@ -185,7 +193,7 @@ struct LeaderboardView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundColor(Theme.chalk)
                     .lineLimit(1)
-                RareTierCounts(cards: [], given: tiers)
+                RareTierCounts(cards: [], given: row.tierCounts)
             }
             Spacer()
             HStack(spacing: 4) {

@@ -164,6 +164,9 @@ struct StatBox: View {
 struct StickerCard: View {
     let card: CarCard
     var large = false
+    /// Another player's card: its photo comes from the board, and it shows no date.
+    var shared = false
+    var sharedPhoto: UIImage? = nil
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
@@ -179,7 +182,7 @@ struct StickerCard: View {
                     .padding(.vertical, 2)
                     .background(Theme.go)
             }
-            if let photo = PlateCrops.image(for: card.id) {
+            if let photo = shared ? sharedPhoto : PlateCrops.image(for: card.id) {
                 Image(uiImage: photo)
                     .resizable()
                     .scaledToFill()
@@ -229,7 +232,7 @@ struct StickerCard: View {
                     .background(Theme.signBlue)
             }
             HStack {
-                Text(card.date, style: .date)
+                if !shared { Text(card.date, style: .date) }
                 Spacer()
                 Text(card.unverified == true ? t("ללא נקודות", "No points") : t("+\(card.points) נק׳", "+\(card.points) pts"))
             }

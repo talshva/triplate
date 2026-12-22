@@ -169,8 +169,8 @@ struct SettingsView: View {
                     }
 
                     group(t("אודות", "About")) {
-                        Text(t("TriPlate \(version)\nמשחק ציד לוחיות רישוי מ-000 עד 999.\n\nהתמונות נקראות על הטלפון ולא נשלחות. בלוחיות נדירות נשמרת על הטלפון תמונה קטנה של הלוחית. מספר הלוחית המלא נשלח רק למאגר הרכב הפתוח של משרד התחבורה (data.gov.il) כדי לקבל יצרן, דגם, שנה וצבע. הוא נשמר רק בלוחיות נדירות, באוסף שעל הטלפון, ולא נשלח לשום מקום אחר. המאגר לא כולל פרטי בעלים.\n\nאם התחברתם לטבלת השיאים, הכינוי, הרכב מהמוסך, המספר, המדליות וכמות הלוחיות הנדירות מופיעים בה לכולם.",
-                               "TriPlate \(version)\nA licence plate hunt from 000 to 999.\n\nPictures are read on the phone and are never sent. For rare plates, a small photo of the plate is kept on the phone. The full plate number is sent only to the Transport Ministry's open vehicle registry (data.gov.il) to get the make, model, year and colour. It is kept only for rare plates, in the collection on this phone, and is sent nowhere else. The registry has no owner details.\n\nIf you joined the leaderboard, your nickname, garage car, number, medals and rare plate counts are shown there to everyone."))
+                        Text(t("TriPlate \(version)\nמשחק ציד לוחיות רישוי מ-000 עד 999.\n\nהתמונות נקראות על הטלפון. בלוחיות נדירות נשמרת על הטלפון תמונה קטנה של הלוחית. מספר הלוחית המלא נשלח למאגר הרכב הפתוח של משרד התחבורה (data.gov.il) כדי לקבל יצרן, דגם, שנה וצבע. הוא נשמר רק בלוחיות נדירות, באוסף שעל הטלפון. המאגר לא כולל פרטי בעלים.\n\nאם התחברתם לטבלת השיאים, הכינוי, הרכב מהמוסך, המספר, המדליות וכמות הלוחיות הנדירות מופיעים בה לכולם. הלוחיות הנדירות שלכם, עם תמונה קטנה ופרטי הרכב, מוצגות לשחקנים מחוברים, בלי מיקום ובלי תאריך.",
+                               "TriPlate \(version)\nA licence plate hunt from 000 to 999.\n\nPictures are read on the phone. For rare plates, a small photo of the plate is kept on the phone. The full plate number is sent to the Transport Ministry's open vehicle registry (data.gov.il) to get the make, model, year and colour. It is kept only for rare plates, in the collection on this phone. The registry has no owner details.\n\nIf you joined the leaderboard, your nickname, garage car, number, medals and rare plate counts are shown there to everyone. Your rare plates, with a small photo and the car's details, are shown to signed-in players, with no location or date."))
                             .font(.subheadline)
                             .foregroundColor(Theme.chalk.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
@@ -260,6 +260,11 @@ struct SettingsView: View {
                     .onAppear(perform: refreshSamples)
                     }
 
+                    if !online.hidden.isEmpty {
+                        Button { online.unhideAll() } label: {
+                            row(t("הצגת שחקנים ולוחיות שהסתרתי", "Show hidden players and plates"), icon: "eye")
+                        }
+                    }
                     if online.signedIn { accountSection(t) }
 
                     Button(action: { confirmReset = true }) {

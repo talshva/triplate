@@ -15,6 +15,18 @@ struct BoardRow: Identifiable, Equatable {
     let target: Int
     let laps: Int
     let tiers: [String: Int]
+
+    var tierCounts: [RareTier: Int] {
+        [.legendary: tiers["legendary"] ?? 0, .veryRare: tiers["veryRare"] ?? 0,
+         .rare: tiers["rare"] ?? 0, .uncommon: tiers["uncommon"] ?? 0]
+    }
+}
+
+/// A rare plate on another player's public page.
+struct SharedRare: Identifiable {
+    let card: CarCard
+    let photo: UIImage?
+    var id: UUID { card.id }
 }
 
 /// The opt-in online board: Sign in with Apple, then the player's progress (lap medals, the number
@@ -121,6 +133,108 @@ final class Online: ObservableObject {
         #endif
     }
 
+    /// Keeps the public wall equal to the rare plates in the album: new ones are uploaded once,
+    /// and ones no longer in the album (progress cleared) are removed. Unverified plates stay private.
+    func syncRares(_ cards: [CarCard]) {
+        #if canImport(FirebaseAuth)
+        guard let uid else { return }
+        let key = "sharedRares." + uid
+        let wanted = cards.filter { $0.rareHe != nil && $0.unverified != true }
+        let wantedIDs = Set(wanted.map { $0.id.uuidString })
+        let sent = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        let wall = Firestore.firestore().collection("players").document(uid).collection("rares")
+
+        for id in sent.subtracting(wantedIDs) {
+            wall.document(id).delete { error in
+                if error == nil { Task { @MainActor in Online.mark(id, sent: false, key: key) } }
+            }
+        }
+        for card in wanted {
+            let id = card.id.uuidString
+            guard !sent.contains(id), !uploading.contains(id) else { continue }
+            uploading.insert(id)
+            var data: [String: Any] = [
+                "kind": card.rareHe ?? "", "kindEn": card.rareEn ?? "",
+                "plate": card.plate ?? "", "number": card.number ?? "",
+                "points": card.points, "make": card.make, "model": card.model,
+                "color": card.color, "year": card.year ?? 0
+            ]
+            if let photo = PlateCrops.shared(for: card.id) { data["photo"] = photo }
+            wall.document(id).setData(data) { [weak self] error in
+                Task { @MainActor in
+                    self?.uploading.remove(id)
+                    if let error { self?.problem = error.localizedDescription } else { Online.mark(id, sent: true, key: key) }
+                }
+            }
+        }
+        #endif
+    }
+
+    private var uploading: Set<String> = []
+
+    private static func mark(_ id: String, sent: Bool, key: String) {
+        var all = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        if sent { all.insert(id) } else { all.remove(id) }
+        UserDefaults.standard.set(Array(all), forKey: key)
+    }
+
+    /// A player's public wall, best plates first.
+    func rares(of player: String) async throws -> [SharedRare] {
+        #if canImport(FirebaseAuth)
+        let snap = try await Firestore.firestore().collection("players").document(player).collection("rares")
+            .order(by: "points", descending: true).limit(to: 60).getDocuments()
+        return snap.documents.compactMap { doc in
+            guard let id = UUID(uuidString: doc.documentID) else { return nil }
+            let d = doc.data()
+            func text(_ field: String) -> String? {
+                let value = d[field] as? String ?? ""
+                return value.isEmpty ? nil : value
+            }
+            var card = CarCard()
+            card.id = id
+            card.rareHe = text("kind")
+            card.rareEn = text("kindEn")
+            card.plate = text("plate")
+            card.number = text("number")
+            card.points = d["points"] as? Int ?? 0
+            card.make = text("make") ?? ""
+            card.model = text("model") ?? ""
+            card.color = text("color") ?? ""
+            card.year = (d["year"] as? Int).flatMap { $0 > 0 ? $0 : nil }
+            return SharedRare(card: card, photo: (d["photo"] as? Data).flatMap { UIImage(data: $0) })
+        }
+        #else
+        return []
+        #endif
+    }
+
+    // MARK: Reports
+
+    /// Players and plates this phone reported: hidden here at once, whatever the review decides.
+    @Published private(set) var hidden = Set(UserDefaults.standard.stringArray(forKey: "hiddenOnline") ?? [])
+
+    func isHidden(player: String, card: String? = nil) -> Bool {
+        hidden.contains(player) || card.map { hidden.contains(player + "_" + $0) } ?? false
+    }
+
+    func report(player: String, card: String?) {
+        hidden.insert(card.map { player + "_" + $0 } ?? player)
+        UserDefaults.standard.set(Array(hidden), forKey: "hiddenOnline")
+        #if canImport(FirebaseAuth)
+        guard let uid else { return }
+        // One report per player or plate; reporting the same thing again is refused by the rules.
+        let what = card ?? "profile"
+        Firestore.firestore().collection("reports").document("\(uid)_\(player)_\(what)").setData([
+            "by": uid, "player": player, "card": what, "at": FieldValue.serverTimestamp()
+        ])
+        #endif
+    }
+
+    func unhideAll() {
+        hidden = []
+        UserDefaults.standard.removeObject(forKey: "hiddenOnline")
+    }
+
     /// The top 100, live.
     private func listen() {
         #if canImport(FirebaseAuth)
@@ -183,7 +297,12 @@ final class Online: ObservableObject {
                 defer { busy = false }
                 do {
                     try await user.reauthenticate(with: credential)
-                    try await Firestore.firestore().collection("players").document(user.uid).delete()
+                    let row = Firestore.firestore().collection("players").document(user.uid)
+                    for rare in try await row.collection("rares").getDocuments().documents {
+                        try await rare.reference.delete()
+                    }
+                    try await row.delete()
+                    UserDefaults.standard.removeObject(forKey: "sharedRares." + user.uid)
                     try await user.delete()
                     uid = nil
                     done()
@@ -215,7 +334,7 @@ final class Online: ObservableObject {
 /// Tier counts as stored online.
 extension RareTierCounts {
     static func online(_ cards: [CarCard]) -> [String: Int] {
-        let c = counts(cards)
+        let c = counts(cards.filter { $0.unverified != true })
         return ["legendary": c[.legendary] ?? 0, "veryRare": c[.veryRare] ?? 0,
                 "rare": c[.rare] ?? 0, "uncommon": c[.uncommon] ?? 0]
     }

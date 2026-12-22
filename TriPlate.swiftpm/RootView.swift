@@ -133,6 +133,7 @@ struct RootView: View {
     private func publishOnline() {
         Online.shared.publish(nickname: nickname, car: carStyle, target: store.target, laps: store.laps,
                               tiers: RareTierCounts.online(store.cards))
+        Online.shared.syncRares(store.cards)
     }
 
     private func finishCoach() {

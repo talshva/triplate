@@ -17,6 +17,35 @@ service cloud.firestore {
         && request.resource.data.rank == request.resource.data.laps * 1000 + request.resource.data.target
         && request.resource.data.tiers is map && request.resource.data.tiers.size() <= 4
         && request.resource.data.updatedAt == request.time;
+
+      // The player's rare plates, with a small photo: seen by signed-in players only.
+      match /rares/{card} {
+        allow read: if request.auth != null;
+        allow delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && card.size() <= 40
+          && request.resource.data.keys().hasOnly(['kind', 'kindEn', 'plate', 'number', 'points', 'make', 'model', 'color', 'year', 'photo'])
+          && request.resource.data.kind is string && request.resource.data.kind.size() > 0 && request.resource.data.kind.size() <= 40
+          && request.resource.data.kindEn is string && request.resource.data.kindEn.size() <= 40
+          && request.resource.data.plate is string && request.resource.data.plate.size() <= 8
+          && request.resource.data.number is string && request.resource.data.number.size() <= 3
+          && request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 12000
+          && request.resource.data.make is string && request.resource.data.make.size() <= 60
+          && request.resource.data.model is string && request.resource.data.model.size() <= 60
+          && request.resource.data.color is string && request.resource.data.color.size() <= 40
+          && request.resource.data.year is int
+          && (!('photo' in request.resource.data) || (request.resource.data.photo is bytes && request.resource.data.photo.size() <= 150000));
+      }
+    }
+
+    // Reports about a player or one plate: signed-in players file them, only the console reads them.
+    match /reports/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['by', 'player', 'card', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.player is string && request.resource.data.card is string
+        && id == request.auth.uid + '_' + request.resource.data.player + '_' + request.resource.data.card
+        && request.resource.data.at == request.time;
     }
   }
 }

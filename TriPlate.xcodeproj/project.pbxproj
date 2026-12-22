@@ -209,7 +209,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "TriPlate Dev";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
-				INFOPLIST_KEY_NSCameraUsageDescription = "TriPlate reads licence plates with the camera. Nothing is uploaded; only small photos of rare plates are kept on your phone.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "TriPlate reads licence plates with the camera. Small photos of rare plates are kept for your album, and shown to other players only if you join the online board.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "TriPlate pauses the camera while you are driving, unless you confirm you are a passenger.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -241,7 +241,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "TriPlate";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
-				INFOPLIST_KEY_NSCameraUsageDescription = "TriPlate reads licence plates with the camera. Nothing is uploaded; only small photos of rare plates are kept on your phone.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "TriPlate reads licence plates with the camera. Small photos of rare plates are kept for your album, and shown to other players only if you join the online board.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "TriPlate pauses the camera while you are driving, unless you confirm you are a passenger.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
