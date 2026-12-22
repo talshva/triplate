@@ -123,8 +123,7 @@ struct LeaderboardView: View {
                 Label(t("הטבלה המקוונת", "The online board"), systemImage: "globe")
                     .font(.headline)
                     .foregroundColor(Theme.plate)
-                Text(t("מצטרפים עם אפל ומתחרים מול כולם. בטבלה יופיעו הכינוי, הרכב מהמוסך, המספר שאתם מחפשים, המדליות והלוחיות הנדירות לפי דרגה. אפשר לצאת ולמחוק בכל רגע.",
-                       "Join with Apple and compete with everyone. The board shows your nickname, your car, the number you're hunting, your medals and your rare plates by tier. You can leave and delete at any time."))
+                Text(t("התחברו כדי להצטרף לטבלת השיאים המקוונת.", "Sign in to join the online leaderboard."))
                     .font(.footnote)
                     .foregroundColor(Theme.chalk)
                     .fixedSize(horizontal: false, vertical: true)

@@ -29,15 +29,15 @@ struct CaptureView: View {
     var body: some View {
         ZStack {
             Theme.asphalt.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 14) {
+            // Everything fits on one screen: the camera takes whatever height is left.
+            VStack(spacing: 10) {
                     TopBar { LogoTitle() }
 
-                    VStack(spacing: 8) {
+                    VStack(spacing: 6) {
                         Text(t("המספר הבא", "Next number"))
-                            .font(.headline)
+                            .font(.subheadline.weight(.semibold))
                             .foregroundColor(Theme.muted)
-                        NumberPlate(text: store.targetLabel, size: 60)
+                        NumberPlate(text: store.targetLabel, size: 50)
                             .id(store.targetLabel)
                             .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity),
                                                     removal: .opacity))
@@ -61,25 +61,31 @@ struct CaptureView: View {
                             .environment(\.layoutDirection, .leftToRight)
                         Text(t("קיימות במאגר \(NumberStats.carsWith(store.target).formatted()) לוחיות עם המספר הזה · 1:\(NumberStats.oneIn(store.target).formatted())",
                                "\(NumberStats.carsWith(store.target).formatted()) plates have this number · 1:\(NumberStats.oneIn(store.target).formatted())"))
-                            .font(.caption)
+                            .font(.caption2)
                             .foregroundColor(Theme.muted)
                         if !store.finished {
-                            difficultyMeter(t)
-                            // Skip window: up to 3 skipped numbers open at once; finding one frees its place.
-                            Button { if store.holesFull { show(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"), good: false) } else { confirmSkip = true } } label: {
-                                Label(t("דילוג · \(store.skips)", "Skip · \(store.skips)"), systemImage: "forward.end.fill")
-                                    .font(.caption.weight(.bold))
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .foregroundColor(store.holesFull ? Theme.muted : Theme.ink)
-                                    .background(store.holesFull ? Theme.line : Theme.plate)
+                            HStack(spacing: 10) {
+                                difficultyMeter(t)
+                                // Skip window: up to 3 skipped numbers open at once; finding one frees its place.
+                                Button { if store.holesFull { show(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"), good: false) } else { confirmSkip = true } } label: {
+                                    Label(t("דילוג · \(store.skips)", "Skip · \(store.skips)"), systemImage: "forward.end.fill")
+                                        .font(.caption.weight(.bold))
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .foregroundColor(store.holesFull ? Theme.muted : Theme.ink)
+                                        .background(store.holesFull ? Theme.line : Theme.plate)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
-                            // The open skipped numbers: still worth hunting, each one found frees a skip.
+                            // The open skipped numbers, read left to right: still worth hunting.
                             if !store.skipped.isEmpty {
-                                Text(t("דולגו: ", "Skipped: ") + store.skipped.sorted().map(GameStore.label).joined(separator: ", "))
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundColor(Theme.muted)
+                                HStack(spacing: 4) {
+                                    Text(t("דולגו:", "Skipped:"))
+                                    Text(store.skipped.sorted().map(GameStore.label).joined(separator: ", "))
+                                        .environment(\.layoutDirection, .leftToRight)
+                                }
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(Theme.muted)
                             }
                         }
                         ProgressView(value: Double(min(store.target, 1000)), total: 1000)
@@ -118,16 +124,18 @@ struct CaptureView: View {
                         }
                         .environment(\.layoutDirection, .leftToRight)
                     }
-                    zoomRow
-                    factBox
-
-                    HStack(spacing: 10) {
-                        StatBox(value: "\(store.points)", caption: t("נקודות", "Points"))
-                        StatBox(value: "\(store.streak)", caption: t("ימים ברצף", "Day streak"))
+                    HStack(alignment: .center, spacing: 8) {
+                        factBox
+                        VStack(spacing: 6) {
+                            miniStat("\(store.points)", "star.fill", t("נקודות", "Points"))
+                            miniStat("\(store.streak)", "flame.fill", t("ימים ברצף", "Day streak"))
+                        }
+                        .frame(width: 70)
                     }
-                }
-                .padding(16)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
         }
         .onAppear {
             if drive.locked { return }
@@ -361,8 +369,41 @@ struct CaptureView: View {
                     .onEnded { _ in pinchStart = cam.zoom }
             )
         }
-        .aspectRatio(4.0 / 3.0, contentMode: .fit)
+        .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            if !drive.locked && !cam.denied {
+                zoomRow
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(Color.black.opacity(0.45)))
+                    .padding(8)
+            }
+        }
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 2))
+    }
+
+    private func miniStat(_ value: String, _ icon: String, _ caption: String) -> some View {
+        VStack(spacing: 1) {
+            HStack(spacing: 3) {
+                Image(systemName: icon)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(Theme.plate)
+                Text(value)
+                    .font(.subheadline.weight(.heavy))
+                    .monospacedDigit()
+                    .foregroundColor(Theme.chalk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            Text(caption)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundColor(Theme.muted)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 5)
+        .background(Theme.panel)
+        .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
     }
 
     /// How hard the number is to find, from how many registered vehicles carry it:
@@ -423,13 +464,15 @@ struct CaptureView: View {
                     .font(.caption.weight(.heavy))
                     .foregroundColor(Theme.plate)
                 Text(lang == "he" ? fact.he : fact.en)
-                    .font(.subheadline)
+                    .font(.footnote)
                     .foregroundColor(Theme.chalk)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.85)
             }
             Spacer(minLength: 0)
         }
-        .padding(12)
+        .padding(10)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(Theme.panel)
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
         .id(factIndex)
@@ -454,9 +497,9 @@ struct CaptureView: View {
 
     private var zoomRow: some View {
         HStack(spacing: 12) {
-            Text(t("זום", "Zoom"))
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(Theme.chalk)
+            Image(systemName: "plus.magnifyingglass")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundColor(.white)
             Slider(value: Binding(get: { cam.zoom },
                                   set: { value in cam.setZoom(value); pinchStart = value }),
                    in: 1...max(cam.maxZoom, 2))

@@ -22,6 +22,8 @@ struct CollectionView: View {
                         Text(t("הישגים", "Badges")).tag(3)
                     }
                     .pickerStyle(.segmented)
+                    // Opening the tab always starts at the cards.
+                    .onAppear { section = 0 }
 
                     if section == 0 {
                         Text(finds.isEmpty ? t("עוד אין כרטיסים. מצאו את 000 כדי להתחיל.", "No cards yet. Find 000 to begin.")
