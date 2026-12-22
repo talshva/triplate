@@ -75,6 +75,23 @@ struct CaptureView: View {
                                     .background(store.holesFull ? Theme.line : Theme.plate)
                             }
                             .buttonStyle(.plain)
+                            // The open skipped numbers: still worth hunting, each one found frees a skip.
+                            if !store.skipped.isEmpty {
+                                HStack(spacing: 6) {
+                                    Text(t("פתוחים:", "Open:"))
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundColor(Theme.muted)
+                                    ForEach(store.skipped.sorted(), id: \.self) { n in
+                                        Text(GameStore.label(n))
+                                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                                            .foregroundColor(Theme.ink)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 2)
+                                            .background(Capsule().fill(Theme.plate.opacity(0.75)))
+                                    }
+                                }
+                                .environment(\.layoutDirection, .leftToRight)
+                            }
                         }
                         ProgressView(value: Double(min(store.target, 1000)), total: 1000)
                             .tint(Theme.go)
