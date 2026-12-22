@@ -98,3 +98,4 @@ Grey test line, the "בדיקה: המספר הבא" field, the driving simulatio
 - Team hunt: invite pop-up after the intro and in settings, shared by link (WhatsApp). Up to 4 players. A new team starts at 000. Any member's find moves the shared target; points and rare plates stay personal; one car counts once per team; the team wall shows who found what. Board has Players and Teams tabs. Each player's solo hunt is kept: joining a team pauses it, leaving returns to it; switching teams = leave + join.
 - Anti-cheat stays silent: screen filter, registry, community reports. Train only on Tal's labelled samples.
 - Later: App Store, Android, bigger profile/gallery, remove TEMP tools when Tal says.
+- (22 Dec) Board rank = lap medals, then the number being hunted. Points are a currency to spend (shop to come: garage cars/colours, plate frames, titles, card backgrounds, streak saver). Skips are a window of 3 open holes, nothing to buy.
