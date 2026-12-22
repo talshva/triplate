@@ -281,7 +281,7 @@ struct FriendHooks: ViewModifier {
                         .foregroundColor(Theme.ink)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(Theme.go)
+                        .background(news.good ? Theme.go : Theme.plate)
                         .padding(.top, 8)
                         .transition(.move(edge: .top).combined(with: .opacity))
                         .allowsHitTesting(false)
@@ -290,7 +290,7 @@ struct FriendHooks: ViewModifier {
             .animation(.easeInOut(duration: 0.3), value: friends.news)
             .task(id: friends.news) {
                 guard friends.news != nil else { return }
-                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                try? await Task.sleep(nanoseconds: 6_000_000_000)
                 if !Task.isCancelled { friends.news = nil }
             }
             .onAppear { follow(cloud.ready) }

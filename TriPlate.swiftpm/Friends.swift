@@ -348,6 +348,18 @@ final class Friends: ObservableObject {
         rebuild()
     }
 
+    /// Adds the pretend friend and says what to do next, or why it can't work.
+    func labStart() {
+        guard uid != nil else {
+            news = Online.shared.signedIn
+                ? Line(he: "החשבון עוד לא סונכרן. בדקו את הגיבוי בהגדרות.", en: "The account isn't synced yet. Check the backup in Settings.")
+                : Line(he: "צריך להתחבר קודם", en: "Sign in first")
+            return
+        }
+        labAddFriend(needs: 345)
+        news = Line(he: "נוסף חבר בדיקה. הקלידו 12-345-90 מתחת למצלמה", en: "Test friend added. Type 12-345-90 under the camera", good: true)
+    }
+
     /// A pretend friend sends the number being hunted.
     func labGift() {
         guard let store else { return }
