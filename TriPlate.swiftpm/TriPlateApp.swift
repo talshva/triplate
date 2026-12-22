@@ -5,7 +5,13 @@ struct TriPlateApp: App {
     @StateObject private var store = GameStore()
     @StateObject private var drive = DriveMonitor()
 
-    init() { Online.configure() }
+    init() {
+        #if !DEBUG
+        // The testing tools belong to TriPlate Dev only, even if they were once switched on here.
+        UserDefaults.standard.set(false, forKey: "devMode")
+        #endif
+        Online.configure()
+    }
 
     var body: some Scene {
         WindowGroup {

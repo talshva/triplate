@@ -182,6 +182,8 @@ struct SettingsView: View {
                     }
                     .contentShape(Rectangle())
                     .onTapGesture {
+                        // The testing tools exist only in TriPlate Dev: the real app writes to the real board.
+                        #if DEBUG
                         aboutTaps += 1
                         if aboutTaps >= 7 {
                             aboutTaps = 0
@@ -193,6 +195,7 @@ struct SettingsView: View {
                             }
                             UINotificationFeedbackGenerator().notificationOccurred(.success)
                         }
+                        #endif
                     }
 
                     if devMode {
