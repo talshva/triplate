@@ -15,6 +15,16 @@ Uploading does not publish the app. Only people invited here can install it.
 3. Distribute App → TestFlight Internal Only (it can never reach outside testers or the App Store) → Distribute.
 4. Each upload needs a new build number (CURRENT_PROJECT_VERSION in the Release settings).
 
+## A link for friends (external testing)
+1. Archive as above, but Distribute App → **App Store Connect** (not "TestFlight Internal Only"). This still doesn't publish the app.
+2. TestFlight → Test Information: the beta description below, a feedback email, contact details, "Sign-in required" off, and the review notes below.
+3. External Testing → + → a group → Builds → + → choose the build → paste "What to test" → Submit for Review.
+4. Once approved: the group → Testers → Create Public Link, open to anyone, with a tester limit. The link can be turned off at any time.
+
+**Review notes (English)**
+TriPlate is a game about spotting Israeli licence plates on the street, in order from 000 to 999. No account is needed: on the first screen tap "Continue without an account" (EN at the top switches to English). Signing in with Apple is optional; it adds cloud backup, the leaderboard and friends. The account can be deleted in Settings.
+The camera reads plates on the phone and checks the number in the Israeli Transport Ministry's open vehicle registry (data.gov.il), which has no owner details. Only plates of real registered Israeli vehicles count, and plates shown on a screen may be ignored on purpose, so outside Israel the camera will usually not accept a plate. All other screens can be reviewed without scanning. Photos of rare plates are cropped to the plate and shown to signed-in players without date or location. Players and plates can be reported from a player's page, which also hides them.
+
 ## Texts to paste
 
 **Beta app description (Hebrew)**
