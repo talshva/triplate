@@ -38,18 +38,22 @@ struct GlassTabBar: View {
             .glassBackground(in: Capsule())
             .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
 
+            // On the capture screen the button goes quiet (glass, grey camera), so nobody thinks
+            // it takes the picture: the camera reads plates by itself. Elsewhere it's the yellow way back.
+            let here = tab == 0
             Button { withAnimation(.easeInOut(duration: 0.2)) { tab = 0 } } label: {
                 Image(systemName: "camera.fill")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundColor(Theme.ink)
-                    .frame(width: 76, height: 76)
-                    .background(Circle().fill(Theme.plate))
-                    .overlay(Circle().stroke(Color.white.opacity(0.55), lineWidth: 3))
-                    .shadow(color: Theme.plate.opacity(0.45), radius: 12, y: 4)
-                    .scaleEffect(tab == 0 ? 1.0 : 0.94)
+                    .font(.system(size: here ? 24 : 28, weight: .bold))
+                    .foregroundColor(here ? Theme.muted : Theme.ink)
+                    .frame(width: here ? 64 : 76, height: here ? 64 : 76)
+                    .background(Circle().fill(here ? Color.clear : Theme.plate))
+                    .glassBackground(in: Circle())
+                    .overlay(Circle().stroke(Color.white.opacity(here ? 0.2 : 0.55), lineWidth: here ? 1 : 3))
+                    .shadow(color: here ? .clear : Theme.plate.opacity(0.45), radius: 12, y: 4)
             }
+            .disabled(here)
             .buttonStyle(.plain)
-            .offset(y: -12)
+            .offset(y: here ? -4 : -12)
             .accessibilityLabel(t("צילום", "Capture"))
         }
         .padding(.horizontal, 22)
