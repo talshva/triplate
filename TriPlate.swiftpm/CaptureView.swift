@@ -124,18 +124,15 @@ struct CaptureView: View {
                         }
                         .environment(\.layoutDirection, .leftToRight)
                     }
-                    HStack(alignment: .center, spacing: 8) {
-                        factBox
-                        VStack(spacing: 6) {
-                            miniStat("\(store.points)", "star.fill", t("נקודות", "Points"))
-                            miniStat("\(store.streak)", "flame.fill", t("ימים ברצף", "Day streak"))
-                        }
-                        .frame(width: 70)
+                    HStack(spacing: 8) {
+                        miniStat(store.points.formatted(), "star.fill", t("נקודות", "Points"))
+                        miniStat(store.streak.formatted(), "flame.fill", t("ימים ברצף", "Day streak"))
                     }
-                    .fixedSize(horizontal: false, vertical: true)
+                    factBox
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
+            .padding(.bottom, 8)
         }
         .onAppear {
             if drive.locked { return }
@@ -382,27 +379,26 @@ struct CaptureView: View {
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 2))
     }
 
+    /// One line, half the screen wide, so the points have room to grow to millions.
     private func miniStat(_ value: String, _ icon: String, _ caption: String) -> some View {
-        VStack(spacing: 1) {
-            HStack(spacing: 3) {
-                Image(systemName: icon)
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(Theme.plate)
-                Text(value)
-                    .font(.subheadline.weight(.heavy))
-                    .monospacedDigit()
-                    .foregroundColor(Theme.chalk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-            }
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(Theme.plate)
+            Text(value)
+                .font(.subheadline.weight(.heavy))
+                .monospacedDigit()
+                .foregroundColor(Theme.chalk)
+                .minimumScaleFactor(0.7)
             Text(caption)
-                .font(.system(size: 9, weight: .semibold))
+                .font(.caption)
                 .foregroundColor(Theme.muted)
-                .lineLimit(1)
         }
+        .lineLimit(1)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 5)
-        .background(Theme.panel)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
+        .background(Theme.panel, ignoresSafeAreaEdges: [])
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
     }
 
@@ -466,14 +462,15 @@ struct CaptureView: View {
                 Text(lang == "he" ? fact.he : fact.en)
                     .font(.footnote)
                     .foregroundColor(Theme.chalk)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
         .padding(10)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.panel)
+        // Room for the longest facts, so the camera doesn't change size when the fact does.
+        .frame(minHeight: 88, alignment: .top)
+        // A color background runs on under the tab bar by default; keep it inside the box.
+        .background(Theme.panel, ignoresSafeAreaEdges: [])
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
         .id(factIndex)
         .transition(.opacity)

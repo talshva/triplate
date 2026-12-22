@@ -299,9 +299,10 @@ struct RareTierCounts: View {
                     Image(systemName: entry.1)
                         .font(.system(size: 10, weight: .bold))
                         .foregroundColor(entry.0 == .legendary ? Theme.plate : Theme.muted)
-                    Text("\(counts[entry.0] ?? 0)")
+                    Text(verbatim: String(counts[entry.0] ?? 0))
                         .font(.caption.weight(.heavy))
                         .monospacedDigit()
+                        .fixedSize()
                         .foregroundColor((counts[entry.0] ?? 0) > 0 ? Theme.chalk : Theme.muted)
                 }
                 .padding(.horizontal, 8)

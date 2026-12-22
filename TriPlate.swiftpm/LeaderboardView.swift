@@ -10,6 +10,8 @@ struct LeaderboardView: View {
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
     @State private var showProfile = false
+    /// 0: the online leaderboard, 1: the player's own stats.
+    @State private var section = 0
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -20,11 +22,41 @@ struct LeaderboardView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     TopBar { TabTitle(text: t("טבלה", "Leaderboard")) }
 
+                    Picker("", selection: $section) {
+                        Text(t("טבלת השיאים", "Leaderboard")).tag(0)
+                        Text(t("הנתונים שלי", "My stats")).tag(1)
+                    }
+                    .pickerStyle(.segmented)
+
+                    if section == 0 {
+                    if online.available {
+                        onlineSection(t)
+                    } else {
+                    // The online board is opt-in; this explains what joining will take.
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(t("הטבלה המקוונת · בקרוב", "The online board · coming soon"), systemImage: "globe")
+                            .font(.headline)
+                            .foregroundColor(Theme.plate)
+                        Text(t("המשחק עובד גם בלי טבלה. מי שירצה להתחרות מול שחקנים אחרים יתחבר עם אפל או גוגל ויאשר את התקנון. שיתוף מיקום יהיה לגמרי לבחירתכם.",
+                               "The game works without the board. To compete with other players you'll sign in with Apple or Google and accept the terms. Sharing your location will be entirely your choice."))
+                            .font(.footnote)
+                            .foregroundColor(Theme.chalk)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(t("המיקום בטבלה נקבע לפי המדליות ולפי המספר שאתם מחפשים. יופיעו בה גם הכינוי, הרכב מהמוסך והלוחיות הנדירות עם התמונה שלהן, כדי שכולם יראו שהן אמיתיות. הנקודות הן שלכם לבזבז.",
+                               "Your place on the board is set by your medals and the number you're hunting. It also shows your nickname, your car and your rare plates with their photos, so everyone can see they're real. Points are yours to spend."))
+                            .font(.footnote)
+                            .foregroundColor(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(12)
+                    .background(Theme.panel)
+                    }
+                    } else {
                     // Your row; tap it for your personal page.
                     Button { showProfile = true } label: {
                     HStack(spacing: 12) {
-                        Text("1")
-                            .font(.title2.weight(.heavy))
+                        Image(systemName: "person.fill")
+                            .font(.title3.weight(.heavy))
                             .foregroundColor(Theme.ink)
                             .frame(width: 40, height: 40)
                             .background(Theme.plate)
@@ -69,29 +101,6 @@ struct LeaderboardView: View {
                     }
                     .buttonStyle(.plain)
 
-                    if online.available {
-                        onlineSection(t)
-                    } else {
-                    // The online board is opt-in; this explains what joining will take.
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label(t("הטבלה המקוונת · בקרוב", "The online board · coming soon"), systemImage: "globe")
-                            .font(.headline)
-                            .foregroundColor(Theme.plate)
-                        Text(t("המשחק עובד גם בלי טבלה. מי שירצה להתחרות מול שחקנים אחרים יתחבר עם אפל או גוגל ויאשר את התקנון. שיתוף מיקום יהיה לגמרי לבחירתכם.",
-                               "The game works without the board. To compete with other players you'll sign in with Apple or Google and accept the terms. Sharing your location will be entirely your choice."))
-                            .font(.footnote)
-                            .foregroundColor(Theme.chalk)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(t("המיקום בטבלה נקבע לפי המדליות ולפי המספר שאתם מחפשים. יופיעו בה גם הכינוי, הרכב מהמוסך והלוחיות הנדירות עם התמונה שלהן, כדי שכולם יראו שהן אמיתיות. הנקודות הן שלכם לבזבז.",
-                               "Your place on the board is set by your medals and the number you're hunting. It also shows your nickname, your car and your rare plates with their photos, so everyone can see they're real. Points are yours to spend."))
-                            .font(.footnote)
-                            .foregroundColor(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(12)
-                    .background(Theme.panel)
-                    }
-
                     Text(t("המרוץ השבועי", "Weekly race"))
                         .font(.headline)
                         .foregroundColor(Theme.chalk)
@@ -101,6 +110,7 @@ struct LeaderboardView: View {
                     }
 
                     PaceSection()
+                    }
                 }
                 .padding(16)
             }
@@ -146,7 +156,20 @@ struct LeaderboardView: View {
         if !online.board.isEmpty {
             VStack(spacing: 8) {
                 ForEach(Array(online.board.enumerated()), id: \.element.id) { i, row in
-                    boardRow(i + 1, row, mine: row.id == online.uid)
+                    if row.id == online.uid {
+                        Button { showProfile = true } label: { boardRow("\(i + 1)", row, mine: true) }
+                            .buttonStyle(.plain)
+                    } else {
+                        boardRow("\(i + 1)", row, mine: false)
+                    }
+                }
+                // Joined, but below the 100 rows shown: your own row still closes the list.
+                if let uid = online.uid, !online.board.contains(where: { $0.id == uid }) {
+                    Button { showProfile = true } label: {
+                        boardRow("100+", BoardRow(id: uid, nickname: nickname, car: carStyle, target: store.target,
+                                                  laps: store.laps, tiers: RareTierCounts.online(store.cards)), mine: true)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -158,16 +181,19 @@ struct LeaderboardView: View {
         }
     }
 
-    private func boardRow(_ place: Int, _ row: BoardRow, mine: Bool) -> some View {
+    private func boardRow(_ place: String, _ row: BoardRow, mine: Bool) -> some View {
         let tiers: [RareTier: Int] = [.legendary: row.tiers["legendary"] ?? 0, .veryRare: row.tiers["veryRare"] ?? 0,
                                       .rare: row.tiers["rare"] ?? 0, .uncommon: row.tiers["uncommon"] ?? 0]
+        let top3 = ["1", "2", "3"].contains(place)
         return HStack(spacing: 10) {
-            Text("\(place)")
+            Text(place)
                 .font(.headline.weight(.heavy))
                 .monospacedDigit()
-                .foregroundColor(place <= 3 ? Theme.ink : Theme.chalk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .foregroundColor(top3 ? Theme.ink : Theme.chalk)
                 .frame(width: 34, height: 34)
-                .background(place <= 3 ? Theme.plate : Theme.line)
+                .background(top3 ? Theme.plate : Theme.line)
             VStack(alignment: .leading, spacing: 3) {
                 Text(row.nickname)
                     .font(.subheadline.weight(.bold))
