@@ -215,14 +215,6 @@ struct StickerCard: View {
                     .font(large ? .body : .caption)
                     .foregroundColor(Theme.ink.opacity(0.75))
             }
-            if card.unverified == true {
-                Text(t("לא מאומת · לא נמצא במאגר", "Unverified · not in the registry"))
-                    .font(.caption2.weight(.bold))
-                    .foregroundColor(Theme.ink.opacity(0.7))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .overlay(Rectangle().stroke(Theme.ink.opacity(0.4), lineWidth: 1))
-            }
             if let rare = rare {
                 Text(rare)
                     .font((large ? Font.subheadline : Font.caption).weight(.bold))
@@ -232,9 +224,9 @@ struct StickerCard: View {
                     .background(Theme.signBlue)
             }
             HStack {
-                if !shared { Text(card.date, style: .date) }
+                if !shared { Text(card.date.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: t("he_IL", "en_GB"))))) }
                 Spacer()
-                Text(card.unverified == true ? t("ללא נקודות", "No points") : t("+\(card.points) נק׳", "+\(card.points) pts"))
+                Text(t("+\(card.points) נק׳", "+\(card.points) pts"))
             }
             .font(.caption.weight(.semibold))
             .foregroundColor(Theme.ink.opacity(0.6))

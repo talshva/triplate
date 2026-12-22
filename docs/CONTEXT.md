@@ -18,7 +18,7 @@ The working notes behind TriPlate (טריפלייט): every decision taken so fa
   - Two-row motorcycle plate (top 721-19, bottom 302): read as one 8-digit number, top row then bottom.
 - **Proof is the camera only.**
   - Every read is checked against the data.gov.il registry. A plate that isn't in the registry doesn't count. The message is soft: "לא מצאנו את המספר במאגר הממשלתי…".
-  - A rare plate that isn't in the registry still goes to the album, marked "לא מאומת", with 0 points.
+  - (22 Dec) A rare plate that isn't in the registry gets NO card, just the soft message (Tal's decision after a Google Photos image of 12-345-90 got an unverified card). Old unverified cards stay in the save but are hidden.
 - **Skip (on a repeat sighting):**
   - Say the hunt is on 604. A second 603 shows "ברצינות? שוב 603!".
   - A third 603 pauses the camera and asks "לדלג על 604?" ("מזל רע, אבל הרווחתם את זה").
@@ -83,7 +83,6 @@ Grey test line, the "בדיקה: המספר הבא" field, the driving simulatio
 - Server: leaderboard, how many players found each number, optional city-only location for "cars near you", Sign in with Apple, App Attest.
 - TestFlight.
 - Special plate colours (police, military, etc.).
-- Optional, offered but not decided: an unverified rare plate shows a note instead of the celebration.
 
 ## Working setup
 - The repo is public: `talshva/triplate`. `gh` works for Actions.
@@ -92,7 +91,7 @@ Grey test line, the "בדיקה: המספר הבא" field, the driving simulatio
 
 ## Plan after the $99 Apple account + Firebase (decided Dec 2026)
 - Infra: move from .swiftpm to a regular Xcode project on the new Team ID; Dev app (`com.talshva.triplate.dev`, DEV icon, test tools under `#if DEBUG`) beside the real app; two Firebase projects (dev/prod); App Check + App Attest; TestFlight.
-- Opt-in online board: sign in with Apple/Google + terms; intro step inviting players to join. Unverified plates never on the board.
+- Opt-in online board: sign in with Apple/Google + terms; intro step inviting players to join.
 - Public profile (ProfileView) with the rare-plate photo wall. Photos: plate crop only, no location or exact time; report/remove button. Confirmed cheating resets points.
 - Optional GPS: coarse area, 3-digit numbers only, delayed ("003 found within 1 km"); "how many players found this number".
 - Team hunt: invite pop-up after the intro and in settings, shared by link (WhatsApp). Up to 4 players. A new team starts at 000. Any member's find moves the shared target; points and rare plates stay personal; one car counts once per team; the team wall shows who found what. Board has Players and Teams tabs. Each player's solo hunt is kept: joining a team pauses it, leaving returns to it; switching teams = leave + join.

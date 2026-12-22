@@ -101,7 +101,8 @@ final class GameStore: ObservableObject {
     var holesFull: Bool { skipped.count >= GameStore.maxOpenHoles }
 
     var points: Int { saved.points }
-    var cards: [CarCard] { saved.cards }
+    /// Cards from before 22 Dec 2026 for plates the registry didn't know stay in the save but are never shown.
+    var cards: [CarCard] { saved.cards.filter { $0.unverified != true } }
     var lastSeen: Int { saved.lastCars.count }
 
     /// A one-way fingerprint, so the phone can tell two cars apart without keeping plate numbers.
@@ -110,30 +111,28 @@ final class GameStore: ObservableObject {
         return hash.prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
-    func process(_ read: PlateRead, verified: Bool = true, year: Int? = nil) -> ScanOutcome {
+    /// Only for plates the registry knows; any other plate never gets here.
+    func process(_ read: PlateRead, year: Int? = nil) -> ScanOutcome {
         var out = ScanOutcome()
         // The plate's own pattern, or a veteran car (30+ years, from the registry), whichever is rarer.
         var rarity = read.rarity
-        if verified, PlateLogic.isVeteran(year: year), let veteran = PlateLogic.veteranRarity {
+        if PlateLogic.isVeteran(year: year), let veteran = PlateLogic.veteranRarity {
             // A veteran always gets its card, unless the plate itself earns a bigger one.
             if !(rarity?.collectible ?? false) || veteran.points > (rarity?.points ?? 0) {
                 rarity = veteran
             }
         }
-        if verified, let onPlate = PlateLogic.yearRarity(digits: read.digits, year: year),
+        if let onPlate = PlateLogic.yearRarity(digits: read.digits, year: year),
            onPlate.points > (rarity?.points ?? 0) {
             rarity = onPlate
         }
         let car = fingerprint(read.digits)
         let numbers = read.countingNumbers
         var card = CarCard()
-        if !verified { card.unverified = true }
         var keepCard = false
 
         let previous: Int? = saved.target > 0 ? saved.target - 1 : ((saved.laps ?? 0) > 0 ? 999 : nil)
-        // A plate the registry doesn't know never moves the hunt forward; it can only score as rare.
-        if !verified {
-        } else if numbers.contains(GameStore.label(saved.target)) {
+        if numbers.contains(GameStore.label(saved.target)) {
             if saved.findCars.contains(car) {
                 out.alreadyUsed = true
             } else {
@@ -187,15 +186,12 @@ final class GameStore: ObservableObject {
         if let rare = rarity {
             out.rarity = rare
             if !saved.scoredCars.contains(car) {
-                // A plate the registry doesn't know may join the album, but it earns no points.
-                if verified {
-                    saved.scoredCars.append(car)
-                    let first = !saved.cards.contains { $0.rareHe == rare.he }
-                    let worth = rare.award(first: first)
-                    saved.points += worth
-                    out.rarePoints = worth
-                    card.points += worth
-                }
+                saved.scoredCars.append(car)
+                let first = !cards.contains { $0.rareHe == rare.he }
+                let worth = rare.award(first: first)
+                saved.points += worth
+                out.rarePoints = worth
+                card.points += worth
                 if rare.collectible {
                     card.rareHe = rare.he
                     card.rareEn = rare.en

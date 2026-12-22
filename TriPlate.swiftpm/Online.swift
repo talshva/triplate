@@ -134,12 +134,12 @@ final class Online: ObservableObject {
     }
 
     /// Keeps the public wall equal to the rare plates in the album: new ones are uploaded once,
-    /// and ones no longer in the album (progress cleared) are removed. Unverified plates stay private.
+    /// and ones no longer in the album (progress cleared) are removed.
     func syncRares(_ cards: [CarCard]) {
         #if canImport(FirebaseAuth)
         guard let uid else { return }
         let key = "sharedRares." + uid
-        let wanted = cards.filter { $0.rareHe != nil && $0.unverified != true }
+        let wanted = cards.filter { $0.rareHe != nil }
         let wantedIDs = Set(wanted.map { $0.id.uuidString })
         let sent = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
         let wall = Firestore.firestore().collection("players").document(uid).collection("rares")
@@ -334,7 +334,7 @@ final class Online: ObservableObject {
 /// Tier counts as stored online.
 extension RareTierCounts {
     static func online(_ cards: [CarCard]) -> [String: Int] {
-        let c = counts(cards.filter { $0.unverified != true })
+        let c = counts(cards)
         return ["legendary": c[.legendary] ?? 0, "veryRare": c[.veryRare] ?? 0,
                 "rare": c[.rare] ?? 0, "uncommon": c[.uncommon] ?? 0]
     }

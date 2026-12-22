@@ -33,7 +33,7 @@ Tip: set the registry answer to **נמצא** (found) for most tests, so made-up 
 | Registry mode | Plate | Expect |
 |---|---|---|
 | לא נמצא | Normal plate | Soft "not in the registry" message, doesn't count |
-| לא נמצא | Rare 7/8-digit plate, e.g. `12-345-67` (full run) | Card marked "לא מאומת", "ללא נקודות" |
+| לא נמצא | Rare 7/8-digit plate, e.g. `12-345-67` (full run) | Same soft message, no card and no celebration |
 | לא נמצא | 5- or 6-digit plate | Not counted (needs the registry) |
 | אין רשת | Any plate | "אין חיבור למאגר" message |
 | אמיתי | A real plate you know | Real make/model/colour on the card |
