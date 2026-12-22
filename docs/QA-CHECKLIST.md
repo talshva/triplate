@@ -64,13 +64,11 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 ## 5. Skip
 | Check | How |
 |---|---|
-| A new game starts with 5 skips | Clear progress; the button under the target shows "דילוג · 5" |
-| Using a skip | Tap it → "לדלג על X?" → "דלגו": the target moves on, one skip fewer |
-| No skips left | The button is grey and does nothing |
-| Earning a skip | Set the target (e.g. 604), then fake-read three **different** plates with 603: `12-603-45`, `33-603-21`, `44-603-90`. 2nd: "ברצינות? שוב 603!"; 3rd: "הרווחתם דילוג!" and one more skip |
-| Buying a skip | The + beside the skip button: 500 points, then each one costs more; grey without enough points |
-| Filling a skipped number | Skip 002 (target becomes 003), move on, then fake-read `12-002-34`: "השלמתם את 002!" in green, +100, and 002 turns green on the wall |
-| Only one skip per stuck number | A 4th and 5th car with 603 add nothing |
+| A new game shows 3 skips | Clear progress; the button under the target shows "דילוג · 3" |
+| Using a skip | Tap it → "לדלג על X?" → "דלגו": the target moves on, "דילוג · 2" |
+| Window full | After 3 skips the button is grey; tapping it says "השלימו מספר שדילגתם עליו כדי לדלג שוב" |
+| Filling a skipped number | Skip 002, then fake-read `12-002-34`: "השלמתם את 002!" in green, its points, 002 turns green on the wall, and the button shows one more skip |
+| New lap | Open holes from the old lap are dropped; back to 3 |
 
 ## 6. Laps and the rocket
 1. Set the target to 999.

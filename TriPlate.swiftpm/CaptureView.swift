@@ -14,7 +14,6 @@ struct CaptureView: View {
     @State private var pinchStart: CGFloat = 1
     @State private var note: String?
     @State private var noteGood = false
-    @State private var confirmBuySkip = false
     /// The registry's details for the car just read, shown in their own box at the top of the camera.
     @State private var carNote: CarInfo?
     @State private var confirmSkip = false
@@ -66,43 +65,16 @@ struct CaptureView: View {
                             .foregroundColor(Theme.muted)
                         if !store.finished {
                             difficultyMeter(t)
-                            // Skip the current number from the bank, or buy one more with points (+).
-                            HStack(spacing: 8) {
-                                Button { if store.holesFull { show(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"), good: false) } else { confirmSkip = true } } label: {
-                                    Label(t("דילוג · \(store.skips)", "Skip · \(store.skips)"), systemImage: "forward.end.fill")
-                                        .font(.caption.weight(.bold))
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 6)
-                                        .foregroundColor(store.skips > 0 && !store.holesFull ? Theme.ink : Theme.muted)
-                                        .background(store.skips > 0 && !store.holesFull ? Theme.plate : Theme.line)
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(store.skips == 0 && !store.holesFull)
-                                Button { if store.holesFull { show(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"), good: false) } else { confirmBuySkip = true } } label: {
-                                    Image(systemName: "plus")
-                                        .font(.caption.weight(.heavy))
-                                        .frame(width: 30, height: 28)
-                                        .foregroundColor(store.points >= store.skipPrice && !store.holesFull ? Theme.ink : Theme.muted)
-                                        .background(store.points >= store.skipPrice && !store.holesFull ? Theme.plate : Theme.line)
-                                }
-                                .buttonStyle(.plain)
+                            // Skip window: up to 3 skipped numbers open at once; finding one frees its place.
+                            Button { if store.holesFull { show(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"), good: false) } else { confirmSkip = true } } label: {
+                                Label(t("דילוג · \(store.skips)", "Skip · \(store.skips)"), systemImage: "forward.end.fill")
+                                    .font(.caption.weight(.bold))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .foregroundColor(store.holesFull ? Theme.muted : Theme.ink)
+                                    .background(store.holesFull ? Theme.line : Theme.plate)
                             }
-                            .confirmationDialog(t("לקנות דילוג?", "Buy a skip?"), isPresented: $confirmBuySkip, titleVisibility: .visible) {
-                                if store.points >= store.skipPrice {
-                                    Button(t("קונים ב-\(store.skipPrice.formatted()) נקודות", "Buy for \(store.skipPrice.formatted()) points")) {
-                                        if store.buySkip() {
-                                            show(t("קיבלתם דילוג! יש לכם \(store.skips)", "Skip bought! You have \(store.skips)"), good: true)
-                                        }
-                                    }
-                                }
-                                Button(t("ביטול", "Cancel"), role: .cancel) {}
-                            } message: {
-                                Text(store.points >= store.skipPrice
-                                     ? t("דילוג עולה \(store.skipPrice.formatted()) נקודות.",
-                                         "A skip costs \(store.skipPrice.formatted()) points.")
-                                     : t("דילוג עולה \(store.skipPrice.formatted()) נקודות, ויש לכם \(store.points.formatted()).",
-                                         "A skip costs \(store.skipPrice.formatted()) points, and you have \(store.points.formatted())."))
-                            }
+                            .buttonStyle(.plain)
                         }
                         ProgressView(value: Double(min(store.target, 1000)), total: 1000)
                             .tint(Theme.go)
@@ -177,8 +149,8 @@ struct CaptureView: View {
             }
             Button(t("ממשיכים לחפש", "Keep searching"), role: .cancel) {}
         } message: {
-            Text(t("משתמשים בדילוג אחד. יישארו לכם \(max(store.skips - 1, 0)).",
-                   "This uses one skip. You'll have \(max(store.skips - 1, 0)) left."))
+            Text(t("אפשר להשאיר עד 3 מספרים פתוחים. מוצאים אחד מהם, והדילוג חוזר.",
+                   "Up to 3 skipped numbers can stay open. Find one of them and the skip comes back."))
         }
     }
 
@@ -221,12 +193,6 @@ struct CaptureView: View {
         if let cardID = outcome.cardID {
             // The celebration takes over; the camera resumes when it closes.
             if let info = info { store.attach(info, to: cardID) }
-            return
-        }
-        if outcome.skipEarned {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            show(t("שוב \(outcome.lastNumber ?? "")? מזל רע, אבל הרווחתם דילוג! (יש לכם \(store.skips))",
-                   "\(outcome.lastNumber ?? "") again? Bad luck, but you earned a skip! (You have \(store.skips))"), good: true, seconds: 3.5)
             return
         }
         var (text, good) = message(outcome, wanted: wanted, read: read)

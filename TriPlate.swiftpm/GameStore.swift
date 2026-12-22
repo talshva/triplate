@@ -39,12 +39,9 @@ struct ScanOutcome: Equatable {
 }
 
 final class GameStore: ObservableObject {
-    /// Skips a new player starts with, to use on any number they're stuck on.
-    static let startingSkips = 5
     /// A full lap's finds come to about 110,000; finishing it adds this. The real prize is the medal.
     static let lapBonus = 9_999
     static func findPoints(_ number: Int) -> Int { NumberStats.points(number) }
-    static let sightingsForSkip = 3
 
     struct Saved: Codable {
         var target = 0
@@ -53,7 +50,7 @@ final class GameStore: ObservableObject {
         /// Skips bought with points this lap; each one costs more. Optional for older saves.
         var skipsBought: Int?
         /// Skips in the bank. Starts at 5; 3 different cars with the previous number add one.
-        var skips = GameStore.startingSkips
+        var skips = 0  // unused since skips became a window of 3; kept for older saves
         var points = 0
         var cards: [CarCard] = []
         /// Random value that makes the car fingerprints below meaningless off this phone.
@@ -95,30 +92,14 @@ final class GameStore: ObservableObject {
     var finished: Bool { saved.target > 999 }
     var targetLabel: String { GameStore.label(min(saved.target, 999)) }
     var laps: Int { saved.laps ?? 0 }
-    var skips: Int { saved.skips }
-
-    /// Skip shop: the first skip of a lap costs 300 points (about 3 finds), each further one 150 more.
-    static let skipBasePrice = 300
-    static let skipPriceStep = 150
-    /// The same everywhere: skipping a hard number already costs more, in the points it would have paid.
-    var skipPrice: Int { GameStore.skipBasePrice + GameStore.skipPriceStep * (saved.skipsBought ?? 0) }
+    /// Skips are a window: up to 3 skipped numbers can be open at once, and finding one frees its place.
+    var skips: Int { max(GameStore.maxOpenHoles - skipped.count, 0) }
 
     /// At most this many skipped numbers may be open at once; finding one frees a place.
     /// Simulated on the registry: it doesn't slow normal play, and stops skipping dozens of hard numbers.
     static let maxOpenHoles = 3
     var holesFull: Bool { skipped.count >= GameStore.maxOpenHoles }
 
-    /// Buy a skip with points. Returns false if there aren't enough, or 3 holes are open.
-    @discardableResult
-    func buySkip() -> Bool {
-        let price = skipPrice
-        guard saved.points >= price, !holesFull else { return false }
-        saved.points -= price
-        saved.skips += 1
-        saved.skipsBought = (saved.skipsBought ?? 0) + 1
-        save()
-        return true
-    }
     var points: Int { saved.points }
     var cards: [CarCard] { saved.cards }
     var lastSeen: Int { saved.lastCars.count }
@@ -169,7 +150,6 @@ final class GameStore: ObservableObject {
                     // A full lap: big bonus, then the hunt starts again from 000.
                     let lap = (saved.laps ?? 0) + 1
                     saved.laps = lap
-                    saved.skipsBought = 0  // a new lap, fresh prices
                     saved.target = 0
                     saved.findCars = []
                     saved.skipped = []
@@ -200,12 +180,6 @@ final class GameStore: ObservableObject {
             out.lastNumber = GameStore.label(previous)
             if !saved.lastCars.contains(car) {
                 saved.lastCars.append(car)
-            }
-            // Stuck on the same old number: the third different car with it earns a skip for the bank.
-            if saved.lastCars.count >= GameStore.sightingsForSkip, !saved.skipGivenForLast {
-                saved.skips += 1
-                saved.skipGivenForLast = true
-                out.skipEarned = true
             }
             out.lastSeen = saved.lastCars.count
         }
@@ -254,8 +228,7 @@ final class GameStore: ObservableObject {
     }
 
     func useSkip() {
-        guard saved.skips > 0, !finished, !holesFull else { return }
-        saved.skips -= 1
+        guard !finished, !holesFull else { return }
         saved.skipped = (saved.skipped ?? []) + [saved.target]
         if saved.target >= 999 {
             saved.laps = laps + 1
