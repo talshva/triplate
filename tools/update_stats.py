@@ -149,6 +149,11 @@ def candidate_kinds(s, year=None):
     if sorted(d) == d or sorted(d, reverse=True) == d: out.append("never goes down (or never up)")
     if n == 8 and s[:3] == s[3:5] + s[5]: pass
     if n == 8 and s[1:3] == s[3:5] == s[5:7]: out.append("abc-bc-bcd (pair 3x in a row)")
+    a, b, c = (int(s[:2]), int(s[2:5]), int(s[5:])) if n == 7 else (int(s[:3]), int(s[3:5]), int(s[5:]))
+    if b and a + b == c: out.append("math: a + b = c")
+    if b and a - b == c: out.append("math: a - b = c")
+    if b > 1 and a > 1 and a * b == c: out.append("math: a x b = c")
+    if b > 1 and a % b == 0 and a // b == c: out.append("math: a / b = c")
     return out
 
 
