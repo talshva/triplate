@@ -47,7 +47,7 @@ COUNTRY_EN = {"יפן": "Japan", "קוריאה": "Korea", "צ'כיה": "Czechia"
 RARE_NAMES = ["רצף מלא", "פאי", "כל הספרות זהות", "מדרגות", "תאומים דו-ספרתיים", "זיגזג מלא", "רצף של 6",
               "6 זהות", "פלינדרום דו-ספרתי", "קבוצות אחידות", "קפיצות של 2", "רק שתי ספרות", "שתי שלישיות",
               "5 זהות", "רצף של 5", "פלינדרום", "תאומים", "פול האוס", "זיגזג", "4 זהות", "זוגות בקצוות",
-              "3 זהות", "שני זוגות", "כולן שונות", "הד", "תאומים-הד", "חיבור", "חיסור", "כפל", "חילוק", "פיבונאצ'י", "יחס הזהב", "המספר e", "בינארי", "חצאים", "קבוצות רצף", "השנה בלוחית", "לוחית אספנות", "לוחית היסטורית"]
+              "3 זהות", "שני זוגות", "כולן שונות", "הד", "תאומים-הד", "חיבור", "חיסור", "כפל", "חילוק", "פיבונאצ'י", "יחס הזהב", "המספר e", "בינארי", "חצאים", "קבוצות רצף", "השנה בלוחית", "זיגזג של 6", "אפסים", "מראה משולשת", "בלי ירידות", "קבוצות פלינדרום", "מראה", "קצוות זהים", "ג'קפוט", "לוחית אספנות", "לוחית היסטורית"]
 
 
 def split_groups(s):
@@ -59,6 +59,14 @@ def math_kinds(s):
     a, b, c = (int(g) for g in split_groups(s))
     return [b > 0 and a + b == c, b > 0 and a - b == c, a > 1 and b > 1 and a * b == c,
             b > 1 and a % b == 0 and a // b == c]
+
+
+def pal_groups(d):
+    sizes = [2, 3, 2] if len(d) == 7 else [3, 2, 3]
+    groups, st = [], 0
+    for z in sizes:
+        groups.append(tuple(d[st:st + z])); st += z
+    return all(g == g[::-1] for g in groups) and len(set(groups)) > 1 and any(len(set(g)) > 1 for g in groups)
 
 
 def straight_groups(d):
@@ -128,7 +136,8 @@ def rare_matches(s):
             same >= 6, two and rev, solid, jumps >= 5, two, two_trios, same >= 5, straight >= 5, rev, twins, fh,
             zigzag >= 5, same >= 4, gpairs, same >= 3, two_pairs, len(set(d)) == n, echo, twins and s[3:5] == s[1:3],
             *math_kinds(s), "112358" in s, "161803" in s, "271828" in s, set(s) <= {"0", "1"},
-            n == 8 and s[:4] == s[4:], straight_groups(d), False, False, False]
+            n == 8 and s[:4] == s[4:], straight_groups(d), False,
+            zigzag >= 6, d.count(0) >= 5, n == 8 and s[:3] == s[5:][::-1] and s[:3] != s[5:], sorted(d) == d or sorted(d, reverse=True) == d, pal_groups(d), n == 7 and s[:2] == s[5:][::-1] and s[0] != s[1], n == 7 and s[:2] == s[5:] and s[0] != s[1], "777" in s, False, False]
 
 
 def candidate_kinds(s, year=None):
