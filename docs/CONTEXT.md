@@ -99,3 +99,4 @@ Grey test line, the "בדיקה: המספר הבא" field, the driving simulatio
 - Anti-cheat stays silent: screen filter, registry, community reports. Train only on Tal's labelled samples.
 - Later: App Store, Android, bigger profile/gallery, remove TEMP tools when Tal says.
 - (22 Dec) Board rank = lap medals, then the number being hunted. Points are a currency to spend (shop to come: garage cars/colours, plate frames, titles, card backgrounds, streak saver). Skips are a window of 3 open holes, nothing to buy.
+- (22 Dec) Paid Apple Developer account, same team 66GRU9Z89Z. New `TriPlate.xcodeproj` at the repo root uses the same sources (synchronized folder TriPlate.swiftpm, Package.swift excluded). Debug = "TriPlate Dev" (com.talshva.triplate.dev, DEV icon, its own progress); Release = "TriPlate" (com.talshva.triplate). Run = Dev; Archive = the real app for TestFlight/App Store.
