@@ -53,6 +53,25 @@ struct CollectionView: View {
 
 /// The Rare tab: one pile per kind of rare plate, with how many of it were found.
 /// Kinds not found yet are faded, so the shelf is also a checklist. Tap a pile for its cards.
+/// The album's tiers, by the points the first plate of a kind is worth.
+enum RareTier: Int, CaseIterable {
+    case legendary, veryRare, rare, uncommon, common, other
+    static func of(_ kind: RareKind?) -> RareTier {
+        guard let kind else { return .other }
+        switch kind.award {
+        case 1_000...: return .legendary
+        case 500...: return .veryRare
+        case 200...: return .rare
+        case 1...: return .uncommon
+        default: return .common
+        }
+    }
+    var he: String { ["אגדי", "נדיר מאוד", "נדיר", "לא שכיח", "נפוץ", "אחר"][rawValue] }
+    var en: String { ["Legendary", "Very rare", "Rare", "Uncommon", "Common", "Other"][rawValue] }
+    var pointsHe: String { ["1,000 נק׳", "500 נק׳", "200 נק׳", "50 נק׳", "", ""][rawValue] }
+    var pointsEn: String { ["1,000 pts", "500 pts", "200 pts", "50 pts", "", ""][rawValue] }
+}
+
 struct RareShelf: View {
     let cards: [CarCard]
     @AppStorage("lang") private var lang = "he"
@@ -90,18 +109,54 @@ struct RareShelf: View {
         }
     }
 
+    @State private var expanded: Set<Int>? = nil
+
     var body: some View {
         let t = Wording(he: lang == "he")
         let all = piles
         let found = all.filter { !$0.cards.isEmpty }.count
+        let tiers = RareTier.allCases.map { tier in (tier, all.filter { RareTier.of($0.kind) == tier }) }.filter { !$0.1.isEmpty }
+        // Tiers with a find start open; the player can open or close any tier.
+        let open = expanded ?? Set(tiers.filter { $0.1.contains { !$0.cards.isEmpty } }.map { $0.0.rawValue })
         return VStack(alignment: .leading, spacing: 12) {
             Text(t("נאספו \(found) מתוך \(all.count) סוגים · \(cards.count) לוחיות", "\(found) of \(all.count) kinds collected · \(cards.count) plates"))
                 .font(.subheadline)
                 .foregroundColor(Theme.muted)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
-                ForEach(all) { pile in
-                    Button { open = pile } label: { RarePile(pile: pile) }
-                        .buttonStyle(.plain)
+            ForEach(tiers, id: \.0.rawValue) { entry in
+                let tier = entry.0
+                let group = entry.1
+                let isOpen = open.contains(tier.rawValue)
+                Button {
+                    var next = open
+                    if isOpen { next.remove(tier.rawValue) } else { next.insert(tier.rawValue) }
+                    withAnimation(.easeInOut(duration: 0.2)) { expanded = next }
+                } label: {
+                    HStack {
+                        Text(t(tier.he, tier.en))
+                            .font(.headline)
+                            .foregroundColor(tier == .legendary ? Theme.plate : Theme.chalk)
+                        Text(t(tier.pointsHe, tier.pointsEn))
+                            .font(.caption)
+                            .foregroundColor(Theme.muted)
+                        Spacer()
+                        Text("\(group.filter { !$0.cards.isEmpty }.count)/\(group.count)")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundColor(Theme.muted)
+                        Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                            .font(.caption.weight(.bold))
+                            .foregroundColor(Theme.muted)
+                    }
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if isOpen {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
+                        ForEach(group) { pile in
+                            Button { self.open = pile } label: { RarePile(pile: pile) }
+                                .buttonStyle(.plain)
+                        }
+                    }
                 }
             }
         }
@@ -243,13 +298,21 @@ struct RareTable: View {
                 .font(.headline)
                 .foregroundColor(Theme.chalk)
                 .padding(.bottom, 4)
-            Text(t("הסיכויים נספרו מכל הרכבים הרשומים בארץ. הנקודות לפי הסיכוי: בערך נקודה אחת על כל 10 רכבים שצריך לראות עד שמוצאים. כל רכב מקבל רק את ההתאמה הטובה ביותר שלו, פעם אחת.",
-                   "Odds are counted from every registered vehicle in Israel. Points follow the odds: about 1 point for every 10 cars you'd have to see to find one. Each car scores only its best match, once."))
+            Text(t("הסיכויים נספרו מכל הרכבים הרשומים בארץ. הלוחית הראשונה מכל סוג שווה לפי הדרגה: אגדי 1,000, נדיר מאוד 500, נדיר 200, לא שכיח 50. בפעם הבאה עשירית מזה. כל רכב מקבל רק את ההתאמה הנדירה ביותר שלו, פעם אחת.",
+                   "Odds are counted from every registered vehicle in Israel. The first plate of each kind is worth its tier: legendary 1,000, very rare 500, rare 200, uncommon 50. Again later, a tenth of that. Each car scores only its rarest match, once."))
                 .font(.footnote)
                 .foregroundColor(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 10)
-            ForEach(Array(PlateLogic.kinds.enumerated()), id: \.offset) { _, kind in
+            ForEach(Array(PlateLogic.kinds.sorted { $0.oneIn > $1.oneIn }.enumerated()), id: \.offset) { i, kind in
+                let sorted = PlateLogic.kinds.sorted { $0.oneIn > $1.oneIn }
+                if i == 0 || RareTier.of(sorted[i - 1]) != RareTier.of(kind) {
+                    Text(t(RareTier.of(kind).he, RareTier.of(kind).en))
+                        .font(.title3.weight(.heavy))
+                        .foregroundColor(RareTier.of(kind) == .legendary ? Theme.plate : Theme.chalk)
+                        .padding(.top, i == 0 ? 0 : 14)
+                        .padding(.bottom, 6)
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(lang == "he" ? kind.he : kind.en)
