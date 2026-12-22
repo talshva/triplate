@@ -222,6 +222,9 @@ enum PlateLogic {
         RareKind(points: 3, he: "כולן שונות", en: "All different",
                  heRule: "אין שתי ספרות זהות בלוחית", enRule: "No digit appears twice",
                  example: "1938475", oneIn: 27, count: 175_870),
+        RareKind(points: 100, he: "הד", en: "Echo",
+                 heRule: "אותו זוג ספרות מופיע 3 פעמים, כמו 34-534-34", enRule: "The same pair of digits three times, like 34-534-34",
+                 example: "3453434", oneIn: 1_000, count: 5_000),
         RareKind(points: 82, he: "לוחית אספנות", en: "Collector plate",
                  heRule: "לוחית ותיקה עם 6 ספרות בלבד, כמו של רכבי אספנות (750-834)", enRule: "An old plate with only 6 digits, like collector cars carry (750-834)",
                  example: "750834", oneIn: 816, count: 6_032),
@@ -321,6 +324,13 @@ enum PlateLogic {
             d[i] == d[i + 1] && d[i + 1] != d[i + 2] && d[i + 2] == d[i + 3]
         }
         let twins = n == 8 && Array(d[0..<3]) == Array(d[5..<8])
+        // Echo: the same pair of different digits three times, not overlapping, like 34-534-34.
+        func pairTimes(_ a: Int, _ b: Int) -> Int {
+            var k = 0, i = 0
+            while i < n - 1 { if d[i] == a && d[i + 1] == b { k += 1; i += 2 } else { i += 1 } }
+            return k
+        }
+        let echo = (0..<(n - 1)).contains { d[$0] != d[$0 + 1] && pairTimes(d[$0], d[$0 + 1]) >= 3 }
 
         // Same order as `kinds`.
         let matches: [Bool] = [
@@ -348,6 +358,7 @@ enum PlateLogic {
             same >= 3,
             twoPairs,
             Set(d).count == n,
+            echo,
             false, // collector plate: 6 digits, handled above
             false  // historic plate: 5 digits, handled above
         ]
