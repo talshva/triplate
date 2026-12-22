@@ -104,7 +104,7 @@ def rare_matches(s):
     down = all(d[i] < d[i - 1] for i in range(1, n))
     return [straight == n, "314159" in s, same == n, up or down, two and twins, zigzag == n, straight >= 6,
             same >= 6, two and rev, solid, jumps >= 5, two, two_trios, same >= 5, straight >= 5, rev, twins, fh,
-            zigzag >= 5, same >= 4, gpairs, same >= 3, two_pairs, len(set(d)) == n, echo, twins and echo, False, False]
+            zigzag >= 5, same >= 4, gpairs, same >= 3, two_pairs, len(set(d)) == n, echo, twins and s[3:5] == s[1:3], False, False]
 
 
 def nice_points(one_in):

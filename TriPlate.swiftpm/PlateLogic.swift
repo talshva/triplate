@@ -226,7 +226,7 @@ enum PlateLogic {
                  heRule: "אותו זוג ספרות מופיע 3 פעמים, כמו 34-534-34", enRule: "The same pair of digits three times, like 34-534-34",
                  example: "3453434", oneIn: 1_857, count: 2_648),
         RareKind(points: 4_800, he: "תאומים-הד", en: "Echo twins",
-                 heRule: "תאומים והד יחד, כמו 501-01-501", enRule: "Twins and an echo together, like 501-01-501",
+                 heRule: "התאומים חוזרים גם באמצע, כמו 501-01-501", enRule: "Twins whose middle repeats their ending, like 501-01-501",
                  example: "50101501", oneIn: 47_753, count: 103),
         RareKind(points: 82, he: "לוחית אספנות", en: "Collector plate",
                  heRule: "לוחית ותיקה עם 6 ספרות בלבד, כמו של רכבי אספנות (750-834)", enRule: "An old plate with only 6 digits, like collector cars carry (750-834)",
@@ -362,7 +362,7 @@ enum PlateLogic {
             twoPairs,
             Set(d).count == n,
             echo,
-            twins && echo,
+            twins && d[3] == d[1] && d[4] == d[2], // echo twins: abc-bc-abc, like 501-01-501
             false, // collector plate: 6 digits, handled above
             false  // historic plate: 5 digits, handled above
         ]
