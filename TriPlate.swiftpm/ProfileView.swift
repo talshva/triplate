@@ -65,6 +65,8 @@ struct ProfileView: View {
                         StatBox(value: "\(store.bestStreak)", caption: t("שיא ימים ברצף", "Best streak"))
                         StatBox(value: "\(badges)", caption: t("הישגים", "Badges"))
                     }
+                    RareTierCounts(cards: store.cards)
+                        .frame(maxWidth: .infinity)
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(t("קיר הלוחיות הנדירות", "Rare plate wall"))

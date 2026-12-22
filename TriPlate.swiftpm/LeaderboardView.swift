@@ -31,6 +31,8 @@ struct LeaderboardView: View {
                                                 : t("הגעתם עד \(reached)", "Reached \(reached)"))
                                 .font(.caption)
                                 .foregroundColor(Theme.muted)
+                            RareTierCounts(cards: store.cards)
+                                .padding(.top, 2)
                         }
                         Spacer()
                         // The rank is the hunt itself: laps first, then the number being hunted.

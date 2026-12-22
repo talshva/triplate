@@ -270,3 +270,43 @@ struct UnevenRoundedCorners: Shape {
                           cornerRadii: CGSize(width: radius, height: radius)).cgPath)
     }
 }
+
+
+/// Rare plates found, per album tier: a small row for the leaderboard and the profile.
+struct RareTierCounts: View {
+    let cards: [CarCard]
+    @AppStorage("lang") private var lang = "he"
+
+    static func counts(_ cards: [CarCard]) -> [RareTier: Int] {
+        var out: [RareTier: Int] = [:]
+        for card in cards {
+            guard let he = card.rareHe else { continue }
+            let tier = RareTier.of(PlateLogic.kinds.first { $0.he == he })
+            if tier != .common && tier != .other { out[tier, default: 0] += 1 }
+        }
+        return out
+    }
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        let counts = RareTierCounts.counts(cards)
+        let tiers: [(RareTier, String)] = [(.legendary, "crown.fill"), (.veryRare, "diamond.fill"), (.rare, "star.fill"), (.uncommon, "circle.fill")]
+        return HStack(spacing: 8) {
+            ForEach(tiers, id: \.0.rawValue) { entry in
+                HStack(spacing: 4) {
+                    Image(systemName: entry.1)
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(entry.0 == .legendary ? Theme.plate : Theme.muted)
+                    Text("\(counts[entry.0] ?? 0)")
+                        .font(.caption.weight(.heavy))
+                        .monospacedDigit()
+                        .foregroundColor((counts[entry.0] ?? 0) > 0 ? Theme.chalk : Theme.muted)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Theme.asphalt.opacity(0.6)))
+                .accessibilityLabel(t("\(t(entry.0.he, entry.0.en)): \(counts[entry.0] ?? 0)", "\(entry.0.en): \(counts[entry.0] ?? 0)"))
+            }
+        }
+    }
+}
