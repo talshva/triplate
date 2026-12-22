@@ -33,10 +33,28 @@ struct LeaderboardView: View {
                                 .foregroundColor(Theme.muted)
                         }
                         Spacer()
-                        Text("\(store.points)")
-                            .font(.title3.weight(.heavy))
-                            .monospacedDigit()
-                            .foregroundColor(Theme.plate)
+                        // The rank is the hunt itself: laps first, then the number being hunted.
+                        HStack(spacing: 6) {
+                            if store.laps > 0 {
+                                HStack(spacing: 2) {
+                                    Image(systemName: "medal.fill")
+                                        .foregroundColor(Theme.plate)
+                                    if store.laps > 1 {
+                                        Text("×\(store.laps)")
+                                            .font(.caption.weight(.heavy))
+                                            .foregroundColor(Theme.plate)
+                                    }
+                                }
+                            }
+                            Text(store.finished ? "999" : store.targetLabel)
+                                .font(.system(size: 22, weight: .heavy, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundColor(Theme.ink)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 3)
+                                .background(Theme.plate)
+                        }
+                        .environment(\.layoutDirection, .leftToRight)
                     }
                     .padding(12)
                     .background(Theme.panel)
@@ -54,8 +72,8 @@ struct LeaderboardView: View {
                             .font(.footnote)
                             .foregroundColor(Theme.chalk)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(t("בטבלה יופיעו הכינוי, הרכב מהמוסך, המספר שהגעתם אליו, המדליות, הנקודות והלוחיות הנדירות עם התמונה שלהן, כדי שכולם יראו שהן אמיתיות.",
-                               "The board will show your nickname, your car, the number you've reached, your medals, points and rare plates with their photos, so everyone can see they're real."))
+                        Text(t("המיקום בטבלה נקבע לפי המדליות ולפי המספר שאתם מחפשים. יופיעו בה גם הכינוי, הרכב מהמוסך והלוחיות הנדירות עם התמונה שלהן, כדי שכולם יראו שהן אמיתיות. הנקודות הן שלכם לבזבז.",
+                               "Your place on the board is set by your medals and the number you're hunting. It also shows your nickname, your car and your rare plates with their photos, so everyone can see they're real. Points are yours to spend."))
                             .font(.footnote)
                             .foregroundColor(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -68,7 +86,6 @@ struct LeaderboardView: View {
                         .foregroundColor(Theme.chalk)
                     HStack(spacing: 10) {
                         StatBox(value: "\(store.weekFinds)", caption: t("מציאות", "Finds"))
-                        StatBox(value: "\(store.weekPoints)", caption: t("נקודות", "Points"))
                         StatBox(value: "\(store.streak)", caption: t("ימים ברצף", "Day streak"))
                     }
 
