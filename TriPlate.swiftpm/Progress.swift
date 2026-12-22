@@ -103,9 +103,11 @@ struct WallView: View {
         // Only numbers actually found in this lap are green (not ones jumped over while testing).
         let lapStart = store.cards.filter { $0.lap != nil }.map { $0.date }.max() ?? .distantPast
         let foundSet = Set(store.cards.filter { $0.date > lapStart }.compactMap { $0.number }.compactMap { Int($0) })
+        let received = Set(store.cards.filter { $0.date > lapStart && $0.from != nil }.compactMap { $0.number }.compactMap { Int($0) })
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
                 legend(Theme.go, t("נמצא", "Found"))
+                if !received.isEmpty { legend(Theme.friend, t("מחברים", "From friends")) }
                 legend(Theme.plate, t("המספר הבא", "Next"))
                 legend(Theme.line, t("דילוג", "Skipped"))
             }
@@ -118,7 +120,7 @@ struct WallView: View {
                         .foregroundColor(found || n == target ? Theme.ink : Theme.muted)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
-                        .background(n == target ? Theme.plate : (found ? Theme.go : (isSkipped ? Theme.line : Theme.panel)))
+                        .background(n == target ? Theme.plate : (found ? (received.contains(n) ? Theme.friend : Theme.go) : (isSkipped ? Theme.line : Theme.panel)))
                 }
             }
             .environment(\.layoutDirection, .leftToRight)

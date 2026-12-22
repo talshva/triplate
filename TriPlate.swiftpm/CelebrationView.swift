@@ -16,6 +16,7 @@ struct CelebrationView: View {
         let t = Wording(he: lang == "he")
         let title = card.lap != nil ? t("סיבוב שלם! 000 עד 999", "Full lap! 000 to 999")
             : card.recovered == true ? t("השלמתם את \(card.number ?? "")!", "You filled in \(card.number ?? "")!")
+            : card.from != nil ? t("קיבלתם את \(card.number ?? "")!", "You received \(card.number ?? "")!")
             : (card.number.map { t("מצאתם את \($0)!", "You found \($0)!") } ?? t("לוחית נדירה!", "Rare plate!"))
         return GeometryReader { geo in
             ZStack {
@@ -48,7 +49,7 @@ struct CelebrationView: View {
                                      anchor: .bottom)
                         .offset(y: genie ? geo.size.height * 0.55 : 0)
                         .opacity(showCard ? (genie ? 0.3 : 1) : 0)
-                    if card.number != nil, let badge = Badges.step(at: store.totalFinds) {
+                    if card.number != nil, card.from == nil, let badge = Badges.step(at: store.totalFinds) {
                         Label(t("הישג חדש: \(badge.he)", "New badge: \(badge.en)"), systemImage: "rosette")
                             .font(.headline)
                             .foregroundColor(Theme.ink)

@@ -10,7 +10,7 @@ struct LeaderboardView: View {
     @AppStorage("nickname") private var nickname = ""
     @State private var showProfile = false
     @State private var openPlayer: BoardRow?
-    /// 0: the online leaderboard, 1: the player's own stats.
+    /// 0: the online leaderboard, 1: the player's own stats, 2: friends.
     @State private var section = 0
 
     var body: some View {
@@ -24,6 +24,7 @@ struct LeaderboardView: View {
 
                     Picker("", selection: $section) {
                         Text(t("טבלת השיאים", "Leaderboard")).tag(0)
+                        Text(t("חברים", "Friends")).tag(2)
                         Text(t("הנתונים שלי", "My stats")).tag(1)
                     }
                     .pickerStyle(.segmented)
@@ -51,6 +52,8 @@ struct LeaderboardView: View {
                     .padding(12)
                     .background(Theme.panel)
                     }
+                    } else if section == 2 {
+                        if online.signedIn { FriendsSection { openPlayer = $0 } } else { joinCard(t) }
                     } else {
                     // Your row; tap it for your personal page.
                     Button { showProfile = true } label: {
@@ -119,32 +122,11 @@ struct LeaderboardView: View {
         .sheet(item: $openPlayer) { PublicProfileView(row: $0) }
     }
 
-    /// Join with Apple, or the live top 100 once joined.
+    /// The live top 100, with a sign-in card first for players who haven't joined.
     @ViewBuilder
     private func onlineSection(_ t: Wording) -> some View {
         if !online.signedIn {
-            VStack(alignment: .leading, spacing: 10) {
-                Label(t("הטבלה המקוונת", "The online board"), systemImage: "globe")
-                    .font(.headline)
-                    .foregroundColor(Theme.plate)
-                Text(t("התחברו כדי להצטרף לטבלת השיאים המקוונת.", "Sign in to join the online leaderboard."))
-                    .font(.footnote)
-                    .foregroundColor(Theme.chalk)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(t("הכינוי וההתקדמות שלכם יוצגו לכולם, ותמונות הלוחיות הנדירות לשחקנים מחוברים.",
-                       "Your nickname and progress are shown to everyone, and your rare-plate photos to signed-in players."))
-                    .font(.caption)
-                    .foregroundColor(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                SignInWithAppleButton(.continue) { online.prepare($0) } onCompletion: { result in
-                    online.finish(result) { publishNow() }
-                }
-                .signInWithAppleButtonStyle(.white)
-                .frame(height: 46)
-                .disabled(online.busy)
-            }
-            .padding(12)
-            .background(Theme.panel)
+            joinCard(t)
         }
         if let problem = online.problem {
             Text(problem)
@@ -169,7 +151,8 @@ struct LeaderboardView: View {
                 if let uid = online.uid, !online.board.contains(where: { $0.id == uid }) {
                     Button { showProfile = true } label: {
                         boardRow("100+", BoardRow(id: uid, nickname: nickname, car: carStyle, target: store.target,
-                                                  laps: store.laps, tiers: RareTierCounts.online(store.cards)), mine: true)
+                                                  laps: store.laps, tiers: RareTierCounts.online(store.cards),
+                                                  received: store.receivedCount), mine: true)
                     }
                     .buttonStyle(.plain)
                 }
@@ -177,7 +160,33 @@ struct LeaderboardView: View {
         }
     }
 
+    private func joinCard(_ t: Wording) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(t("הטבלה המקוונת", "The online board"), systemImage: "globe")
+                .font(.headline)
+                .foregroundColor(Theme.plate)
+            Text(t("התחברו כדי להצטרף לטבלת השיאים המקוונת.", "Sign in to join the online leaderboard."))
+                .font(.footnote)
+                .foregroundColor(Theme.chalk)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(t("הכינוי וההתקדמות שלכם יוצגו לכולם, ותמונות הלוחיות הנדירות לשחקנים מחוברים.",
+                   "Your nickname and progress are shown to everyone, and your rare-plate photos to signed-in players."))
+                .font(.caption)
+                .foregroundColor(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            SignInWithAppleButton(.continue) { online.prepare($0) } onCompletion: { result in
+                online.finish(result) { publishNow() }
+            }
+            .signInWithAppleButtonStyle(.white)
+            .frame(height: 46)
+            .disabled(online.busy)
+        }
+        .padding(12)
+        .background(Theme.panel)
+    }
+
     private func boardRow(_ place: String, _ row: BoardRow, mine: Bool) -> some View {
+        let t = Wording(he: lang == "he")
         let top3 = ["1", "2", "3"].contains(place)
         return HStack(spacing: 10) {
             Text(place)
@@ -194,6 +203,11 @@ struct LeaderboardView: View {
                     .foregroundColor(Theme.chalk)
                     .lineLimit(1)
                 RareTierCounts(cards: [], given: row.tierCounts)
+                if row.received > 0 {
+                    Text(t("\(row.received) מספרים מחברים", "\(row.received) numbers from friends"))
+                        .font(.caption2)
+                        .foregroundColor(Theme.muted)
+                }
             }
             Spacer()
             HStack(spacing: 4) {
@@ -219,7 +233,6 @@ struct LeaderboardView: View {
     }
 
     private func publishNow() {
-        online.publish(nickname: nickname, car: carStyle, target: store.target, laps: store.laps,
-                       tiers: RareTierCounts.online(store.cards))
+        online.publish(nickname: nickname, car: carStyle, store: store)
     }
 }

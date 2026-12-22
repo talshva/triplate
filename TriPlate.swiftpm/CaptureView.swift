@@ -24,6 +24,8 @@ struct CaptureView: View {
     /// The plate has once turned over by itself, to show that it has a back.
     @AppStorage("plateFlipShown") private var plateFlipShown = false
     @State private var noteToken = 0
+    /// A car just read that friends need, offered below the camera.
+    @State private var offer: NumberOffer?
     /// Where the player last tapped to focus, shown briefly as a square.
     @State private var focusMark: CGPoint?
     @State private var factIndex = 0
@@ -128,7 +130,11 @@ struct CaptureView: View {
                         miniStat(store.points.formatted(), "star.fill", t("נקודות", "Points"))
                         miniStat(store.streak.formatted(), "flame.fill", t("ימים ברצף", "Day streak"))
                     }
-                    factBox
+                    if let offer {
+                        OfferBox(offer: offer, send: sendNumber) { self.offer = nil }
+                    } else {
+                        factBox
+                    }
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -143,6 +149,12 @@ struct CaptureView: View {
             cam.stop()
             plateFlipped = false
             backDemo = false
+        }
+        .task(id: "\(offer?.read.digits ?? "") \(store.celebration == nil)") {
+            // The offer waits for the celebration to end, then for 15 seconds.
+            guard offer != nil, store.celebration == nil else { return }
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
+            if !Task.isCancelled { offer = nil }
         }
         .task(id: "\(backDemo) \(plateFlipped)") { await turnPlate() }
         // A new number to hunt, or nothing skipped any more: back to the front.
@@ -235,6 +247,7 @@ struct CaptureView: View {
     private func count(_ read: PlateRead, info: CarInfo?) {
         let wanted = store.targetLabel
         let outcome = store.process(read, year: info?.year)
+        if outcome.foundNumber == nil, let info { offerToFriends(read, info) } else { offer = nil }
         // Rare cards keep a photo of the plate.
         if let id = outcome.cardID, store.card(id)?.rareHe != nil, let crop = cam.foundCrop {
             PlateCrops.save(crop, for: id)
@@ -249,6 +262,23 @@ struct CaptureView: View {
             text += "\n" + (lang == "he" ? hint.he : hint.en)
         }
         show(text, good: good, seconds: info == nil ? 2.5 : 3.5, car: info)
+    }
+
+    /// A car that didn't move this player's own hunt may be just what a friend is missing.
+    private func offerToFriends(_ read: PlateRead, _ car: CarInfo) {
+        guard store.canSend(read) else { return }
+        let matches = Friends.shared.wanting(read.countingNumbers)
+        // An older offer stays up while other cars go by.
+        guard !matches.isEmpty else { return }
+        withAnimation { offer = NumberOffer(read: read, car: car, friends: matches.map(\.friend), numbers: matches.map(\.number)) }
+    }
+
+    private func sendNumber(to friend: Friend, _ number: Int) {
+        guard let offer else { return }
+        Friends.shared.send(number, from: offer.read, car: offer.car, to: friend)
+        withAnimation { self.offer = nil }
+        show(t("\(GameStore.label(number)) נשלח ל\(friend.name). הנקודות יגיעו אחרי האישור.",
+               "Sent \(GameStore.label(number)) to \(friend.name). The points come once it's accepted."), good: true, seconds: 3.5)
     }
 
     /// Shows a note on the camera and goes straight back to scanning; the note fades by itself.

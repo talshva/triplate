@@ -118,3 +118,13 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 | Two games | Delete the app, install, find or skip something BEFORE signing in, then sign in: the choice screen appears; each answer keeps that game |
 | Offline | Airplane mode, find a number, go back online, open the app: the backup time updates |
 | Clear progress | Clears the backup too; signing in on another phone starts from 000 |
+
+## 12. Friends (signed in)
+| Check | How |
+|---|---|
+| Sending, one phone | Test lab → "חבר שמחפש 345", registry = נמצא, fake-read `12-345-90`: the rare card, then the offer below the camera → send → about 4 s later "345 התקבל" and points |
+| Receiving, one phone | Test lab → "מספר מחבר" → accept: "קיבלתם את…", the target moves on, no points, light blue on the wall |
+| Same car twice | Read the sent car again: no offer |
+| Two phones | Phone A shares its code, phone B types it: both see each other. A reads B's target → send → B accepts → A gets the points |
+| Decline | B taps "לא תודה": A gets no points and can use the car again |
+| Remove | A removes B: gone on both. B can't add A back; A can add B |

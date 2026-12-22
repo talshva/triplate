@@ -15,6 +15,10 @@ struct BoardRow: Identifiable, Equatable {
     let target: Int
     let laps: Int
     let tiers: [String: Int]
+    /// Open skipped numbers, so friends know what else is missing.
+    var open: [Int] = []
+    /// How many numbers came from friends.
+    var received = 0
 
     var tierCounts: [RareTier: Int] {
         [.legendary: tiers["legendary"] ?? 0, .veryRare: tiers["veryRare"] ?? 0,
@@ -119,20 +123,22 @@ final class Online: ObservableObject {
     // MARK: Publishing
 
     /// Writes the player's row. The rank sorts the board: lap medals first, then the number hunted.
-    func publish(nickname: String, car: String, target: Int, laps: Int, tiers: [String: Int]) {
+    func publish(nickname: String, car: String, store: GameStore) {
         #if canImport(FirebaseAuth)
         // Not before the account's own game was checked, or a new phone would overwrite the row with 000.
         guard let uid, CloudSave.shared.ready else { return }
         let name = String(nickname.trimmingCharacters(in: .whitespaces).prefix(24))
         guard !name.isEmpty else { return }
-        let t = min(max(target, 0), 1000), l = min(max(laps, 0), 100)
+        let t = min(max(store.target, 0), 1000), l = min(max(store.laps, 0), 100)
         Firestore.firestore().collection("players").document(uid).setData([
             "nickname": name,
             "car": String(car.prefix(20)),
             "target": t,
             "laps": l,
             "rank": l * 1000 + t,
-            "tiers": tiers,
+            "tiers": RareTierCounts.online(store.cards),
+            "open": Array(store.skipped.prefix(3)),
+            "received": store.receivedCount,
             "updatedAt": FieldValue.serverTimestamp()
         ]) { [weak self] error in
             if let error { Task { @MainActor in self?.problem = error.localizedDescription } }
@@ -242,6 +248,20 @@ final class Online: ObservableObject {
         UserDefaults.standard.removeObject(forKey: "hiddenOnline")
     }
 
+    #if canImport(FirebaseAuth)
+    nonisolated static func row(_ doc: QueryDocumentSnapshot) -> BoardRow {
+        let d = doc.data()
+        return BoardRow(id: doc.documentID,
+                        nickname: d["nickname"] as? String ?? "",
+                        car: d["car"] as? String ?? "truck",
+                        target: d["target"] as? Int ?? 0,
+                        laps: d["laps"] as? Int ?? 0,
+                        tiers: d["tiers"] as? [String: Int] ?? [:],
+                        open: d["open"] as? [Int] ?? [],
+                        received: d["received"] as? Int ?? 0)
+    }
+    #endif
+
     /// The top 100, live.
     private func listen() {
         #if canImport(FirebaseAuth)
@@ -252,15 +272,7 @@ final class Online: ObservableObject {
             .addSnapshotListener { [weak self] snap, error in
                 Task { @MainActor in
                     if let error { self?.problem = error.localizedDescription; return }
-                    self?.board = (snap?.documents ?? []).map { doc in
-                        let d = doc.data()
-                        return BoardRow(id: doc.documentID,
-                                        nickname: d["nickname"] as? String ?? "",
-                                        car: d["car"] as? String ?? "truck",
-                                        target: d["target"] as? Int ?? 0,
-                                        laps: d["laps"] as? Int ?? 0,
-                                        tiers: d["tiers"] as? [String: Int] ?? [:])
-                    }
+                    self?.board = (snap?.documents ?? []).map(Online.row)
                 }
             }
         #endif
@@ -306,6 +318,7 @@ final class Online: ObservableObject {
                     try await user.reauthenticate(with: credential)
                     CloudSave.shared.stop()
                     let row = Firestore.firestore().collection("players").document(user.uid)
+                    try await Friends.shared.deleteAll(of: user.uid)
                     try await row.collection("private").document("save").delete()
                     for rare in try await row.collection("rares").getDocuments().documents {
                         try await rare.reference.delete()

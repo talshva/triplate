@@ -66,7 +66,7 @@ struct RootView: View {
                             store.celebration = nil
                             // A find that unlocks a car (or the full lap, for the rocket) gets the garage moment.
                             let car = card.lap != nil ? CarStyle.all.last
-                                : (card.number != nil ? CarStyle.unlocked(at: store.totalFinds) : nil)
+                                : (card.number != nil && card.from == nil ? CarStyle.unlocked(at: store.totalFinds) : nil)
                             if let car {
                                 carStyle = car.id
                                 withAnimation(.easeInOut(duration: 0.3)) { newCar = car }
@@ -85,6 +85,7 @@ struct RootView: View {
                 }
             }
         }
+        .modifier(FriendHooks(store: store, playing: splashDone && termsAccepted && introSeen && !nickname.isEmpty))
         .modifier(CloudHooks(store: store, publish: publishOnline))
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))
@@ -135,8 +136,7 @@ struct RootView: View {
 
     private func publishOnline() {
         guard termsAccepted else { return }
-        Online.shared.publish(nickname: nickname, car: carStyle, target: store.target, laps: store.laps,
-                              tiers: RareTierCounts.online(store.cards))
+        Online.shared.publish(nickname: nickname, car: carStyle, store: store)
         Online.shared.syncRares(store.cards)
     }
 

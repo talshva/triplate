@@ -23,6 +23,17 @@ struct CarCard: Codable, Identifiable, Equatable {
     var unverified: Bool?
     /// True when this find filled in a number the player had skipped earlier in the lap.
     var recovered: Bool?
+    /// The friend who sent this number. It counts in the hunt, but not as a find, and earns no points.
+    var from: String?
+}
+
+/// A number sent to a friend, waiting for the answer.
+struct SentNumber: Codable, Equatable, Identifiable {
+    let id: String
+    let to: String
+    let number: Int
+    /// The car's fingerprint, to free the car again if the friend says no.
+    let car: String
 }
 
 /// What one scan did to the game.
@@ -63,6 +74,8 @@ final class GameStore: ObservableObject {
         var scoredCars: [String] = []
         /// Numbers skipped in the current lap. Optional so that older saves still load.
         var skipped: [Int]?
+        /// Numbers sent to friends and not answered yet. Optional for older saves.
+        var outbox: [SentNumber]?
     }
 
     @Published private(set) var saved: Saved
@@ -233,6 +246,78 @@ final class GameStore: ObservableObject {
         return out
     }
 
+    // MARK: Numbers between friends
+
+    var outbox: [SentNumber] { saved.outbox ?? [] }
+
+    /// Numbers of this player's wall that came from friends, over all laps.
+    var receivedCount: Int { cards.filter { $0.from != nil }.count }
+
+    func needs(_ number: Int) -> Bool { number == saved.target || skipped.contains(number) }
+
+    /// A car counts once: not after it moved this player's own hunt, or was sent to someone.
+    func canSend(_ read: PlateRead) -> Bool { !saved.findCars.contains(fingerprint(read.digits)) }
+
+    /// Uses the car up for a friend. The points come when the friend accepts.
+    func send(_ number: Int, car read: PlateRead, to friend: String, id: String) -> Bool {
+        guard canSend(read) else { return false }
+        let car = fingerprint(read.digits)
+        saved.findCars.append(car)
+        saved.outbox = outbox + [SentNumber(id: id, to: friend, number: number, car: car)]
+        save()
+        return true
+    }
+
+    /// The friend's answer. Returns the points paid, if any; each number is settled only once.
+    @discardableResult
+    func settle(_ id: String, accepted: Bool) -> Int? {
+        guard let sent = outbox.first(where: { $0.id == id }) else { return nil }
+        saved.outbox = outbox.filter { $0.id != id }
+        var paid: Int?
+        if accepted {
+            let worth = GameStore.findPoints(sent.number)
+            saved.points += worth
+            paid = worth
+        } else {
+            saved.findCars.removeAll { $0 == sent.car }
+        }
+        save()
+        return paid
+    }
+
+    /// Takes a number a friend found: the hunt moves on, or a skipped number is filled. No points.
+    func receive(_ number: Int, from friend: String, car: CarInfo) -> Bool {
+        guard needs(number) else { return false }
+        var card = CarCard()
+        card.number = GameStore.label(number)
+        card.from = friend
+        card.make = car.make
+        card.model = car.model
+        card.color = car.color
+        card.year = car.year
+        if number == saved.target {
+            saved.lastCars = []
+            if number >= 999 {
+                let lap = laps + 1
+                saved.laps = lap
+                saved.target = 0
+                saved.findCars = []
+                saved.skipped = []
+                saved.points += GameStore.lapBonus
+                card.points = GameStore.lapBonus
+                card.lap = lap
+            } else {
+                saved.target += 1
+            }
+        } else {
+            saved.skipped = skipped.filter { $0 != number }
+        }
+        saved.cards.insert(card, at: 0)
+        celebration = card.id
+        save()
+        return true
+    }
+
     func card(_ id: UUID) -> CarCard? {
         saved.cards.first { $0.id == id }
     }
@@ -307,7 +392,7 @@ final class GameStore: ObservableObject {
 
     var skipped: [Int] { saved.skipped ?? [] }
 
-    private var findDates: [Date] { saved.cards.filter { $0.number != nil }.map { $0.date } }
+    private var findDates: [Date] { saved.cards.filter { $0.number != nil && $0.from == nil }.map { $0.date } }
 
     /// Every find so far, across laps.
     var totalFinds: Int { findDates.count }
@@ -378,13 +463,13 @@ final class GameStore: ObservableObject {
         return saved.cards.filter { week.contains($0.date) }
     }
 
-    var weekFinds: Int { thisWeek.filter { $0.number != nil }.count }
+    var weekFinds: Int { thisWeek.filter { $0.number != nil && $0.from == nil }.count }
     var weekPoints: Int { thisWeek.reduce(0) { $0 + $1.points } }
 
     /// Days in a row, ending today or yesterday, with at least one find.
     var streak: Int {
         let calendar = Calendar.current
-        let days = Set(saved.cards.filter { $0.number != nil }.map { calendar.startOfDay(for: $0.date) })
+        let days = Set(saved.cards.filter { $0.number != nil && $0.from == nil }.map { calendar.startOfDay(for: $0.date) })
         var day = calendar.startOfDay(for: Date())
         if !days.contains(day) {
             guard let yesterday = calendar.date(byAdding: .day, value: -1, to: day) else { return 0 }

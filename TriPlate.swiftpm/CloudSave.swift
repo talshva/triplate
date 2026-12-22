@@ -27,7 +27,7 @@ final class CloudSave: ObservableObject {
         init(_ saved: GameStore.Saved) {
             laps = saved.laps ?? 0
             target = min(saved.target, 999)
-            finds = saved.cards.filter { $0.number != nil }.count
+            finds = saved.cards.filter { $0.number != nil && $0.from == nil }.count
             points = saved.points
         }
     }

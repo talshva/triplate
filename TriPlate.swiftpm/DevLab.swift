@@ -103,6 +103,13 @@ struct DevLabSection: View {
                 }
             }
 
+            Text(t("חברים (צריך להיות מחוברים)", "Friends (signed in only)"))
+                .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
+            HStack {
+                labButton(t("חבר שמחפש 345", "Friend after 345")) { Friends.shared.labAddFriend(needs: 345) }
+                labButton(t("מספר מחבר", "Number from friend")) { close(); Friends.shared.labGift() }
+            }
+
             Text(t("כניסה מחדש", "First launch"))
                 .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
             HStack {

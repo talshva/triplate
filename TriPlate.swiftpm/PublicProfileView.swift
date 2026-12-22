@@ -62,6 +62,11 @@ struct PublicProfileView: View {
                     .environment(\.layoutDirection, .leftToRight)
 
                     RareTierCounts(cards: [], given: row.tierCounts)
+                    if row.received > 0 {
+                        Text(t("\(row.received) מספרים מחברים", "\(row.received) numbers from friends"))
+                            .font(.caption)
+                            .foregroundColor(Theme.muted)
+                    }
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(t("קיר הלוחיות הנדירות", "Rare plate wall"))

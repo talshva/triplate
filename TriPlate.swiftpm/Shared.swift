@@ -19,6 +19,8 @@ enum Theme {
     static let plate = Color(red: 0.98, green: 0.79, blue: 0.02)
     static let signBlue = Color(red: 0.11, green: 0.30, blue: 0.64)
     static let go = Color(red: 0.25, green: 0.78, blue: 0.47)
+    /// Numbers that came from friends.
+    static let friend = Color(red: 0.38, green: 0.70, blue: 0.98)
     static let ink = Color(red: 0.07, green: 0.07, blue: 0.08)
     static let paper = Color(red: 0.97, green: 0.96, blue: 0.92)
 }
@@ -226,7 +228,8 @@ struct StickerCard: View {
             HStack {
                 if !shared { Text(card.date.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: t("he_IL", "en_GB"))))) }
                 Spacer()
-                Text(t("+\(card.points) נק׳", "+\(card.points) pts"))
+                Text(card.from.map { t("מ\($0)", "From \($0)") } ?? t("+\(card.points) נק׳", "+\(card.points) pts"))
+                    .lineLimit(1)
             }
             .font(.caption.weight(.semibold))
             .foregroundColor(Theme.ink.opacity(0.6))
