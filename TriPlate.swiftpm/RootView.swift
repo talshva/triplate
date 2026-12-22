@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Opening animation, then nickname, then the guide (first time only), then the three tabs.
+/// Opening animation, then sign-in (or not), nickname, terms, then the guide (first time only), then the three tabs.
 struct RootView: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
+    @AppStorage("welcomeDone") private var welcomeDone = false
     @AppStorage("introSeen") private var introSeen = false
     @AppStorage("termsAccepted") private var termsAccepted = false
     @State private var splashDone = false
@@ -25,6 +26,9 @@ struct RootView: View {
                     withAnimation(.easeInOut(duration: 0.35)) { splashDone = true }
                 }
                 .transition(.opacity)
+            } else if !welcomeDone && nickname.isEmpty && Online.shared.available {
+                WelcomeView()
+                    .transition(.opacity)
             } else if nickname.trimmingCharacters(in: .whitespaces).isEmpty {
                 NicknameView()
                     .transition(.opacity)
@@ -130,6 +134,7 @@ struct RootView: View {
     }
 
     private func publishOnline() {
+        guard termsAccepted else { return }
         Online.shared.publish(nickname: nickname, car: carStyle, target: store.target, laps: store.laps,
                               tiers: RareTierCounts.online(store.cards))
         Online.shared.syncRares(store.cards)

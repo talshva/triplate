@@ -19,6 +19,8 @@ struct CaptureView: View {
     @State private var confirmSkip = false
     /// The target plate is turned over, showing the open skipped numbers.
     @State private var plateFlipped = false
+    /// The plate is turning over by itself after the first skip.
+    @State private var backDemo = false
     /// The plate has once turned over by itself, to show that it has a back.
     @AppStorage("plateFlipShown") private var plateFlipShown = false
     @State private var noteToken = 0
@@ -38,7 +40,7 @@ struct CaptureView: View {
                     TopBar { LogoTitle() }
 
                     VStack(spacing: 6) {
-                        Text(t("המספר הבא", "Next number"))
+                        Text(plateTitle)
                             .font(.subheadline.weight(.semibold))
                             .foregroundColor(Theme.muted)
                         TargetPlate(text: store.targetLabel, size: 50, skipped: store.skipped, flipped: plateFlipped)
@@ -46,6 +48,7 @@ struct CaptureView: View {
                             .onTapGesture {
                                 guard !store.skipped.isEmpty else { return }
                                 plateFlipShown = true
+                                backDemo = false
                                 flipPlate(!plateFlipped)
                             }
                             // A small medal beside the plate for each full lap (000 to 999) completed.
@@ -139,7 +142,9 @@ struct CaptureView: View {
         .onDisappear {
             cam.stop()
             plateFlipped = false
+            backDemo = false
         }
+        .task(id: "\(backDemo) \(plateFlipped)") { await turnPlate() }
         // A new number to hunt, or nothing skipped any more: back to the front.
         .onChange(of: store.target) { _ in flipPlate(false) }
         .onChange(of: store.skipped.isEmpty) { empty in
@@ -175,18 +180,34 @@ struct CaptureView: View {
         withAnimation(.easeInOut(duration: 0.6)) { plateFlipped = over }
     }
 
-    /// After the first skip the plate turns over and back by itself, so the player learns
-    /// it can be tapped, without a word of explanation.
+    /// After the first skip the plate turns over by itself, with a line saying what is there,
+    /// so the player learns it has a back.
     private func showPlateBackOnce() {
         guard !plateFlipShown else { return }
-        Task { @MainActor in
+        plateFlipShown = true
+        backDemo = true
+    }
+
+    /// Runs whenever the plate turns or the first-skip demo is asked for. The back never stays up:
+    /// the number being hunted is what the player needs to see.
+    private func turnPlate() async {
+        if backDemo && !plateFlipped {
             try? await Task.sleep(nanoseconds: 1_200_000_000)  // let the new number settle first
-            guard !plateFlipShown, !store.skipped.isEmpty else { return }
-            plateFlipShown = true
-            flipPlate(true)
-            try? await Task.sleep(nanoseconds: 2_600_000_000)
+            guard !Task.isCancelled else { return }
+            if store.skipped.isEmpty { backDemo = false } else { flipPlate(true) }
+        } else if plateFlipped {
+            try? await Task.sleep(nanoseconds: backDemo ? 3_500_000_000 : 5_000_000_000)
+            guard !Task.isCancelled else { return }
+            backDemo = false
             flipPlate(false)
         }
+    }
+
+    /// The line above the target plate, for the side that is showing.
+    private var plateTitle: String {
+        if !plateFlipped { return t("המספר הבא", "Next number") }
+        return backDemo ? t("המספרים שדילגתם עליהם בגב הלוחית", "Skipped numbers are on the back")
+                        : t("דילגתם על", "Skipped")
     }
 
     /// Every read is checked in the registry first. A real car is there; a misread

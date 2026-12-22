@@ -1,6 +1,83 @@
+import AuthenticationServices
 import SwiftUI
 
-/// First screen after the opening: the name shown on the leaderboard.
+/// The very first screen: sign in, so progress is saved and a returning player carries on, or play without.
+struct WelcomeView: View {
+    @AppStorage("lang") private var lang = "he"
+    @AppStorage("welcomeDone") private var welcomeDone = false
+    @ObservedObject private var online = Online.shared
+    @ObservedObject private var cloud = CloudSave.shared
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        return VStack(spacing: 20) {
+            HStack {
+                Spacer()
+                LanguageButton()
+            }
+            Spacer()
+            LogoPlate(size: 54)
+            Text(t("ברוכים הבאים!", "Welcome!"))
+                .font(.largeTitle.weight(.heavy))
+                .foregroundColor(Theme.chalk)
+            if online.signedIn {
+                ProgressView()
+                    .tint(Theme.plate)
+                Text(t("בודק אם יש לכם משחק שמור…", "Looking for your saved game…"))
+                    .foregroundColor(Theme.chalk)
+            } else {
+                Text(t("התחברו כדי לשמור את ההתקדמות, להמשיך בטלפון חדש ולהופיע בטבלת השיאים.",
+                       "Sign in to save your progress, carry on with a new phone and join the leaderboard."))
+                    .foregroundColor(Theme.chalk)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                SignInWithAppleButton(.continue) { online.prepare($0) } onCompletion: { result in
+                    online.finish(result) {}
+                }
+                .signInWithAppleButtonStyle(.white)
+                .frame(height: 50)
+                .disabled(online.busy)
+                Text(t("הכינוי וההתקדמות שלכם יוצגו לכולם, ותמונות הלוחיות הנדירות לשחקנים מחוברים.",
+                       "Your nickname and progress are shown to everyone, and your rare-plate photos to signed-in players."))
+                    .font(.caption)
+                    .foregroundColor(Theme.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let problem = online.problem {
+                    Text(problem)
+                        .font(.caption)
+                        .foregroundColor(.red)
+                }
+                Button(action: finish) {
+                    Text(t("המשך בלי חשבון", "Continue without an account"))
+                        .font(.headline)
+                        .foregroundColor(Theme.plate)
+                        .padding(.vertical, 10)
+                }
+                .disabled(online.busy)
+            }
+            Spacer()
+            Spacer()
+        }
+        .padding(24)
+        .onChange(of: cloud.ready) { ready in
+            if ready { finish() }
+        }
+        .task(id: online.uid) {
+            guard online.signedIn else { return }
+            if cloud.ready { finish(); return }
+            // No connection: don't hold the player here. The saved game still arrives later.
+            try? await Task.sleep(nanoseconds: 12_000_000_000)
+            if !Task.isCancelled, cloud.conflict == nil { finish() }
+        }
+    }
+
+    private func finish() {
+        withAnimation(.easeInOut(duration: 0.35)) { welcomeDone = true }
+    }
+}
+
+/// After the welcome screen: the name shown on the leaderboard.
 struct NicknameView: View {
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
@@ -36,7 +113,7 @@ struct NicknameView: View {
                     if value.count > 16 { draft = String(value.prefix(16)) }
                 }
                 .onSubmit(save)
-            Text(t("אפשר לשנות אחר כך בלשונית הטבלה.", "You can change it later in the Leaderboard tab."))
+            Text(t("אפשר לשנות אחר כך בהגדרות.", "You can change it later in Settings."))
                 .font(.footnote)
                 .foregroundColor(Theme.muted)
             Button(action: save) {

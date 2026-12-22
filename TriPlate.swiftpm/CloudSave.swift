@@ -203,6 +203,13 @@ final class CloudSave: ObservableObject {
                     guard self.uid == uid else { return }
                     // Something was found while the photos came down: look again from the start.
                     guard choice == .account || store.edits == edits else { again = true; return }
+                    // A new phone: the player is known, so don't ask for the name or show the guide again.
+                    if (defaults.string(forKey: "nickname") ?? "").isEmpty,
+                       let name = try await player.getDocument(source: .server).data()?["nickname"] as? String {
+                        defaults.set(name, forKey: "nickname")
+                        defaults.set(true, forKey: "introSeen")
+                    }
+                    guard self.uid == uid else { return }
                     store.adopt(saved)
                     PlateCrops.keep(only: Set(saved.cards.map(\.id)))
                     if let car = remote["car"] as? String { defaults.set(car, forKey: "carStyle") }
@@ -332,6 +339,7 @@ struct CloudHooks: ViewModifier {
     let publish: () -> Void
     @ObservedObject private var online = Online.shared
     @ObservedObject private var cloud = CloudSave.shared
+    @AppStorage("termsAccepted") private var termsAccepted = false
     @Environment(\.scenePhase) private var phase
 
     init(store: GameStore, publish: @escaping () -> Void) {
@@ -352,6 +360,7 @@ struct CloudHooks: ViewModifier {
             .onChange(of: cloud.ready) { ready in
                 if ready { publish() }
             }
+            .onChange(of: termsAccepted) { _ in publish() }
             .onChange(of: store.edits) { _ in cloud.changed() }
             .onChange(of: phase) { now in
                 // Coming back may find progress from another phone; leaving saves what is new.

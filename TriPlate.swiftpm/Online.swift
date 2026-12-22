@@ -69,6 +69,12 @@ final class Online: ObservableObject {
               let path = Bundle.main.path(forResource: name, ofType: "plist"),
               let options = FirebaseOptions(contentsOfFile: path) else { return }
         FirebaseApp.configure(options: options)
+        // iOS keeps the sign-in even when the app is deleted. A new install starts signed out.
+        let defaults = UserDefaults.standard
+        if !defaults.bool(forKey: "installed") {
+            if (defaults.string(forKey: "nickname") ?? "").isEmpty { try? Auth.auth().signOut() }
+            defaults.set(true, forKey: "installed")
+        }
         shared.start()
         #endif
     }
