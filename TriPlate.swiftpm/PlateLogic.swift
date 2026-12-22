@@ -228,6 +228,39 @@ enum PlateLogic {
         RareKind(points: 17_000, he: "תאומים-הד", en: "Echo twins",
                  heRule: "התאומים חוזרים גם באמצע, כמו 501-01-501", enRule: "Twins whose middle repeats their ending, like 501-01-501",
                  example: "50101501", oneIn: 169_607, count: 29),
+        RareKind(points: 100, he: "חיבור", en: "Addition",
+                 heRule: "החלק הראשון ועוד האמצעי שווה לאחרון, כמו 23-014-37", enRule: "The first group plus the middle equals the last, like 23-014-37",
+                 example: "2301437", oneIn: 1_000, count: 1_000),
+        RareKind(points: 100, he: "חיסור", en: "Subtraction",
+                 heRule: "החלק הראשון פחות האמצעי שווה לאחרון, כמו 85-032-53", enRule: "The first group minus the middle equals the last, like 85-032-53",
+                 example: "8503253", oneIn: 1_000, count: 1_000),
+        RareKind(points: 100, he: "כפל", en: "Multiplication",
+                 heRule: "החלק הראשון כפול האמצעי שווה לאחרון, כמו 12-004-48", enRule: "The first group times the middle equals the last, like 12-004-48",
+                 example: "1200448", oneIn: 1_000, count: 1_000),
+        RareKind(points: 100, he: "חילוק", en: "Division",
+                 heRule: "החלק הראשון חלקי האמצעי שווה לאחרון, כמו 840-20-042", enRule: "The first group divided by the middle equals the last, like 840-20-042",
+                 example: "84020042", oneIn: 1_000, count: 1_000),
+        RareKind(points: 100, he: "פיבונאצ'י", en: "Fibonacci",
+                 heRule: "הספרות 112358 מופיעות בלוחית, כמו סדרת פיבונאצ'י", enRule: "The digits 112358 appear, like the Fibonacci sequence",
+                 example: "11235801", oneIn: 1_000, count: 1_000),
+        RareKind(points: 100, he: "יחס הזהב", en: "Golden ratio",
+                 heRule: "φ = 1.61803… והספרות 161803 מופיעות בלוחית", enRule: "φ = 1.61803… and the digits 161803 appear",
+                 example: "1618035", oneIn: 1_000, count: 1_000),
+        RareKind(points: 100, he: "המספר e", en: "The number e",
+                 heRule: "e = 2.71828… והספרות 271828 מופיעות בלוחית", enRule: "e = 2.71828… and the digits 271828 appear",
+                 example: "2718283", oneIn: 1_000, count: 1_000),
+        RareKind(points: 100, he: "בינארי", en: "Binary",
+                 heRule: "רק הספרות 0 ו-1", enRule: "Only the digits 0 and 1",
+                 example: "1011001", oneIn: 1_000, count: 1_000),
+        RareKind(points: 100, he: "חצאים", en: "Halves",
+                 heRule: "4 הספרות הראשונות חוזרות, כמו 340-13-401", enRule: "The first 4 digits repeat, like 340-13-401",
+                 example: "34013401", oneIn: 1_000, count: 1_000),
+        RareKind(points: 100, he: "קבוצות רצף", en: "Straight groups",
+                 heRule: "כל קבוצה בלוחית היא רצף, כמו 23-567-89", enRule: "Every group is a straight, like 23-567-89",
+                 example: "2356789", oneIn: 1_000, count: 1_000),
+        RareKind(points: 100, he: "השנה בלוחית", en: "Year on the plate",
+                 heRule: "שנת הייצור של הרכב כתובה בלוחית, לפי המאגר", enRule: "The car's year of manufacture is on its plate, by the registry",
+                 example: "12020205", oneIn: 1_000, count: 1_000),
         RareKind(points: 82, he: "לוחית אספנות", en: "Collector plate",
                  heRule: "לוחית ותיקה עם 6 ספרות בלבד, כמו של רכבי אספנות (750-834)", enRule: "An old plate with only 6 digits, like collector cars carry (750-834)",
                  example: "750834", oneIn: 816, count: 6_032),
@@ -265,6 +298,12 @@ enum PlateLogic {
     static func isVeteran(year: Int?, at date: Date = Date()) -> Bool {
         guard let year = year, year > 1880 else { return false }
         return year <= Calendar.current.component(.year, from: date) - 30
+    }
+
+    /// "השנה בלוחית": the registry's year of manufacture is written on the plate.
+    static func yearRarity(digits: String, year: Int?) -> Rarity? {
+        guard let y = year, y > 1900, digits.count >= 7, digits.contains(String(y)) else { return nil }
+        return kinds.first { $0.he == "השנה בלוחית" }.map { Rarity(points: $0.points, oneIn: $0.oneIn, he: $0.he, en: $0.en) }
     }
 
     static var veteranRarity: Rarity? {
@@ -333,6 +372,17 @@ enum PlateLogic {
             while i < n - 1 { if d[i] == a && d[i + 1] == b { k += 1; i += 2 } else { i += 1 } }
             return k
         }
+        // Maths: first (op) middle = last, left to right, without trivial 0 and 1 operands.
+        let cut = n == 7 ? [2, 5] : [3, 5]
+        func value(_ r: Range<Int>) -> Int { d[r].reduce(0) { $0 * 10 + $1 } }
+        let ga = value(0..<cut[0]), gb = value(cut[0]..<cut[1]), gc = value(cut[1]..<n)
+        let mathAdd = gb > 0 && ga + gb == gc
+        let mathSub = gb > 0 && ga - gb == gc
+        let mathMul = ga > 1 && gb > 1 && ga * gb == gc
+        let mathDiv = gb > 1 && ga % gb == 0 && ga / gb == gc
+        let straightGroups = [1, -1].contains { step in
+            groups.allSatisfy { g in (0..<(g.count - 1)).allSatisfy { g[$0 + 1] - g[$0] == step } }
+        }
         let echo = (0..<(n - 1)).contains { d[$0] != d[$0 + 1] && pairTimes(d[$0], d[$0 + 1]) >= 3 }
 
         // Same order as `kinds`.
@@ -363,6 +413,14 @@ enum PlateLogic {
             Set(d).count == n,
             echo,
             twins && d[3] == d[1] && d[4] == d[2], // echo twins: abc-bc-abc, like 501-01-501
+            mathAdd, mathSub, mathMul, mathDiv,
+            digits.contains("112358"),
+            digits.contains("161803"),
+            digits.contains("271828"),
+            d.allSatisfy { $0 <= 1 },
+            n == 8 && Array(d[0..<4]) == Array(d[4..<8]),
+            straightGroups,
+            false, // year on the plate: needs the registry's year, see yearRarity
             false, // collector plate: 6 digits, handled above
             false  // historic plate: 5 digits, handled above
         ]

@@ -139,6 +139,10 @@ final class GameStore: ObservableObject {
                 rarity = veteran
             }
         }
+        if verified, let onPlate = PlateLogic.yearRarity(digits: read.digits, year: year),
+           onPlate.points > (rarity?.points ?? 0) {
+            rarity = onPlate
+        }
         let car = fingerprint(read.digits)
         let numbers = read.countingNumbers
         var card = CarCard()
