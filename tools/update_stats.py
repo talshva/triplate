@@ -47,7 +47,7 @@ COUNTRY_EN = {"יפן": "Japan", "קוריאה": "Korea", "צ'כיה": "Czechia"
 RARE_NAMES = ["רצף מלא", "פאי", "כל הספרות זהות", "מדרגות", "תאומים דו-ספרתיים", "זיגזג מלא", "רצף של 6",
               "6 זהות", "פלינדרום דו-ספרתי", "קבוצות אחידות", "קפיצות של 2", "רק שתי ספרות", "שתי שלישיות",
               "5 זהות", "רצף של 5", "פלינדרום", "תאומים", "פול האוס", "זיגזג", "4 זהות", "זוגות בקצוות",
-              "3 זהות", "שני זוגות", "כולן שונות", "הד", "לוחית אספנות", "לוחית היסטורית"]
+              "3 זהות", "שני זוגות", "כולן שונות", "הד", "תאומים-הד", "לוחית אספנות", "לוחית היסטורית"]
 
 
 def rare_matches(s):
@@ -104,7 +104,7 @@ def rare_matches(s):
     down = all(d[i] < d[i - 1] for i in range(1, n))
     return [straight == n, "314159" in s, same == n, up or down, two and twins, zigzag == n, straight >= 6,
             same >= 6, two and rev, solid, jumps >= 5, two, two_trios, same >= 5, straight >= 5, rev, twins, fh,
-            zigzag >= 5, same >= 4, gpairs, same >= 3, two_pairs, len(set(d)) == n, echo, False, False]
+            zigzag >= 5, same >= 4, gpairs, same >= 3, two_pairs, len(set(d)) == n, echo, twins and echo, False, False]
 
 
 def nice_points(one_in):
