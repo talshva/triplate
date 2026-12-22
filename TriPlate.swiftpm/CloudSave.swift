@@ -203,11 +203,13 @@ final class CloudSave: ObservableObject {
                     guard self.uid == uid else { return }
                     // Something was found while the photos came down: look again from the start.
                     guard choice == .account || store.edits == edits else { again = true; return }
-                    // A new phone: the player is known, so don't ask for the name or show the guide again.
+                    // A new phone: the player is known, so don't ask for the name, the terms or the guide again
+                    // (a row on the board exists only for players who accepted the terms).
                     if (defaults.string(forKey: "nickname") ?? "").isEmpty,
                        let name = try await player.getDocument(source: .server).data()?["nickname"] as? String {
                         defaults.set(name, forKey: "nickname")
                         defaults.set(true, forKey: "introSeen")
+                        defaults.set(true, forKey: "termsAccepted")
                     }
                     guard self.uid == uid else { return }
                     store.adopt(saved)

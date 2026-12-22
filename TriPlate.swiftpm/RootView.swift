@@ -17,6 +17,7 @@ struct RootView: View {
     /// A car just unlocked, shown with its own animation after the find card.
     @State private var newCar: CarStyle?
     @ObservedObject private var lab = DevLab.shared
+    @ObservedObject private var online = Online.shared
 
     var body: some View {
         return ZStack {
@@ -26,7 +27,7 @@ struct RootView: View {
                     withAnimation(.easeInOut(duration: 0.35)) { splashDone = true }
                 }
                 .transition(.opacity)
-            } else if !welcomeDone && nickname.isEmpty && Online.shared.available {
+            } else if !welcomeDone && online.available && (nickname.isEmpty || !online.signedIn) {
                 WelcomeView()
                     .transition(.opacity)
             } else if nickname.trimmingCharacters(in: .whitespaces).isEmpty {

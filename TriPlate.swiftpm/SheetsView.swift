@@ -95,6 +95,7 @@ struct SettingsView: View {
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage("nickname") private var nickname = ""
     @AppStorage("introSeen") private var introSeen = false
+    @AppStorage("welcomeDone") private var welcomeDone = false
     @State private var draft = ""
     @State private var confirmReset = false
     @ObservedObject private var online = Online.shared
@@ -269,7 +270,16 @@ struct SettingsView: View {
                             row(t("הצגת שחקנים ולוחיות שהסתרתי", "Show hidden players and plates"), icon: "eye")
                         }
                     }
-                    if online.signedIn { accountSection(t) }
+                    if online.signedIn {
+                        accountSection(t)
+                    } else if online.available {
+                        Button {
+                            welcomeDone = false
+                            dismiss()
+                        } label: {
+                            row(t("התחברות", "Sign in"), icon: "person.crop.circle")
+                        }
+                    }
 
                     Button(action: { confirmReset = true }) {
                         row(t("מחיקת ההתקדמות", "Clear progress"), icon: "trash", tint: .red)
@@ -323,6 +333,9 @@ struct SettingsView: View {
             Button(t("התנתקות", "Sign out")) {
                 online.signOut()
                 deletingAccount = false
+                // Back to the first screen, where signing in again is one tap.
+                welcomeDone = false
+                dismiss()
             }
             Button(t("ביטול", "Cancel"), role: .cancel) {}
         } message: {
