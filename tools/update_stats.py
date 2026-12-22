@@ -107,6 +107,51 @@ def rare_matches(s):
             zigzag >= 5, same >= 4, gpairs, same >= 3, two_pairs, len(set(d)) == n, echo, twins and s[3:5] == s[1:3], False, False]
 
 
+def candidate_kinds(s, year=None):
+    """Patterns we might add as rare kinds; counted for the log only."""
+    d = [int(c) for c in s]
+    n = len(d)
+    out = []
+    def longest(count, ok):
+        best = cur = 0
+        for i in range(count):
+            cur = cur + 1 if ok(i) else 0
+            best = max(best, cur)
+        return best
+    zig = longest(n - 2, lambda i: d[i + 2] == d[i] and d[i + 1] != d[i]) + 2
+    if zig >= 6: out.append("zigzag of 6")
+    if n == 7 and s[:2] == s[5:] and s[0] != s[1]: out.append("same ends (ab-xxx-ab)")
+    if n == 7 and s[:2] == s[5:][::-1] and s[0] != s[1]: out.append("mirror ends (ab-xxx-ba)")
+    if n == 8 and s[:3] == s[5:][::-1] and s[:3] != s[5:]: out.append("mirror ends (abc-xx-cba)")
+    if n == 8 and s[:4] == s[4:]: out.append("halves (abcd-abcd)")
+    if "271828" in s: out.append("e 271828")
+    if "161803" in s: out.append("phi 161803")
+    if "11235" in s: out.append("fibonacci 11235")
+    if "777" in s: out.append("jackpot 777")
+    if "000" in s: out.append("000 anywhere")
+    if s.count("0") >= 5: out.append("5+ zeros")
+    if set(s) <= {"0", "1"}: out.append("binary (0/1 only)")
+    if all(x % 2 == 0 for x in d): out.append("all even")
+    if all(x % 2 == 1 for x in d): out.append("all odd")
+    sizes = [2, 3, 2] if n == 7 else [3, 2, 3]
+    groups, st = [], 0
+    for z in sizes:
+        groups.append(d[st:st + z]); st += z
+    if all(all(g[i + 1] - g[i] == 1 for i in range(len(g) - 1)) for g in groups) or \
+       all(all(g[i + 1] - g[i] == -1 for i in range(len(g) - 1)) for g in groups):
+        out.append("every group a straight")
+    if all(g == g[::-1] for g in groups) and len({tuple(g) for g in groups}) > 1 and any(len(set(g)) > 1 for g in groups):
+        out.append("every group a palindrome")
+    if year and str(year) in s: out.append("plate shows its own year")
+    if year and len(str(year)) == 4 and str(year)[2:] in (s[:2], s[-2:]) and n == 7: out.append("7-digit starts/ends with year's last 2")
+    if sum(d) == 7 * n // 1 and False: pass
+    if len(set(d)) == 3: out.append("only three digits")
+    if sorted(d) == d or sorted(d, reverse=True) == d: out.append("never goes down (or never up)")
+    if n == 8 and s[:3] == s[3:5] + s[5]: pass
+    if n == 8 and s[1:3] == s[3:5] == s[5:7]: out.append("abc-bc-bcd (pair 3x in a row)")
+    return out
+
+
 def nice_points(one_in):
     """About 1 point per 10 vehicles you'd have to see, rounded to two significant digits; at least 3."""
     x = one_in / 10
@@ -167,8 +212,7 @@ def main(out_path):
     cars = [0] * 1000
     num_brand = [collections.Counter() for _ in range(1000)]
     counted = [0]
-    pair_cars = [0] * 100  # what-if: 0xx also counts from the two-digit groups
-    pair_mid8 = [0] * 100  # what-if: only the middle pair of an 8-digit plate
+    cand = collections.Counter()  # what-if: candidate rare kinds, reported to the log only
     rare_count = [0] * len(RARE_NAMES)
 
     def count_number(r):
@@ -187,11 +231,9 @@ def main(out_path):
         for i, hit in enumerate(rare_matches(s)):
             if hit:
                 rare_count[i] += 1
-        pairs = {s[0:2], s[5:7]} if len(s) == 7 else {s[3:5]} if len(s) == 8 else set()
-        for q in pairs | {n[1:] for n in nums if n[0] == "0"}:
-            pair_cars[int(q)] += 1
-        for q in ({s[3:5]} if len(s) == 8 else set()) | {n[1:] for n in nums if n[0] == "0"}:
-            pair_mid8[int(q)] += 1
+        if len(s) in (7, 8):
+            for name in candidate_kinds(s, r.get("shnat_yitzur")):
+                cand[name] += 1
         brand = brand_of(r.get("tozeret_nm"))
         for n in nums:
             cars[int(n)] += 1
@@ -441,10 +483,8 @@ def main(out_path):
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     rest = sorted(cars[100:])
-    print("what-if pairs: 0xx now " + " ".join(f"{i:03d}:{cars[i]}" for i in range(100)), file=sys.stderr)
-    print("what-if pairs: 0xx with pairs " + " ".join(f"{i:03d}:{pair_cars[i]}" for i in range(100)), file=sys.stderr)
-    print("what-if pairs: 0xx mid8 " + " ".join(f"{i:03d}:{pair_mid8[i]}" for i in range(100)), file=sys.stderr)
-    print(f"what-if pairs: 100-999 min {rest[0]} median {rest[450]} max {rest[-1]}", file=sys.stderr)
+    for name, c in sorted(cand.items(), key=lambda x: -x[1]):
+        print(f"what-if kind: {name} | {c} | 1 in {round(counted[0] / max(c, 1))}", file=sys.stderr)
     print(f"wrote {out_path}: {counted[0]:,} vehicles, {len(facts)} facts", file=sys.stderr)
 
 
