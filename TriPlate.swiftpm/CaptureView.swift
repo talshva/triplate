@@ -17,6 +17,10 @@ struct CaptureView: View {
     /// The registry's details for the car just read, shown in their own box at the top of the camera.
     @State private var carNote: CarInfo?
     @State private var confirmSkip = false
+    /// The target plate is turned over, showing the open skipped numbers.
+    @State private var plateFlipped = false
+    /// The plate has once turned over by itself, to show that it has a back.
+    @AppStorage("plateFlipShown") private var plateFlipShown = false
     @State private var noteToken = 0
     /// Where the player last tapped to focus, shown briefly as a square.
     @State private var focusMark: CGPoint?
@@ -37,10 +41,13 @@ struct CaptureView: View {
                         Text(t("המספר הבא", "Next number"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundColor(Theme.muted)
-                        NumberPlate(text: store.targetLabel, size: 50)
-                            .id(store.targetLabel)
-                            .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity),
-                                                    removal: .opacity))
+                        TargetPlate(text: store.targetLabel, size: 50, skipped: store.skipped, flipped: plateFlipped)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                guard !store.skipped.isEmpty else { return }
+                                plateFlipShown = true
+                                flipPlate(!plateFlipped)
+                            }
                             // A small medal beside the plate for each full lap (000 to 999) completed.
                             .overlay(alignment: .trailing) {
                                 if store.laps > 0 {
@@ -76,16 +83,6 @@ struct CaptureView: View {
                                         .background(store.holesFull ? Theme.line : Theme.plate)
                                 }
                                 .buttonStyle(.plain)
-                            }
-                            // The open skipped numbers, read left to right: still worth hunting.
-                            if !store.skipped.isEmpty {
-                                HStack(spacing: 4) {
-                                    Text(t("דולגו:", "Skipped:"))
-                                    Text(store.skipped.sorted().map(GameStore.label).joined(separator: ", "))
-                                        .environment(\.layoutDirection, .leftToRight)
-                                }
-                                .font(.caption.weight(.semibold))
-                                .foregroundColor(Theme.muted)
                             }
                         }
                         ProgressView(value: Double(min(store.target, 1000)), total: 1000)
@@ -139,7 +136,15 @@ struct CaptureView: View {
             cam.start()
             if store.celebration == nil { cam.resume() }
         }
-        .onDisappear { cam.stop() }
+        .onDisappear {
+            cam.stop()
+            plateFlipped = false
+        }
+        // A new number to hunt, or nothing skipped any more: back to the front.
+        .onChange(of: store.target) { _ in flipPlate(false) }
+        .onChange(of: store.skipped.isEmpty) { empty in
+            if empty { flipPlate(false) }
+        }
         .onChange(of: drive.locked) { locked in
             if locked { cam.stop() } else { cam.start() }
         }
@@ -157,11 +162,30 @@ struct CaptureView: View {
                 store.useSkip()
                 show(t("דילגתם על \(skipped). עכשיו מחפשים \(store.targetLabel).",
                        "Skipped \(skipped). Now looking for \(store.targetLabel)."), good: true)
+                showPlateBackOnce()
             }
             Button(t("ממשיכים לחפש", "Keep searching"), role: .cancel) {}
         } message: {
             Text(t("אפשר להשאיר עד 3 מספרים פתוחים. מוצאים אחד מהם, והדילוג חוזר.",
                    "Up to 3 skipped numbers can stay open. Find one of them and the skip comes back."))
+        }
+    }
+
+    private func flipPlate(_ over: Bool) {
+        withAnimation(.easeInOut(duration: 0.6)) { plateFlipped = over }
+    }
+
+    /// After the first skip the plate turns over and back by itself, so the player learns
+    /// it can be tapped, without a word of explanation.
+    private func showPlateBackOnce() {
+        guard !plateFlipShown else { return }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)  // let the new number settle first
+            guard !plateFlipShown, !store.skipped.isEmpty else { return }
+            plateFlipShown = true
+            flipPlate(true)
+            try? await Task.sleep(nanoseconds: 2_600_000_000)
+            flipPlate(false)
         }
     }
 
