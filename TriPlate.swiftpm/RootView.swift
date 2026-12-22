@@ -35,19 +35,25 @@ struct RootView: View {
             } else {
                 TabView(selection: $tab) {
                     CaptureView()
-                        .tabItem { Label(t("צילום", "Capture"), systemImage: "camera.viewfinder") }
+                        .tabBarSpace()
+                        .toolbar(.hidden, for: .tabBar)
                         .tag(0)
                     CollectionView()
-                        .tabItem { Label(t("אוסף", "Collection"), systemImage: "square.grid.2x2.fill") }
+                        .tabBarSpace()
+                        .toolbar(.hidden, for: .tabBar)
                         .tag(1)
                     LeaderboardView()
-                        .tabItem { Label(t("טבלה", "Leaderboard"), systemImage: "trophy.fill") }
+                        .tabBarSpace()
+                        .toolbar(.hidden, for: .tabBar)
                         .tag(2)
                 }
                 .tint(Theme.plate)
+                .overlay(alignment: .bottom) {
+                    GlassTabBar(tab: $tab)
+                }
                 .overlay {
                     if !introSeen {
-                        CoachOverlay(step: coachStep, next: nextCoach, skip: finishCoach)
+                        IntroSheet(done: finishCoach)
                             .transition(.opacity)
                     }
                 }

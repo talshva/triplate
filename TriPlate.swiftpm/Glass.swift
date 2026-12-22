@@ -1,0 +1,268 @@
+import SwiftUI
+
+// Liquid Glass look: the real glass on iOS 26, a frosted material before it.
+
+extension View {
+    @ViewBuilder
+    func glassBackground<S: Shape>(in shape: S) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular, in: shape)
+        } else {
+            self.background(.ultraThinMaterial, in: shape)
+                .overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+        }
+    }
+
+    /// Room for the floating tab bar at the bottom of each tab.
+    func tabBarSpace() -> some View {
+        safeAreaInset(edge: .bottom) { Color.clear.frame(height: 74) }
+    }
+}
+
+/// Floating glass tab bar: Collection and Leaderboard at the sides, a big yellow camera button
+/// in the middle that opens Capture.
+struct GlassTabBar: View {
+    @Binding var tab: Int
+    @AppStorage("lang") private var lang = "he"
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        return ZStack {
+            HStack(spacing: 0) {
+                side(1, t("אוסף", "Collection"), "square.grid.2x2")
+                Spacer(minLength: 96)
+                side(2, t("טבלה", "Leaderboard"), "trophy")
+            }
+            .padding(.horizontal, 30)
+            .frame(height: 64)
+            .glassBackground(in: Capsule())
+            .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+
+            Button { withAnimation(.easeInOut(duration: 0.2)) { tab = 0 } } label: {
+                Image(systemName: "camera.fill")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundColor(Theme.ink)
+                    .frame(width: 76, height: 76)
+                    .background(Circle().fill(Theme.plate))
+                    .overlay(Circle().stroke(Color.white.opacity(0.55), lineWidth: 3))
+                    .shadow(color: Theme.plate.opacity(0.45), radius: 12, y: 4)
+                    .scaleEffect(tab == 0 ? 1.0 : 0.94)
+            }
+            .buttonStyle(.plain)
+            .offset(y: -12)
+            .accessibilityLabel(t("צילום", "Capture"))
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 6)
+    }
+
+    private func side(_ index: Int, _ title: String, _ icon: String) -> some View {
+        let on = tab == index
+        return Button { withAnimation(.easeInOut(duration: 0.2)) { tab = index } } label: {
+            VStack(spacing: 3) {
+                Image(systemName: on ? icon + ".fill" : icon)
+                    .font(.system(size: 21, weight: .semibold))
+                Text(title)
+                    .font(.caption2.weight(on ? .bold : .medium))
+                Circle()
+                    .fill(on ? Theme.plate : .clear)
+                    .frame(width: 5, height: 5)
+            }
+            .foregroundColor(on ? Theme.chalk : Theme.muted)
+            .frame(minWidth: 70)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// First-time intro: a sheet over the blurred app with three swipeable pages,
+/// an illustration panel, a bold title, a line of text and page dots.
+struct IntroSheet: View {
+    let done: () -> Void
+    @AppStorage("lang") private var lang = "he"
+    @State private var page = 0
+    @State private var shown: Set<Int> = []
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        let pages: [(title: String, text: String)] = [
+            (t("מוצאים לוחיות לפי הסדר", "Find plates in order"),
+             t("000, 001, 002… עד 999. אלה הספרות שנספרות.", "000, 001, 002… up to 999. These are the digits that count.")),
+            (t("כל מציאה נכנסת לאוסף", "Every find goes in the album"),
+             t("לוחיות נדירות, רכבים ותיקים ומספרים קשים שווים יותר.", "Rare plates, veteran cars and hard numbers are worth more.")),
+            (t("הכל בהישג יד", "Everything at hand"),
+             t("הכפתור הצהוב פותח את המצלמה. האוסף והטבלה בצדדים.", "The yellow button opens the camera. The album and the board are at the sides."))
+        ]
+        return ZStack(alignment: .bottom) {
+            Color.black.opacity(0.35)
+                .background(.ultraThinMaterial)
+                .ignoresSafeArea()
+                .onTapGesture {}
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Button(action: done) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(Theme.chalk)
+                            .frame(width: 40, height: 40)
+                            .glassBackground(in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    Spacer()
+                }
+                .environment(\.layoutDirection, .leftToRight)
+                .padding(.bottom, 12)
+
+                TabView(selection: $page) {
+                    ForEach(0..<pages.count, id: \.self) { i in
+                        VStack(alignment: .leading, spacing: 14) {
+                            illustration(i, t)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 230)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                                        .fill(Theme.plate.opacity(0.16))
+                                )
+                                .overlay(decor.clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)))
+                            Text(pages[i].title)
+                                .font(.system(size: 26, weight: .heavy))
+                                .foregroundColor(Theme.chalk)
+                            Text(pages[i].text)
+                                .font(.body)
+                                .foregroundColor(Theme.chalk.opacity(0.85))
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .tag(i)
+                        .onAppear { withAnimation(.spring(response: 0.5, dampingFraction: 0.7).delay(0.15)) { _ = shown.insert(i) } }
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .frame(height: 400)
+
+                HStack(spacing: 8) {
+                    ForEach(0..<pages.count, id: \.self) { i in
+                        Circle()
+                            .fill(i == page ? Theme.chalk : Theme.muted.opacity(0.35))
+                            .frame(width: 9, height: 9)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
+
+                Button {
+                    if page < pages.count - 1 { withAnimation { page += 1 } } else { done() }
+                } label: {
+                    Text(page < pages.count - 1 ? t("הבא", "Next") : t("יאללה, מתחילים", "Let's go"))
+                        .font(.headline)
+                        .foregroundColor(Theme.ink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Capsule().fill(Theme.plate))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 16)
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 18)
+            .padding(.bottom, 30)
+            .frame(maxWidth: .infinity)
+            .background(
+                UnevenRoundedCorners(radius: 34)
+                    .fill(Theme.panel)
+                    .ignoresSafeArea(edges: .bottom)
+            )
+            .transition(.move(edge: .bottom))
+        }
+    }
+
+    /// Soft plate-yellow shapes in the corners, like road markings.
+    private var decor: some View {
+        GeometryReader { g in
+            ZStack {
+                Rectangle().fill(Theme.plate.opacity(0.22))
+                    .frame(width: 60, height: 60).rotationEffect(.degrees(45))
+                    .position(x: 0, y: g.size.height)
+                Rectangle().fill(Theme.plate.opacity(0.22))
+                    .frame(width: 60, height: 60).rotationEffect(.degrees(45))
+                    .position(x: g.size.width, y: g.size.height)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func illustration(_ i: Int, _ t: Wording) -> some View {
+        let on = shown.contains(i)
+        switch i {
+        case 0:
+            VStack(spacing: 12) {
+                VStack(spacing: 4) {
+                    PlateView(read: PlateRead(digits: "1234567"), size: 24, highlight: true)
+                    Text(t("לוחית ישנה: 3 האמצעיות", "Old plate: the middle 3"))
+                        .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
+                }
+                .offset(y: on ? 0 : 30).opacity(on ? 1 : 0)
+                VStack(spacing: 4) {
+                    PlateView(read: PlateRead(digits: "12345601"), size: 24, highlight: true)
+                    Text(t("לוחית חדשה: 3 הראשונות או האחרונות", "New plate: the first or last 3"))
+                        .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
+                }
+                .offset(y: on ? 0 : 50).opacity(on ? 1 : 0)
+            }
+        case 1:
+            ZStack {
+                PlateView(read: PlateRead(digits: "1234321"), size: 26, boxes: false)
+                    .scaleEffect(on ? 1 : 0.7).opacity(on ? 1 : 0)
+                chip(t("פלינדרום", "Palindrome"), "sparkles").offset(x: on ? -90 : -40, y: on ? -70 : -30).opacity(on ? 1 : 0)
+                chip(t("רכב ותיק", "Veteran car"), "car.side").offset(x: on ? 95 : 40, y: on ? -55 : -20).opacity(on ? 1 : 0)
+                chip(t("רצף מלא", "Full straight"), "star.fill").offset(x: on ? 80 : 30, y: on ? 70 : 30).opacity(on ? 1 : 0)
+                chip("+200", "plus.circle.fill").offset(x: on ? -85 : -30, y: on ? 65 : 25).opacity(on ? 1 : 0)
+            }
+        default:
+            ZStack {
+                Capsule().fill(Theme.panel)
+                    .frame(width: 250, height: 56)
+                    .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
+                HStack {
+                    Image(systemName: "square.grid.2x2").font(.title3)
+                    Spacer()
+                    Image(systemName: "trophy").font(.title3)
+                }
+                .foregroundColor(Theme.muted)
+                .frame(width: 190)
+                Image(systemName: "camera.fill")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundColor(Theme.ink)
+                    .frame(width: 66, height: 66)
+                    .background(Circle().fill(Theme.plate))
+                    .overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 3))
+                    .offset(y: -10)
+                    .scaleEffect(on ? 1.08 : 0.8)
+            }
+            .offset(y: on ? 30 : 70)
+            .opacity(on ? 1 : 0)
+        }
+    }
+
+    private func chip(_ text: String, _ icon: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon).foregroundColor(Theme.plate)
+            Text(text).font(.footnote.weight(.bold)).foregroundColor(Theme.chalk)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Capsule().fill(Theme.panel))
+        .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+    }
+}
+
+/// Rounded top corners only (iOS 16 has no UnevenRoundedRectangle).
+struct UnevenRoundedCorners: Shape {
+    let radius: CGFloat
+    func path(in rect: CGRect) -> Path {
+        Path(UIBezierPath(roundedRect: rect, byRoundingCorners: [.topLeft, .topRight],
+                          cornerRadii: CGSize(width: radius, height: radius)).cgPath)
+    }
+}
