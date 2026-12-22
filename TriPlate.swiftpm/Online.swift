@@ -84,13 +84,7 @@ final class Online: ObservableObject {
         case .failure(let error):
             if (error as? ASAuthorizationError)?.code != .canceled { problem = error.localizedDescription }
         case .success(let auth):
-            guard let apple = auth.credential as? ASAuthorizationAppleIDCredential,
-                  let tokenData = apple.identityToken,
-                  let token = String(data: tokenData, encoding: .utf8) else {
-                problem = "Apple sign-in returned no token"
-                return
-            }
-            let credential = OAuthProvider.appleCredential(withIDToken: token, rawNonce: nonce, fullName: nil)
+            guard let credential = credential(from: auth) else { return }
             busy = true
             Auth.auth().signIn(with: credential) { [weak self] result, error in
                 Task { @MainActor in
@@ -151,18 +145,49 @@ final class Online: ObservableObject {
         #endif
     }
 
-    /// Leaving the board removes the row and the account (Apple requires an in-app way to delete it).
-    func leave() {
+    #if canImport(FirebaseAuth)
+    private func credential(from auth: ASAuthorization) -> AuthCredential? {
+        guard let apple = auth.credential as? ASAuthorizationAppleIDCredential,
+              let tokenData = apple.identityToken,
+              let token = String(data: tokenData, encoding: .utf8) else {
+            problem = "Apple sign-in returned no token"
+            return nil
+        }
+        return OAuthProvider.appleCredential(withIDToken: token, rawNonce: nonce, fullName: nil)
+    }
+    #endif
+
+    /// Signs out on this phone. The row stays on the board, and signing in again picks it up.
+    func signOut() {
         #if canImport(FirebaseAuth)
-        guard let uid = Auth.auth().currentUser?.uid else { return }
-        busy = true
-        Firestore.firestore().collection("players").document(uid).delete { [weak self] _ in
-            Auth.auth().currentUser?.delete { error in
-                Task { @MainActor in
-                    self?.busy = false
-                    if error != nil { try? Auth.auth().signOut() }
-                    self?.uid = nil
-                }
+        do {
+            try Auth.auth().signOut()
+            uid = nil
+            problem = nil
+        } catch { problem = error.localizedDescription }
+        #endif
+    }
+
+    /// Deletes the board row and the account (Apple requires a way to do this in the app).
+    /// Firebase only deletes an account that signed in moments ago, so the player confirms with Apple first.
+    func deleteAccount(_ result: Result<ASAuthorization, Error>, then done: @escaping () -> Void) {
+        #if canImport(FirebaseAuth)
+        switch result {
+        case .failure(let error):
+            if (error as? ASAuthorizationError)?.code != .canceled { problem = error.localizedDescription }
+        case .success(let auth):
+            guard let user = Auth.auth().currentUser, let credential = credential(from: auth) else { return }
+            busy = true
+            problem = nil
+            Task { @MainActor in
+                defer { busy = false }
+                do {
+                    try await user.reauthenticate(with: credential)
+                    try await Firestore.firestore().collection("players").document(user.uid).delete()
+                    try await user.delete()
+                    uid = nil
+                    done()
+                } catch { problem = error.localizedDescription }
             }
         }
         #endif

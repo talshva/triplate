@@ -162,7 +162,10 @@ struct RareShelf: View {
                 }
             }
         }
-        .sheet(item: $open) { pile in RarePileDetail(pile: pile) }
+        .sheet(item: $open) { pile in
+            RarePileDetail(pile: pile)
+                .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
+        }
     }
 }
 

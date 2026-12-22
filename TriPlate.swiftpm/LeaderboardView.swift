@@ -6,7 +6,6 @@ struct LeaderboardView: View {
     @EnvironmentObject private var store: GameStore
     @ObservedObject private var online = Online.shared
     @AppStorage("carStyle") private var carStyle = "truck"
-    @State private var confirmLeave = false
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
     @State private var showProfile = false
@@ -116,13 +115,6 @@ struct LeaderboardView: View {
             }
         }
         .sheet(isPresented: $showProfile) { ProfileView() }
-        .confirmationDialog(t("לצאת מהטבלה?", "Leave the board?"), isPresented: $confirmLeave, titleVisibility: .visible) {
-            Button(t("יציאה ומחיקת החשבון", "Leave and delete the account"), role: .destructive) { online.leave() }
-            Button(t("ביטול", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(t("השורה שלכם תימחק מהטבלה, וחשבון הטבלה יימחק. ההתקדמות בטלפון נשארת.",
-                   "Your row is removed from the board and the board account is deleted. Your progress on the phone stays."))
-        }
     }
 
     /// Join with Apple, or the live top 100 once joined.
@@ -172,12 +164,6 @@ struct LeaderboardView: View {
                     .buttonStyle(.plain)
                 }
             }
-        }
-        if online.signedIn {
-            Button(t("יציאה מהטבלה", "Leave the board")) { confirmLeave = true }
-                .font(.footnote)
-                .foregroundColor(Theme.muted)
-                .frame(maxWidth: .infinity)
         }
     }
 

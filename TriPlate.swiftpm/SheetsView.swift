@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import AuthenticationServices
 
 /// Header for a sheet: title and a close button.
 private struct SheetHeader: View {
@@ -93,6 +94,9 @@ struct SettingsView: View {
     @AppStorage("introSeen") private var introSeen = false
     @State private var draft = ""
     @State private var confirmReset = false
+    @ObservedObject private var online = Online.shared
+    @State private var confirmSignOut = false
+    @State private var deletingAccount = false
     @State private var testTarget = ""  // TEMP (testing)
     /// Hidden developer mode: tap the About box 7 times to show or hide the testing tools.
     @AppStorage("devMode") private var devMode = false
@@ -165,8 +169,8 @@ struct SettingsView: View {
                     }
 
                     group(t("אודות", "About")) {
-                        Text(t("TriPlate \(version)\nמשחק ציד לוחיות רישוי מ-000 עד 999.\n\nהתמונות נקראות על הטלפון ולא נשמרות ולא נשלחות. מספר הלוחית המלא נשלח רק למאגר הרכב הפתוח של משרד התחבורה (data.gov.il) כדי לקבל יצרן, דגם, שנה וצבע. הוא נשמר רק בלוחיות נדירות, באוסף שעל הטלפון, ולא נשלח לשום מקום אחר. המאגר לא כולל פרטי בעלים.",
-                               "TriPlate \(version)\nA licence plate hunt from 000 to 999.\n\nPictures are read on the phone and are never saved or sent. The full plate number is sent only to the Transport Ministry's open vehicle registry (data.gov.il) to get the make, model, year and colour. It is kept only for rare plates, in the collection on this phone, and is sent nowhere else. The registry has no owner details."))
+                        Text(t("TriPlate \(version)\nמשחק ציד לוחיות רישוי מ-000 עד 999.\n\nהתמונות נקראות על הטלפון ולא נשלחות. בלוחיות נדירות נשמרת על הטלפון תמונה קטנה של הלוחית. מספר הלוחית המלא נשלח רק למאגר הרכב הפתוח של משרד התחבורה (data.gov.il) כדי לקבל יצרן, דגם, שנה וצבע. הוא נשמר רק בלוחיות נדירות, באוסף שעל הטלפון, ולא נשלח לשום מקום אחר. המאגר לא כולל פרטי בעלים.\n\nאם התחברתם לטבלת השיאים, הכינוי, הרכב מהמוסך, המספר, המדליות וכמות הלוחיות הנדירות מופיעים בה לכולם.",
+                               "TriPlate \(version)\nA licence plate hunt from 000 to 999.\n\nPictures are read on the phone and are never sent. For rare plates, a small photo of the plate is kept on the phone. The full plate number is sent only to the Transport Ministry's open vehicle registry (data.gov.il) to get the make, model, year and colour. It is kept only for rare plates, in the collection on this phone, and is sent nowhere else. The registry has no owner details.\n\nIf you joined the leaderboard, your nickname, garage car, number, medals and rare plate counts are shown there to everyone."))
                             .font(.subheadline)
                             .foregroundColor(Theme.chalk.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
@@ -256,8 +260,7 @@ struct SettingsView: View {
                     .onAppear(perform: refreshSamples)
                     }
 
-                    row(t("יציאה מהחשבון · בקרוב", "Log out · coming soon"), icon: "rectangle.portrait.and.arrow.right")
-                        .opacity(0.45)
+                    if online.signedIn { accountSection(t) }
 
                     Button(action: { confirmReset = true }) {
                         row(t("מחיקת ההתקדמות", "Clear progress"), icon: "trash", tint: .red)
@@ -274,6 +277,53 @@ struct SettingsView: View {
         }
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))
+    }
+
+    /// The online board's account: sign out, or delete it for good.
+    @ViewBuilder
+    private func accountSection(_ t: Wording) -> some View {
+        Button { confirmSignOut = true } label: {
+            row(t("התנתקות מהחשבון", "Sign out"), icon: "rectangle.portrait.and.arrow.right")
+        }
+        .disabled(online.busy)
+        .confirmationDialog(t("להתנתק מהחשבון?", "Sign out?"), isPresented: $confirmSignOut, titleVisibility: .visible) {
+            Button(t("התנתקות", "Sign out")) {
+                online.signOut()
+                deletingAccount = false
+            }
+            Button(t("ביטול", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(t("השורה שלכם תישאר בטבלה ולא תתעדכן עד שתתחברו שוב. ההתקדמות נשארת בטלפון.",
+                   "Your row stays on the leaderboard and won't update until you sign in again. Your progress stays on the phone."))
+        }
+
+        Button { deletingAccount.toggle() } label: {
+            row(t("מחיקת החשבון", "Delete account"), icon: "person.crop.circle.badge.xmark", tint: .red)
+        }
+        .disabled(online.busy)
+        if deletingAccount {
+            group(t("למחוק את החשבון?", "Delete the account?")) {
+                Text(t("השורה שלכם תימחק מהטבלה והחשבון יימחק לצמיתות. ההתקדמות נשארת בטלפון. כדי למחוק, אשרו עם אפל.",
+                       "Your row is removed from the leaderboard and the account is deleted for good. Your progress stays on the phone. To delete, confirm with Apple."))
+                    .font(.subheadline)
+                    .foregroundColor(Theme.chalk)
+                    .fixedSize(horizontal: false, vertical: true)
+                SignInWithAppleButton(.continue) { online.prepare($0) } onCompletion: { result in
+                    online.deleteAccount(result) { deletingAccount = false }
+                }
+                .signInWithAppleButtonStyle(.white)
+                .frame(height: 46)
+                .disabled(online.busy)
+                Button(t("ביטול", "Cancel")) { deletingAccount = false }
+                    .font(.headline)
+                    .foregroundColor(Theme.muted)
+            }
+        }
+        if let problem = online.problem {
+            Text(problem)
+                .font(.caption)
+                .foregroundColor(.red)
+        }
     }
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

@@ -97,6 +97,9 @@ struct ProfileView: View {
                 StickerCard(card: card, large: true).padding(30)
             }
             .presentationDetents([.medium, .large])
+            .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         }
+        // A sheet doesn't take the app's direction by itself.
+        .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
     }
 }
