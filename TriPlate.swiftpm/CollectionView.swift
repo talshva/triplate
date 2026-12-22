@@ -68,8 +68,8 @@ enum RareTier: Int, CaseIterable {
         default: return .common
         }
     }
-    var he: String { ["אגדי", "נדיר מאוד", "נדיר", "לא שכיח", "נפוץ", "אחר"][rawValue] }
-    var en: String { ["Legendary", "Very rare", "Rare", "Uncommon", "Common", "Other"][rawValue] }
+    var he: String { ["פלטינום", "זהב", "כסף", "ארד", "נפוץ", "אחר"][rawValue] }
+    var en: String { ["Platinum", "Gold", "Silver", "Bronze", "Common", "Other"][rawValue] }
     var pointsHe: String { ["1,000 נק׳", "500 נק׳", "200 נק׳", "50 נק׳", "", ""][rawValue] }
     var pointsEn: String { ["1,000 pts", "500 pts", "200 pts", "50 pts", "", ""][rawValue] }
 }
@@ -300,8 +300,8 @@ struct RareTable: View {
                 .font(.headline)
                 .foregroundColor(Theme.chalk)
                 .padding(.bottom, 4)
-            Text(t("הסיכויים נספרו מכל הרכבים הרשומים בארץ. הלוחית הראשונה מכל סוג שווה לפי הדרגה: אגדי 1,000, נדיר מאוד 500, נדיר 200, לא שכיח 50. בפעם הבאה עשירית מזה. כל רכב מקבל רק את ההתאמה הנדירה ביותר שלו, פעם אחת.",
-                   "Odds are counted from every registered vehicle in Israel. The first plate of each kind is worth its tier: legendary 1,000, very rare 500, rare 200, uncommon 50. Again later, a tenth of that. Each car scores only its rarest match, once."))
+            Text(t("הסיכויים נספרו מכל הרכבים הרשומים בארץ. הלוחית הראשונה מכל סוג שווה לפי הדרגה: פלטינום 1,000, זהב 500, כסף 200, ארד 50. בפעם הבאה עשירית מזה. כל רכב מקבל רק את ההתאמה הנדירה ביותר שלו, פעם אחת.",
+                   "Odds are counted from every registered vehicle in Israel. The first plate of each kind is worth its tier: platinum 1,000, gold 500, silver 200, bronze 50. Again later, a tenth of that. Each car scores only its rarest match, once."))
                 .font(.footnote)
                 .foregroundColor(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
