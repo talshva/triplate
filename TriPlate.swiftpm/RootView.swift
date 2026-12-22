@@ -16,7 +16,6 @@ struct RootView: View {
     /// A car just unlocked, shown with its own animation after the find card.
     @State private var newCar: CarStyle?
     @ObservedObject private var lab = DevLab.shared
-    @ObservedObject private var online = Online.shared
 
     var body: some View {
         return ZStack {
@@ -82,6 +81,7 @@ struct RootView: View {
                 }
             }
         }
+        .modifier(CloudHooks(store: store, publish: publishOnline))
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))
         .onChange(of: lab.replaySplash) { replay in
@@ -107,7 +107,6 @@ struct RootView: View {
         .onChange(of: store.cards.count) { _ in publishOnline() }
         .onChange(of: nickname) { _ in publishOnline() }
         .onChange(of: carStyle) { _ in publishOnline() }
-        .onChange(of: online.uid) { _ in publishOnline() }
         .onChange(of: introSeen) { seen in
             // "Help" in settings starts the walkthrough again.
             if !seen {

@@ -43,7 +43,7 @@ final class GameStore: ObservableObject {
     static let lapBonus = 9_999
     static func findPoints(_ number: Int) -> Int { NumberStats.points(number) }
 
-    struct Saved: Codable {
+    struct Saved: Codable, Equatable {
         var target = 0
         /// Completed laps of 000 to 999. Optional so that older saves still load.
         var laps: Int?
@@ -70,6 +70,12 @@ final class GameStore: ObservableObject {
     @Published var celebration: UUID?
 
     private static let key = "triplate.game.v1"
+    private static let editsKey = "triplate.edits"
+
+    /// Counts the changes to the game on this phone, so the cloud save knows when there is something new.
+    @Published private(set) var edits = UserDefaults.standard.integer(forKey: GameStore.editsKey)
+    /// The game as last written to the phone.
+    private var written: Saved?
 
     init() {
         if let data = UserDefaults.standard.data(forKey: GameStore.key),
@@ -78,9 +84,26 @@ final class GameStore: ObservableObject {
         } else {
             saved = Saved()
         }
+        written = saved
+    }
+
+    /// Nothing played yet on this phone.
+    var isFresh: Bool {
+        cards.isEmpty && saved.target == 0 && laps == 0 && saved.points == 0 && skipped.isEmpty
+    }
+
+    /// Takes the game kept in the player's account.
+    func adopt(_ other: Saved) {
+        celebration = nil
+        saved = other
+        save()
     }
 
     private func save() {
+        guard saved != written else { return }
+        written = saved
+        edits += 1
+        UserDefaults.standard.set(edits, forKey: GameStore.editsKey)
         if let data = try? JSONEncoder().encode(saved) {
             UserDefaults.standard.set(data, forKey: GameStore.key)
         }

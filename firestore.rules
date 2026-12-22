@@ -36,6 +36,23 @@ service cloud.firestore {
           && request.resource.data.year is int
           && (!('photo' in request.resource.data) || (request.resource.data.photo is bytes && request.resource.data.photo.size() <= 150000));
       }
+
+      // The player's whole game, for a new phone: only the owner. Each version must be the next number,
+      // so two phones can't silently overwrite each other.
+      match /private/save {
+        function own() { return request.auth != null && request.auth.uid == uid; }
+        function sound() {
+          return request.resource.data.keys().hasOnly(['data', 'rev', 'edits', 'device', 'car', 'savedAt'])
+            && request.resource.data.data is bytes && request.resource.data.data.size() <= 1000000
+            && request.resource.data.rev is int && request.resource.data.edits is int
+            && request.resource.data.device is string && request.resource.data.device.size() <= 60
+            && request.resource.data.car is string && request.resource.data.car.size() <= 20
+            && request.resource.data.savedAt == request.time;
+        }
+        allow read, delete: if own();
+        allow create: if own() && sound() && request.resource.data.rev == 1;
+        allow update: if own() && sound() && request.resource.data.rev == resource.data.rev + 1;
+      }
     }
 
     // Reports about a player or one plate: signed-in players file them, only the console reads them.

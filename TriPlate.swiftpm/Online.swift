@@ -115,7 +115,8 @@ final class Online: ObservableObject {
     /// Writes the player's row. The rank sorts the board: lap medals first, then the number hunted.
     func publish(nickname: String, car: String, target: Int, laps: Int, tiers: [String: Int]) {
         #if canImport(FirebaseAuth)
-        guard let uid else { return }
+        // Not before the account's own game was checked, or a new phone would overwrite the row with 000.
+        guard let uid, CloudSave.shared.ready else { return }
         let name = String(nickname.trimmingCharacters(in: .whitespaces).prefix(24))
         guard !name.isEmpty else { return }
         let t = min(max(target, 0), 1000), l = min(max(laps, 0), 100)
@@ -137,7 +138,7 @@ final class Online: ObservableObject {
     /// and ones no longer in the album (progress cleared) are removed.
     func syncRares(_ cards: [CarCard]) {
         #if canImport(FirebaseAuth)
-        guard let uid else { return }
+        guard let uid, CloudSave.shared.ready else { return }
         let key = "sharedRares." + uid
         let wanted = cards.filter { $0.rareHe != nil }
         let wantedIDs = Set(wanted.map { $0.id.uuidString })
@@ -297,16 +298,22 @@ final class Online: ObservableObject {
                 defer { busy = false }
                 do {
                     try await user.reauthenticate(with: credential)
+                    CloudSave.shared.stop()
                     let row = Firestore.firestore().collection("players").document(user.uid)
+                    try await row.collection("private").document("save").delete()
                     for rare in try await row.collection("rares").getDocuments().documents {
                         try await rare.reference.delete()
                     }
                     try await row.delete()
                     UserDefaults.standard.removeObject(forKey: "sharedRares." + user.uid)
                     try await user.delete()
+                    CloudSave.shared.forget()
                     uid = nil
                     done()
-                } catch { problem = error.localizedDescription }
+                } catch {
+                    problem = error.localizedDescription
+                    CloudSave.shared.resume(uid: user.uid)
+                }
             }
         }
         #endif

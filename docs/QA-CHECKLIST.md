@@ -108,3 +108,12 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 | Share text | Settings → שיתוף |
 | Leaving developer mode hides everything and stops the sample collector | Tap About 7 times again |
 | Clear progress | Settings → מחיקת ההתקדמות |
+
+## 11. Cloud save (signed in)
+| Check | How |
+|---|---|
+| Backup time | Settings → "גיבוי בחשבון" shows a time a few seconds after a find |
+| New phone | Delete the app, install, sign in with the same Apple ID: number, points, skips, album and rare photos come back, and the board row stays |
+| Two games | Delete the app, install, find or skip something BEFORE signing in, then sign in: the choice screen appears; each answer keeps that game |
+| Offline | Airplane mode, find a number, go back online, open the app: the backup time updates |
+| Clear progress | Clears the backup too; signing in on another phone starts from 000 |

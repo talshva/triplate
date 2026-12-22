@@ -34,6 +34,15 @@ enum PlateCrops {
             .jpegData(compressionQuality: 0.6)
     }
 
+    /// Removes photos of cards that are no longer in the game.
+    static func keep(only ids: Set<UUID>) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files {
+            guard let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent), !ids.contains(id) else { continue }
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
     static func deleteAll() {
         try? FileManager.default.removeItem(at: folder)
     }

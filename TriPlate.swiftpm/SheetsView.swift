@@ -95,6 +95,7 @@ struct SettingsView: View {
     @State private var draft = ""
     @State private var confirmReset = false
     @ObservedObject private var online = Online.shared
+    @ObservedObject private var cloud = CloudSave.shared
     @State private var confirmSignOut = false
     @State private var deletingAccount = false
     @State private var testTarget = ""  // TEMP (testing)
@@ -169,8 +170,8 @@ struct SettingsView: View {
                     }
 
                     group(t("אודות", "About")) {
-                        Text(t("TriPlate \(version)\nמשחק ציד לוחיות רישוי מ-000 עד 999.\n\nהתמונות נקראות על הטלפון. בלוחיות נדירות נשמרת על הטלפון תמונה קטנה של הלוחית. מספר הלוחית המלא נשלח למאגר הרכב הפתוח של משרד התחבורה (data.gov.il) כדי לקבל יצרן, דגם, שנה וצבע. הוא נשמר רק בלוחיות נדירות, באוסף שעל הטלפון. המאגר לא כולל פרטי בעלים.\n\nאם התחברתם לטבלת השיאים, הכינוי, הרכב מהמוסך, המספר, המדליות וכמות הלוחיות הנדירות מופיעים בה לכולם. הלוחיות הנדירות שלכם, עם תמונה קטנה ופרטי הרכב, מוצגות לשחקנים מחוברים, בלי מיקום ובלי תאריך.",
-                               "TriPlate \(version)\nA licence plate hunt from 000 to 999.\n\nPictures are read on the phone. For rare plates, a small photo of the plate is kept on the phone. The full plate number is sent to the Transport Ministry's open vehicle registry (data.gov.il) to get the make, model, year and colour. It is kept only for rare plates, in the collection on this phone. The registry has no owner details.\n\nIf you joined the leaderboard, your nickname, garage car, number, medals and rare plate counts are shown there to everyone. Your rare plates, with a small photo and the car's details, are shown to signed-in players, with no location or date."))
+                        Text(t("TriPlate \(version)\nמשחק ציד לוחיות רישוי מ-000 עד 999.\n\nהתמונות נקראות על הטלפון. בלוחיות נדירות נשמרת על הטלפון תמונה קטנה של הלוחית. מספר הלוחית המלא נשלח למאגר הרכב הפתוח של משרד התחבורה (data.gov.il) כדי לקבל יצרן, דגם, שנה וצבע. הוא נשמר רק בלוחיות נדירות, באוסף שלכם. המאגר לא כולל פרטי בעלים.\n\nאם התחברתם, ההתקדמות והאוסף שלכם נשמרים גם בחשבון, כגיבוי פרטי. הכינוי, הרכב מהמוסך, המספר, המדליות וכמות הלוחיות הנדירות מופיעים בטבלת השיאים לכולם. הלוחיות הנדירות שלכם, עם תמונה קטנה ופרטי הרכב, מוצגות לשחקנים מחוברים, בלי מיקום ובלי תאריך.",
+                               "TriPlate \(version)\nA licence plate hunt from 000 to 999.\n\nPictures are read on the phone. For rare plates, a small photo of the plate is kept on the phone. The full plate number is sent to the Transport Ministry's open vehicle registry (data.gov.il) to get the make, model, year and colour. It is kept only for rare plates, in your collection. The registry has no owner details.\n\nIf you signed in, your progress and collection are also saved to your account as a private backup. Your nickname, garage car, number, medals and rare plate counts are shown on the leaderboard to everyone. Your rare plates, with a small photo and the car's details, are shown to signed-in players, with no location or date."))
                             .font(.subheadline)
                             .foregroundColor(Theme.chalk.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
@@ -279,14 +280,38 @@ struct SettingsView: View {
                             isPresented: $confirmReset, titleVisibility: .visible) {
             Button(t("מחקו הכול", "Delete everything"), role: .destructive) { store.reset() }
             Button(t("ביטול", "Cancel"), role: .cancel) {}
+        } message: {
+            if online.signedIn {
+                Text(t("גם הגיבוי בחשבון יימחק.", "The backup in your account is deleted too."))
+            }
         }
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))
     }
 
+    private func backupText(_ t: Wording) -> String {
+        guard let date = cloud.lastBackup else {
+            return t("ההתקדמות תישמר בחשבון כשיהיה חיבור לאינטרנט.", "Your progress will be saved to your account when you're online.")
+        }
+        let when = date.formatted(.dateTime.day().month(.wide).hour().minute().locale(Locale(identifier: t("he_IL", "en_GB"))))
+        return t("ההתקדמות נשמרת בחשבון. בטלפון חדש מתחברים וממשיכים מאותו מקום.\nגיבוי אחרון: \(when)",
+                 "Your progress is saved to your account. On a new phone, sign in and carry on from the same place.\nLast backup: \(when)")
+    }
+
     /// The online board's account: sign out, or delete it for good.
     @ViewBuilder
     private func accountSection(_ t: Wording) -> some View {
+        group(t("גיבוי בחשבון", "Account backup")) {
+            Text(backupText(t))
+                .font(.subheadline)
+                .foregroundColor(Theme.chalk.opacity(0.85))
+                .fixedSize(horizontal: false, vertical: true)
+            if let problem = cloud.problem {
+                Text(problem)
+                    .font(.caption)
+                    .foregroundColor(.red)
+            }
+        }
         Button { confirmSignOut = true } label: {
             row(t("התנתקות מהחשבון", "Sign out"), icon: "rectangle.portrait.and.arrow.right")
         }
@@ -308,8 +333,8 @@ struct SettingsView: View {
         .disabled(online.busy)
         if deletingAccount {
             group(t("למחוק את החשבון?", "Delete the account?")) {
-                Text(t("השורה שלכם תימחק מהטבלה והחשבון יימחק לצמיתות. ההתקדמות נשארת בטלפון. כדי למחוק, אשרו עם אפל.",
-                       "Your row is removed from the leaderboard and the account is deleted for good. Your progress stays on the phone. To delete, confirm with Apple."))
+                Text(t("השורה שלכם בטבלה, הגיבוי והחשבון יימחקו לצמיתות. ההתקדמות נשארת בטלפון. כדי למחוק, אשרו עם אפל.",
+                       "Your leaderboard row, your backup and the account are deleted for good. Your progress stays on the phone. To delete, confirm with Apple."))
                     .font(.subheadline)
                     .foregroundColor(Theme.chalk)
                     .fixedSize(horizontal: false, vertical: true)
