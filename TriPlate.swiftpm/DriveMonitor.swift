@@ -18,8 +18,17 @@ final class DriveMonitor: ObservableObject {
 
     var locked: Bool { inCar && !passenger }
 
+    /// A tiny query: it makes iOS ask for the permission, and answers once the player has.
+    func askPermission() async {
+        await withCheckedContinuation { (answered: CheckedContinuation<Void, Never>) in
+            manager.queryActivityStarting(from: Date(), to: Date(), to: .main) { _, _ in answered.resume() }
+        }
+    }
+
+    /// Does nothing until the permission question was answered on the permissions screen.
     func start() {
-        guard CMMotionActivityManager.isActivityAvailable() else { return }
+        guard CMMotionActivityManager.isActivityAvailable(),
+              CMMotionActivityManager.authorizationStatus() != .notDetermined else { return }
         manager.startActivityUpdates(to: .main) { [weak self] activity in
             guard let self = self, let activity = activity else { return }
             // Ignore low-confidence guesses; a stationary car at a light still counts as in a car.

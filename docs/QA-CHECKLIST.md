@@ -129,3 +129,8 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 | Two phones | Phone A shares its code, phone B types it: both see each other. A reads B's target → send → B accepts → A gets the points |
 | Decline | B taps "לא תודה": A gets no points and can use the car again |
 | Remove | A removes B: gone on both. B can't add A back; A can add B |
+| Invite link | Friends → invite → open the link on another phone → "פתיחה ב-TriPlate" → "להוסיף את…?" → added on both |
+| Pasting | Paste the whole invite message in "קוד של חבר": it finds the code |
+
+## 13. First-run permissions
+New install: after the terms one screen explains camera and motion; one tap brings up both iOS questions, then the guide.

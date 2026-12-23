@@ -7,6 +7,7 @@ struct FriendsSection: View {
     @ObservedObject private var friends = Friends.shared
     @AppStorage("lang") private var lang = "he"
     @State private var typed = ""
+    @State private var copied = false
     @State private var answer: Friends.Line?
     @State private var removing: Friend?
 
@@ -24,15 +25,28 @@ struct FriendsSection: View {
                     .font(.headline)
                     .foregroundColor(Theme.chalk)
                 HStack {
-                    Text(friends.code ?? "······")
-                        .font(.system(size: 30, weight: .heavy, design: .monospaced))
+                    Button {
+                        UIPasteboard.general.string = friends.code
+                        copied = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(friends.code ?? "······")
+                                .font(.system(size: 28, weight: .heavy, design: .monospaced))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                            Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                                .font(.system(size: 16, weight: .bold))
+                        }
                         .foregroundColor(Theme.plate)
-                        .textSelection(.enabled)
                         .environment(\.layoutDirection, .leftToRight)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(friends.code == nil)
+                    .accessibilityLabel(t("העתקת הקוד", "Copy the code"))
                     Spacer()
                     if let code = friends.code {
-                        ShareLink(item: t("בואו נצוד לוחיות ביחד ב-TriPlate! קוד החבר שלי: \(code)\nמוסיפים אותו באפליקציה: טבלה ← חברים.",
-                                          "Let's hunt plates together in TriPlate! My friend code: \(code)\nAdd it in the app: Leaderboard → Friends.")) {
+                        ShareLink(item: t("בואו נצוד לוחיות ביחד ב-TriPlate! לחצו כדי להוסיף אותי:\n\(Friends.inviteLink(code))",
+                                          "Let's hunt plates together in TriPlate! Tap to add me:\n\(Friends.inviteLink(code))")) {
                             Label(t("הזמנה", "Invite"), systemImage: "square.and.arrow.up")
                                 .font(.headline)
                                 .foregroundColor(Theme.ink)
@@ -253,6 +267,46 @@ private struct GiftView: View {
     }
 }
 
+/// An invite link was opened: add this player?
+private struct InviteView: View {
+    let invite: Friends.Invite
+    @ObservedObject private var friends = Friends.shared
+    @AppStorage("lang") private var lang = "he"
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        let name = invite.name.isEmpty ? invite.code : invite.name
+        return ZStack {
+            Color.black.opacity(0.8).ignoresSafeArea()
+            VStack(spacing: 14) {
+                Text(t("להוסיף את \(name) לחברים?", "Add \(name) as a friend?"))
+                    .font(.title2.weight(.heavy))
+                    .foregroundColor(Theme.chalk)
+                    .multilineTextAlignment(.center)
+                Text(t("תראו אילו מספרים חסרים אחד לשני, ותוכלו לשלוח אותם.", "You'll see which numbers each other needs, and can send them."))
+                    .font(.footnote)
+                    .foregroundColor(Theme.muted)
+                    .multilineTextAlignment(.center)
+                Button { friends.answerInvite(true) } label: {
+                    Text(t("הוספה", "Add"))
+                        .font(.headline)
+                        .foregroundColor(Theme.ink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Theme.plate)
+                }
+                Button(t("לא עכשיו", "Not now")) { friends.answerInvite(false) }
+                    .font(.headline)
+                    .foregroundColor(Theme.muted)
+            }
+            .padding(20)
+            .background(Theme.panel)
+            .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
+            .padding(28)
+        }
+    }
+}
+
 /// Shows numbers from friends over the tabs, and a short line when a friend accepts one.
 struct FriendHooks: ViewModifier {
     @ObservedObject var store: GameStore
@@ -270,7 +324,9 @@ struct FriendHooks: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay {
-                if playing, store.celebration == nil, let gift = friends.inbox.first {
+                if playing, let invite = friends.invite {
+                    InviteView(invite: invite).transition(.opacity)
+                } else if playing, store.celebration == nil, let gift = friends.inbox.first {
                     GiftView(gift: gift).id(gift.id).transition(.opacity)
                 }
             }
@@ -294,6 +350,7 @@ struct FriendHooks: ViewModifier {
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
                 if !Task.isCancelled { friends.news = nil }
             }
+            .onOpenURL { friends.open($0) }
             .onAppear { follow(cloud.ready) }
             .onChange(of: cloud.ready) { ready in follow(ready) }
             .onChange(of: store.edits) { _ in friends.recheck() }

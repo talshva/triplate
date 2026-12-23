@@ -404,25 +404,28 @@ struct CaptureView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(8)
                         .environment(\.layoutDirection, .leftToRight)
-                    if let car = carNote {
-                        carBox(car)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                            .padding(10)
-                            .environment(\.layoutDirection, .leftToRight)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                    // Notes sit at the top: the zoom bar covers the bottom.
+                    VStack(spacing: 6) {
+                        HStack {
+                            Spacer(minLength: 60)  // the zoom figure is on the left
+                            if let car = carNote { carBox(car) }
+                        }
+                        .frame(minHeight: 34)
+                        .environment(\.layoutDirection, .leftToRight)
+                        if let note = note {
+                            Text(note)
+                                .font(.headline)
+                                .foregroundColor(noteGood ? Theme.ink : .white)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(noteGood ? Theme.go : Color.black.opacity(0.75))
+                        }
                     }
-                    if let note = note {
-                        Text(note)
-                            .font(.headline)
-                            .foregroundColor(noteGood ? Theme.ink : .white)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(noteGood ? Theme.go : Color.black.opacity(0.75))
-                            .frame(maxHeight: .infinity, alignment: .bottom)
-                            .padding(10)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .padding(10)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)

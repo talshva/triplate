@@ -21,6 +21,11 @@ extension View {
 
 /// Floating glass tab bar: Collection and Leaderboard at the sides, a big yellow camera button
 /// in the middle that opens Capture.
+extension Notification.Name {
+    /// A side tab was tapped, even the one already open. The object is its index.
+    static let tabTapped = Notification.Name("tabTapped")
+}
+
 struct GlassTabBar: View {
     @Binding var tab: Int
     @AppStorage("lang") private var lang = "he"
@@ -62,7 +67,7 @@ struct GlassTabBar: View {
 
     private func side(_ index: Int, _ title: String, _ icon: String) -> some View {
         let on = tab == index
-        return Button { withAnimation(.easeInOut(duration: 0.2)) { tab = index } } label: {
+        return Button { withAnimation(.easeInOut(duration: 0.2)) { tab = index }; NotificationCenter.default.post(name: .tabTapped, object: index) } label: {
             VStack(spacing: 3) {
                 Image(systemName: on ? icon + ".fill" : icon)
                     .font(.system(size: 21, weight: .semibold))

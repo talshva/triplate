@@ -206,6 +206,7 @@
 				DEVELOPMENT_TEAM = 66GRU9Z89Z;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "TriPlate-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "TriPlate Dev";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
@@ -225,6 +226,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+				URL_SCHEME = "triplate-dev";
 			};
 			name = Debug;
 		};
@@ -238,6 +240,7 @@
 				DEVELOPMENT_TEAM = 66GRU9Z89Z;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "TriPlate-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "TriPlate";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
@@ -257,6 +260,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+				URL_SCHEME = triplate;
 			};
 			name = Release;
 		};

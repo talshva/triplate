@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Opening animation, then sign-in (or not), nickname, terms, then the guide (first time only), then the three tabs.
+/// Opening animation, then sign-in (or not), nickname, terms, permissions, then the guide (first time only), then the three tabs.
 struct RootView: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
@@ -9,6 +9,7 @@ struct RootView: View {
     @AppStorage("introSeen") private var introSeen = false
     @AppStorage("termsAccepted") private var termsAccepted = false
     @State private var splashDone = false
+    @State private var permissionsDone = !PermissionsView.needed
     @AppStorage("appearance") private var appearance = "system"
     @State private var tab = 0
     @State private var coachStep = 0
@@ -35,6 +36,9 @@ struct RootView: View {
                     .transition(.opacity)
             } else if !termsAccepted {
                 TermsView()
+                    .transition(.opacity)
+            } else if !permissionsDone {
+                PermissionsView { withAnimation(.easeInOut(duration: 0.35)) { permissionsDone = true } }
                     .transition(.opacity)
             } else {
                 TabView(selection: $tab) {
@@ -86,7 +90,7 @@ struct RootView: View {
                 }
             }
         }
-        .modifier(FriendHooks(store: store, playing: splashDone && termsAccepted && introSeen && !nickname.isEmpty))
+        .modifier(FriendHooks(store: store, playing: splashDone && termsAccepted && permissionsDone && introSeen && !nickname.isEmpty))
         .modifier(CloudHooks(store: store, publish: publishOnline))
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))

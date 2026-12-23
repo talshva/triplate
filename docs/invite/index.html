@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>הזמנה ל-TriPlate</title>
+<meta property="og:title" content="בואו נצוד לוחיות ביחד ב-TriPlate">
+<meta property="og:description" content="לחצו כדי להוסיף אותי כחבר במשחק">
+<meta property="og:image" content="https://talshva.github.io/triplate/invite/icon.png">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #21242b; color: #f2f0e6; font-family: system-ui, -apple-system, sans-serif; }
+  main { width: min(360px, calc(100vw - 40px)); padding: 24px 0; text-align: center; }
+  img { width: 96px; height: 96px; border-radius: 22px; }
+  h1 { font-size: 26px; margin: 20px 0 6px; }
+  p { color: #adb3bf; margin: 6px 0; line-height: 1.5; }
+  .code { direction: ltr; font: 800 38px ui-monospace, Menlo, monospace; color: #fac905; margin: 22px 0; letter-spacing: 3px; }
+  a, button { display: block; width: 100%; box-sizing: border-box; padding: 14px; margin: 10px 0; font: 700 18px system-ui, sans-serif;
+              border: 2px solid #fac905; text-decoration: none; cursor: pointer; }
+  a { background: #fac905; color: #121214; }
+  button { background: transparent; color: #fac905; }
+  small { display: block; margin-top: 18px; color: #adb3bf; font-size: 14px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.png" alt="TriPlate">
+  <div id="ok" hidden>
+    <h1>הוזמנתם לשחק ביחד</h1>
+    <p>לחצו כדי להוסיף את החבר שלכם ב-TriPlate</p>
+    <div class="code" id="code"></div>
+    <a id="open" href="#">פתיחה ב-TriPlate</a>
+    <button id="copy" type="button">העתקת הקוד</button>
+    <small>האפליקציה לא נפתחה? ודאו ש-TriPlate מותקנת, או הקלידו את הקוד שם: טבלה, חברים, הוספת חבר.</small>
+  </div>
+  <div id="bad" hidden>
+    <h1>הקישור לא שלם</h1>
+    <p>בקשו מהחבר לשלוח את ההזמנה שוב.</p>
+  </div>
+</main>
+<script>
+  const query = new URLSearchParams(location.search);
+  const code = (query.get("c") || "").toUpperCase();
+  const good = /^[A-Z0-9]{6}$/.test(code);
+  document.getElementById(good ? "ok" : "bad").hidden = false;
+  if (good) {
+    document.getElementById("code").textContent = code;
+    document.getElementById("open").href = (query.get("dev") === "1" ? "triplate-dev" : "triplate") + "://friend/" + code;
+    const copy = document.getElementById("copy");
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(code); copy.textContent = "הועתק"; }
+      catch { copy.textContent = "לחצו ארוכות על הקוד כדי להעתיק"; }
+    };
+  }
+</script>
+</body>
+</html>

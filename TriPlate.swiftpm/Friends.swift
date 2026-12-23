@@ -51,6 +51,14 @@ final class Friends: ObservableObject {
     @Published var news: Line?
     @Published private(set) var adding = false
 
+    /// An invite link that was opened, waiting for the player's yes.
+    struct Invite: Equatable {
+        let code: String
+        let name: String
+    }
+    @Published private(set) var invite: Invite?
+    private static let inviteKey = "pendingInvite"
+
     /// Never shown to players: only keeps one account from reading too much of the database.
     private static let cap = 100
 
@@ -107,6 +115,7 @@ final class Friends: ObservableObject {
                 }
         ]
         Task { await findCode(uid) }
+        Task { await readInvite() }
         #endif
     }
 
@@ -123,6 +132,7 @@ final class Friends: ObservableObject {
         labFriend = nil
         list = []
         inbox = []
+        invite = nil
     }
 
     #if canImport(FirebaseAuth)
@@ -185,13 +195,73 @@ final class Friends: ObservableObject {
             .sorted { $0.name < $1.name } + (labFriend.map { [$0] } ?? [])
     }
 
+    // MARK: Invite links
+
+    /// The page behind the link opens the app, or shows the code to copy.
+    static func inviteLink(_ code: String) -> String {
+        #if DEBUG
+        return "https://talshva.github.io/triplate/invite/?c=\(code)&dev=1"
+        #else
+        return "https://talshva.github.io/triplate/invite/?c=\(code)"
+        #endif
+    }
+
+    /// Finds the code in whatever was pasted: the code alone, the link, or the whole message.
+    static func code(in text: String) -> String? {
+        let upper = text.uppercased()
+        if let inLink = upper.range(of: "[?&]C=[A-Z0-9]{6}", options: .regularExpression) {
+            return String(upper[inLink].suffix(6))
+        }
+        return upper.range(of: "(?<![A-Z0-9])[A-HJKMNP-Z2-9]{6}(?![A-Z0-9])", options: .regularExpression).map { String(upper[$0]) }
+    }
+
+    /// The app was opened from an invite. Kept until the player is signed in and playing.
+    func open(_ url: URL) {
+        guard url.host == "friend", let code = Friends.code(in: url.lastPathComponent) else { return }
+        UserDefaults.standard.set(code, forKey: Friends.inviteKey)
+        if uid != nil {
+            Task { await readInvite() }
+        } else if !Online.shared.signedIn {
+            news = Line(he: "כדי להוסיף חבר צריך להתחבר, בהגדרות", en: "To add a friend, sign in from Settings")
+        }
+    }
+
+    private func readInvite() async {
+        #if canImport(FirebaseAuth)
+        guard let uid, let code = UserDefaults.standard.string(forKey: Friends.inviteKey) else { return }
+        do {
+            let owner = try await db.collection("codes").document(code).getDocument(source: .server).data()?["uid"] as? String
+            var name = ""
+            if let owner, owner != uid {
+                name = try await db.collection("players").document(owner).getDocument(source: .server).data()?["nickname"] as? String ?? ""
+            }
+            guard self.uid == uid else { return }
+            UserDefaults.standard.removeObject(forKey: Friends.inviteKey)
+            if owner == nil {
+                news = Line(he: "ההזמנה הזו כבר לא בתוקף.", en: "This invite is no longer valid.")
+            } else if owner == uid {
+                news = Line(he: "זו ההזמנה שלכם. שלחו אותה לחבר.", en: "This is your own invite. Send it to a friend.")
+            } else {
+                news = nil
+                invite = Invite(code: code, name: name)
+            }
+        } catch {}  // no connection: the invite is kept for the next time
+        #endif
+    }
+
+    func answerInvite(_ yes: Bool) {
+        guard let invite else { return }
+        self.invite = nil
+        guard yes else { return }
+        Task { @MainActor in news = await add(invite.code) }
+    }
+
     // MARK: Adding and removing
 
     /// Makes a friend from their code. Both sides see each other at once: giving the code is the consent.
     func add(_ typed: String) async -> Line {
-        let wanted = typed.uppercased().filter { $0.isLetter || $0.isNumber }
         guard let uid else { return Line(he: "אין חיבור כרגע. נסו שוב.", en: "No connection right now. Try again.") }
-        guard wanted.count == 6 else { return Line(he: "קוד חבר הוא 6 תווים.", en: "A friend code has 6 characters.") }
+        guard let wanted = Friends.code(in: typed) else { return Line(he: "קוד חבר הוא 6 תווים.", en: "A friend code has 6 characters.") }
         guard wanted != code else { return Line(he: "זה הקוד שלכם. שלחו אותו לחבר.", en: "That's your own code. Send it to a friend.") }
         #if canImport(FirebaseAuth)
         adding = true

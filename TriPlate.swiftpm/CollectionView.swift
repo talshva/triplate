@@ -30,7 +30,7 @@ struct CollectionView: View {
                                            : t("\(finds.count) כרטיסים", "\(finds.count) cards"))
                             .font(.subheadline)
                             .foregroundColor(Theme.muted)
-                        grid(finds)
+                        cardsByNumber(finds, t)
                     } else if section == 1 {
                         RareShelf(cards: rares)
                     } else if section == 2 {
@@ -44,12 +44,50 @@ struct CollectionView: View {
         }
     }
 
-    private func grid(_ cards: [CarCard]) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            ForEach(cards) { card in
-                StickerCard(card: card)
+    /// A place in the album: a found number, or a skipped one still waiting.
+    private struct Slot: Identifiable {
+        let number: Int
+        let card: CarCard?
+        var id: String { card?.id.uuidString ?? "skipped\(number)" }
+    }
+
+    /// Every number in its own place, highest first, so a skipped number found later joins its
+    /// neighbours. Earlier laps follow under their own title.
+    private func cardsByNumber(_ finds: [CarCard], _ t: Wording) -> some View {
+        var laps: [[CarCard]] = [[]]
+        for card in finds.reversed() {
+            laps[laps.count - 1].append(card)
+            if card.lap != nil { laps.append([]) }
+        }
+        let now = laps.count - 1
+        return VStack(alignment: .leading, spacing: 14) {
+            ForEach(Array(laps.enumerated().reversed()), id: \.offset) { i, cards in
+                let open = i == now ? store.skipped.map { Slot(number: $0, card: nil) } : []
+                let slots = (cards.map { Slot(number: Int($0.number ?? "") ?? 0, card: $0) } + open).sorted { $0.number > $1.number }
+                if now > 0 && !slots.isEmpty {
+                    Text(t("סיבוב \(i + 1)", "Lap \(i + 1)"))
+                        .font(.headline)
+                        .foregroundColor(Theme.chalk)
+                }
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                    ForEach(slots) { slot in
+                        if let card = slot.card { StickerCard(card: card) } else { missing(slot.number, t) }
+                    }
+                }
             }
         }
+    }
+
+    private func missing(_ number: Int, _ t: Wording) -> some View {
+        VStack(spacing: 10) {
+            NumberPlate(text: GameStore.label(number), size: 28)
+                .opacity(0.45)
+            Text(t("דילגתם", "Skipped"))
+                .font(.subheadline.weight(.bold))
+                .foregroundColor(Theme.muted)
+        }
+        .frame(maxWidth: .infinity, minHeight: 130)
+        .overlay(Rectangle().stroke(Theme.line, style: StrokeStyle(lineWidth: 2, dash: [8, 6])))
     }
 }
 

@@ -94,6 +94,8 @@ struct BadgesView: View {
 
 struct WallView: View {
     @EnvironmentObject private var store: GameStore
+    /// The card of a tapped number.
+    @State private var open: CarCard?
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
@@ -102,7 +104,8 @@ struct WallView: View {
         let target = store.target
         // Only numbers actually found in this lap are green (not ones jumped over while testing).
         let lapStart = store.cards.filter { $0.lap != nil }.map { $0.date }.max() ?? .distantPast
-        let foundSet = Set(store.cards.filter { $0.date > lapStart }.compactMap { $0.number }.compactMap { Int($0) })
+        let byNumber = Dictionary(store.cards.filter { $0.date > lapStart }.compactMap { card in card.number.flatMap { Int($0) }.map { ($0, card) } },
+                                  uniquingKeysWith: { first, _ in first })
         let received = Set(store.cards.filter { $0.date > lapStart && $0.from != nil }.compactMap { $0.number }.compactMap { Int($0) })
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
@@ -114,16 +117,27 @@ struct WallView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 10), spacing: 3) {
                 ForEach(0..<1000, id: \.self) { n in
                     let isSkipped = skipped.contains(n)
-                    let found = foundSet.contains(n) && !isSkipped
+                    let card = isSkipped ? nil : byNumber[n]
+                    let found = card != nil
                     Text(GameStore.label(n))
                         .font(.system(size: 10, weight: found || n == target ? .heavy : .regular, design: .monospaced))
                         .foregroundColor(found || n == target ? Theme.ink : Theme.muted)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
                         .background(n == target ? Theme.plate : (found ? (received.contains(n) ? Theme.friend : Theme.go) : (isSkipped ? Theme.line : Theme.panel)))
+                        .onTapGesture { if let card { open = card } }
                 }
             }
             .environment(\.layoutDirection, .leftToRight)
+        }
+        .sheet(item: $open) { card in
+            ZStack {
+                Theme.asphalt.ignoresSafeArea()
+                StickerCard(card: card, large: true)
+                    .padding(30)
+            }
+            .presentationDetents([.medium, .large])
+            .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         }
     }
 

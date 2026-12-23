@@ -118,6 +118,10 @@ struct LeaderboardView: View {
                 .padding(16)
             }
         }
+        // The tab button always opens the leaderboard itself.
+        .onReceive(NotificationCenter.default.publisher(for: .tabTapped)) { tap in
+            if tap.object as? Int == 2 { section = 0 }
+        }
         .sheet(isPresented: $showProfile) { ProfileView() }
         .sheet(item: $openPlayer) { PublicProfileView(row: $0) }
     }
