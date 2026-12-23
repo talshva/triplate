@@ -102,7 +102,7 @@ final class Friends: ObservableObject {
                 .addSnapshotListener { [weak self] snap, _ in
                     Task { @MainActor in
                         guard let self, let snap, self.uid == uid else { return }
-                        for gift in snap.documents.compactMap(Friends.gift) where gift.status != "sent" { self.settle(gift) }
+                        self.settle(snap.documents.compactMap(Friends.gift).filter { $0.status != "sent" })
                     }
                 }
         ]
@@ -255,7 +255,7 @@ final class Friends: ObservableObject {
             let gift = Gift(id: place.documentID, from: uid, to: friend.id, number: number, make: "", model: "", color: "", year: nil, status: "accepted")
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
-                self.settle(gift)
+                self.settle([gift])
             }
             return
         }
@@ -272,18 +272,26 @@ final class Friends: ObservableObject {
         #endif
     }
 
-    /// The friend answered: pay for an accepted number, free the car of a declined one.
-    private func settle(_ gift: Gift) {
+    /// Friends answered: pay for accepted numbers, free the cars of declined ones. Several answers
+    /// may be waiting when the app opens, so they are told in one line.
+    private func settle(_ gifts: [Gift]) {
         guard let store else { return }
-        let paid = store.settle(gift.id, accepted: gift.status == "accepted")
-        if let paid {
+        var paid: [(gift: Gift, points: Int)] = []
+        for gift in gifts {
+            if let points = store.settle(gift.id, accepted: gift.status == "accepted") { paid.append((gift, points)) }
+            #if canImport(FirebaseAuth)
+            if gift.to != Friends.labID { db.collection("gifts").document(gift.id).delete() }
+            #endif
+        }
+        let total = paid.reduce(0) { $0 + $1.points }
+        if paid.count > 1 {
+            news = Line(he: "חברים קיבלו \(paid.count) מספרים ששלחתם · +\(total) נק׳",
+                        en: "Friends accepted \(paid.count) numbers you sent · +\(total) pts", good: true)
+        } else if let gift = paid.first?.gift {
             let name = list.first { $0.id == gift.to }?.name ?? ""
             let number = GameStore.label(gift.number)
-            news = Line(he: "\(name): \(number) התקבל · +\(paid) נק׳", en: "\(name) accepted \(number) · +\(paid) pts", good: true)
+            news = Line(he: "\(name): \(number) התקבל · +\(total) נק׳", en: "\(name) accepted \(number) · +\(total) pts", good: true)
         }
-        #if canImport(FirebaseAuth)
-        if gift.to != Friends.labID { db.collection("gifts").document(gift.id).delete() }
-        #endif
     }
 
     // MARK: Receiving

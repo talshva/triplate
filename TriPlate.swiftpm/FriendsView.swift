@@ -275,7 +275,8 @@ struct FriendHooks: ViewModifier {
                 }
             }
             .overlay(alignment: .top) {
-                if let news = friends.news {
+                // Waits for the opening screen to finish.
+                if playing, let news = friends.news {
                     Text(lang == "he" ? news.he : news.en)
                         .font(.headline)
                         .foregroundColor(Theme.ink)
@@ -288,8 +289,8 @@ struct FriendHooks: ViewModifier {
                 }
             }
             .animation(.easeInOut(duration: 0.3), value: friends.news)
-            .task(id: friends.news) {
-                guard friends.news != nil else { return }
+            .task(id: "\(playing) \(friends.news?.he ?? "")") {
+                guard playing, friends.news != nil else { return }
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
                 if !Task.isCancelled { friends.news = nil }
             }
