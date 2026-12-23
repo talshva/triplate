@@ -360,7 +360,7 @@ final class Friends: ObservableObject {
         } else if let gift = paid.first?.gift {
             let name = list.first { $0.id == gift.to }?.name ?? ""
             let number = GameStore.label(gift.number)
-            news = Line(he: "\(name): \(number) התקבל · +\(total) נק׳", en: "\(name) accepted \(number) · +\(total) pts", good: true)
+            news = Line(he: "המספר \(number) התקבל אצל \u{2068}\(name)\u{2069} · +\(total) נק׳", en: "\(name) accepted \(number) · +\(total) pts", good: true)
         }
     }
 

@@ -120,6 +120,15 @@ struct Wording {
     func callAsFunction(_ hebrew: String, _ english: String) -> String { he ? hebrew : english }
 }
 
+extension String {
+    /// A player's name after a Hebrew prefix letter: "לנועם", but "ל-tav". Kept as its own run of
+    /// text, so a Latin name doesn't turn the rest of the line around.
+    var afterPrefix: String {
+        let hebrew = unicodeScalars.first.map { (0x05D0...0x05EA).contains($0.value) } ?? true
+        return (hebrew ? "" : "-") + "\u{2068}" + self + "\u{2069}"
+    }
+}
+
 /// The game's logo: a black 999 on a yellow plate with a black outline.
 struct LogoPlate: View {
     let size: CGFloat
@@ -228,7 +237,7 @@ struct StickerCard: View {
             HStack {
                 if !shared { Text(card.date.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: t("he_IL", "en_GB"))))) }
                 Spacer()
-                Text(card.from.map { t("מ\($0)", "From \($0)") } ?? t("+\(card.points) נק׳", "+\(card.points) pts"))
+                Text(card.from.map { t("מ\($0.afterPrefix)", "From \($0)") } ?? t("+\(card.points) נק׳", "+\(card.points) pts"))
                     .lineLimit(1)
             }
             .font(.caption.weight(.semibold))

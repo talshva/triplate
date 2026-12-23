@@ -277,7 +277,7 @@ struct CaptureView: View {
         guard let offer else { return }
         Friends.shared.send(number, from: offer.read, car: offer.car, to: friend)
         withAnimation { self.offer = nil }
-        show(t("\(GameStore.label(number)) נשלח ל\(friend.name). הנקודות יגיעו אחרי האישור.",
+        show(t("\(GameStore.label(number)) נשלח ל\(friend.name.afterPrefix). הנקודות יגיעו אחרי האישור.",
                "Sent \(GameStore.label(number)) to \(friend.name). The points come once it's accepted."), good: true, seconds: 3.5)
     }
 

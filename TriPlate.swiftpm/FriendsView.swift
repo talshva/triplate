@@ -201,7 +201,7 @@ struct OfferBox: View {
                 HStack(spacing: 8) {
                     ForEach(Array(offer.friends.enumerated()), id: \.element.id) { i, friend in
                         Button { send(friend, offer.numbers[i]) } label: {
-                            Label(t("\(GameStore.label(offer.numbers[i])) ל\(friend.name)", "\(GameStore.label(offer.numbers[i])) to \(friend.name)"),
+                            Label(t("\(GameStore.label(offer.numbers[i])) ל\(friend.name.afterPrefix)", "\(GameStore.label(offer.numbers[i])) to \(friend.name)"),
                                   systemImage: "paperplane.fill")
                                 .font(.headline)
                                 .foregroundColor(Theme.ink)
@@ -234,7 +234,7 @@ private struct GiftView: View {
         return ZStack {
             Color.black.opacity(0.8).ignoresSafeArea()
             VStack(spacing: 14) {
-                Text(t("מספר מ\(friends.name(of: gift))", "A number from \(friends.name(of: gift))"))
+                Text(t("מספר מ\(friends.name(of: gift).afterPrefix)", "A number from \(friends.name(of: gift))"))
                     .font(.title2.weight(.heavy))
                     .foregroundColor(Theme.chalk)
                     .multilineTextAlignment(.center)
@@ -330,7 +330,7 @@ struct FriendHooks: ViewModifier {
                     GiftView(gift: gift).id(gift.id).transition(.opacity)
                 }
             }
-            .overlay(alignment: .top) {
+            .overlay(alignment: .bottom) {
                 // Waits for the opening screen to finish.
                 if playing, let news = friends.news {
                     Text(lang == "he" ? news.he : news.en)
@@ -339,8 +339,8 @@ struct FriendHooks: ViewModifier {
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
                         .background(news.good ? Theme.go : Theme.plate)
-                        .padding(.top, 8)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .padding(.bottom, 100)  // above the tab bar, clear of the buttons at the top
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                         .allowsHitTesting(false)
                 }
             }
