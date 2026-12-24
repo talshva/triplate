@@ -321,7 +321,7 @@ struct OfferPicker: View {
                             Image(systemName: "xmark").font(.headline).foregroundColor(Theme.muted)
                         }
                     }
-                    Text(t("כל רכב נשלח לחבר אחד.", "Each car goes to one friend."))
+                    Text(t("ניתן לבחור רק חבר אחד", "You can choose only one friend"))
                         .font(.footnote)
                         .foregroundColor(Theme.muted)
                     ForEach(Array(offer.friends.enumerated()), id: \.element.id) { i, friend in
