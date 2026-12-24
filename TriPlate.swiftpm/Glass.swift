@@ -132,6 +132,14 @@ struct IntroSheet: View {
                     Spacer()
                 }
                 .environment(\.layoutDirection, .leftToRight)
+                .overlay {
+                    Text(t("איך משחקים?", "How to play"))
+                        .font(.title2.weight(.heavy))
+                        .foregroundColor(Theme.chalk)
+                        .opacity(page == 0 ? 1 : 0)
+                        .animation(.easeInOut(duration: 0.2), value: page)
+                        .accessibilityHidden(page != 0)
+                }
                 .padding(.bottom, 12)
 
                 TabView(selection: $page) {
