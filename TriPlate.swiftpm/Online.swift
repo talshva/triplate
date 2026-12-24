@@ -148,7 +148,7 @@ final class Online: ObservableObject {
             "finds": store.totalFinds,
             "streak": store.bestStreak,
             "badges": store.badgesEarned.count,
-            "gear": Array(store.gear.prefix(5))
+            "gear": Array(store.gear.prefix(8))
         ]
         // Called after every change in the game; only a row that really differs is written.
         let sent = uid + String(describing: row.sorted { $0.key < $1.key })

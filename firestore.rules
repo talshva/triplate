@@ -22,7 +22,7 @@ service cloud.firestore {
         && request.resource.data.get('finds', 0) is int && request.resource.data.get('finds', 0) >= 0
         && request.resource.data.get('streak', 0) is int && request.resource.data.get('streak', 0) >= 0
         && request.resource.data.get('badges', 0) is int && request.resource.data.get('badges', 0) >= 0
-        && request.resource.data.get('gear', []) is list && request.resource.data.get('gear', []).size() <= 5
+        && request.resource.data.get('gear', []) is list && request.resource.data.get('gear', []).size() <= 8
         && request.resource.data.updatedAt == request.time;
 
       // The player's rare plates, with a small photo: seen by signed-in players only.
