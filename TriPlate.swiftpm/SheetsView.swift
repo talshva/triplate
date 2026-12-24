@@ -136,8 +136,24 @@ struct SettingsView: View {
 
                     displayGroup(t)
 
-                    group(t("המוסך שלכם", "Your garage")) {
-                        CarPicker(gearOpen: $gearOpen)
+                    box {
+                        HStack {
+                            Text(t("המוסך שלכם", "Your garage"))
+                                .font(.headline)
+                                .foregroundColor(Theme.chalk)
+                            Spacer()
+                            Button { withAnimation(.easeInOut(duration: 0.2)) { gearOpen.toggle() } } label: {
+                                Label(gearOpen ? t("סגירה", "Close") : t("עיצוב הרכב", "Customize"),
+                                      systemImage: gearOpen ? "chevron.up" : "paintbrush.fill")
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundColor(Theme.ink)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(Theme.plate)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        CarPicker()
                         if gearOpen { GearPicker() }
                     }
 

@@ -425,7 +425,7 @@ extension SideCar {
     }
 }
 
-/// Opens under the garage when the chosen car is tapped: the car as it looks now, and every
+/// Opens under the garage from its "Customize" button: the car as it looks now, and every
 /// accessory: tap an earned one to put it on or take it off; the rest are question marks.
 struct GearPicker: View {
     @EnvironmentObject private var store: GameStore
@@ -510,9 +510,7 @@ struct GearPicker: View {
 
 /// The garage in settings: every car, the earned ones in colour and the rest locked.
 /// Tap an earned car to put it on the opening screen; a newly earned car is chosen automatically.
-/// Tapping the chosen car opens or closes its accessories.
 struct CarPicker: View {
-    @Binding var gearOpen: Bool
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
     @AppStorage("carStyle") private var carStyle = "truck"
@@ -522,13 +520,7 @@ struct CarPicker: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
             ForEach(CarStyle.all) { style in
                 let unlocked = style.unlocked(finds: store.totalFinds, laps: store.laps)
-                Button(action: {
-                    guard unlocked else { return }
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        gearOpen = current == style.id ? !gearOpen : true
-                        carStyle = style.id
-                    }
-                }) {
+                Button(action: { if unlocked { carStyle = style.id } }) {
                 VStack(spacing: 4) {
                     ZStack {
                         Rectangle().fill(Theme.asphalt)

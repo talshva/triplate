@@ -81,7 +81,7 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 |---|---|
 | New car after a find | Bring finds to 9, 49, 99, 249 or 499 with "+1"/"+10", then fake-read the target |
 | Each new-car animation | Test lab → each car button |
-| Garage: earned cars in colour, current one framed, locked ones show what's needed | Settings → "המוסך שלכם". Tap the chosen car: its earned accessories open under the cars; tap it again to close |
+| Garage: earned cars in colour, current one framed, locked ones show what's needed | Settings → "המוסך שלכם". "עיצוב הרכב" beside the title opens the accessories under the cars, and closes them; tapping a car only chooses it |
 | Badges at 1, 5, 10, 25, 50, 100… finds | Add finds, then find one more; check the badge line on the card and the badges screen |
 | Streak badge and streak count | Test lab → "רצף 7 ימים" |
 
@@ -142,7 +142,7 @@ New install: after the terms one screen explains camera and motion; one tap brin
 |---|---|
 | Long lists | Test lab → "הרבה שחקנים": scroll the board and the friends list, search a friend, open a player, switch the four tiers. Fake-read `12-345-90` → "בחירת חבר". Restart the app to clear |
 | Request | On a player who isn't a friend: "שליחת בקשת חברות" → the other phone gets a red dot on the board tab → accept → friends on both |
-| Accessories | Settings → garage → tap your car: put on a duck; it shows on the opening screen, on your page and, on another phone, on your public page |
+| Accessories | Settings → garage → "עיצוב הרכב": put on a duck; it shows on the opening screen, on your page and, on another phone, on your public page |
 
 ## 15. The private map
 | What | How to see it |
