@@ -66,7 +66,7 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 |---|---|
 | A new game shows 3 skips | Clear progress; the button under the target shows "דילוג · 3" |
 | Using a skip | Tap it → "לדלג על X?" → "דלגו": the target moves on, "דילוג · 2" |
-| Back of the plate | After the first skip of a cleared game the target plate turns over by itself with "המספרים שדילגתם עליהם בגב הלוחית" above it, and turns back after 3.5 s. After that, tap the plate to turn it; it returns by itself after 5 s; 1 to 3 numbers, one below the other |
+| Back of the plate | After the first skip of a cleared game the target plate turns over by itself with "המספרים שדילגתם עליהם בגב הלוחית" above it, and turns back after 2 s. After that, tap the plate to turn it; it returns by itself after 5 s; 1 to 3 numbers, one below the other |
 | Window full | After 3 skips the button is grey; tapping it says "השלימו מספר שדילגתם עליו כדי לדלג שוב" |
 | Filling a skipped number | Skip 002, then fake-read `12-002-34`: "השלמתם את 002!" in green, its points, 002 turns green on the wall, and the button shows one more skip |
 | New lap | Open holes from the old lap are dropped; back to 3 |
