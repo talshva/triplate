@@ -335,12 +335,19 @@ struct OfferPicker: View {
                                         .font(.headline)
                                         .foregroundColor(Theme.chalk)
                                         .lineLimit(1)
-                                    Text(offer.numbers[i] == friend.row?.target ? t("המספר הבא", "Next number") : t("מספר שדולג", "A skipped number"))
-                                        .font(.caption)
-                                        .foregroundColor(Theme.muted)
+                                    // The plate shows what they're hunting; a skipped number is said in words.
+                                    if offer.numbers[i] == friend.row?.target {
+                                        Text(t("המספר הבא", "Next number"))
+                                            .font(.caption)
+                                            .foregroundColor(Theme.muted)
+                                    } else {
+                                        Text(t("המספר \(GameStore.label(offer.numbers[i])) חסר כדילוג", "Needs \(GameStore.label(offer.numbers[i])) to fill a skip"))
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundColor(Theme.friend)
+                                    }
                                 }
                                 Spacer()
-                                NumberPlate(text: GameStore.label(offer.numbers[i]), size: 20)
+                                NumberPlate(text: GameStore.label(min(friend.row?.target ?? offer.numbers[i], 999)), size: 20)
                                     .environment(\.layoutDirection, .leftToRight)
                                 Image(systemName: "paperplane.fill")
                                     .foregroundColor(Theme.plate)
