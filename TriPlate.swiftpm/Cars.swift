@@ -466,7 +466,17 @@ struct GearPicker: View {
                             Text(t(item.he, item.en))
                                 .font(.caption2.weight(.bold))
                                 .foregroundColor(Theme.chalk)
+                            // The badge that gave it, as on the ones still waiting.
+                            if let badge = badges.first(where: { $0.id == item.badge }) {
+                                Text(t(badge.he, badge.en))
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundColor(Theme.plate)
+                                Text(t(badge.heHow, badge.enHow))
+                                    .font(.caption2)
+                                    .foregroundColor(Theme.muted)
+                            }
                         }
+                        .multilineTextAlignment(.center)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
