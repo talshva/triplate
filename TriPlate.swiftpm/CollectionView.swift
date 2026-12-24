@@ -6,6 +6,7 @@ struct CollectionView: View {
     @AppStorage("lang") private var lang = "he"
     @State private var section = 0
     @State private var showMap = false
+    @ObservedObject private var seen = RareSeen.shared
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -24,6 +25,19 @@ struct CollectionView: View {
                         Text(t("הישגים", "Badges")).tag(3)
                     }
                     .pickerStyle(.segmented)
+                    // A dot on "Rare", the third of the four equal parts, while a plate there is unread.
+                    .overlay {
+                        if rares.contains(where: seen.isNew) {
+                            HStack(spacing: 0) {
+                                ForEach(0..<4, id: \.self) { part in
+                                    Color.clear.overlay(alignment: .topTrailing) {
+                                        if part == 2 { NewDot().padding(5) }
+                                    }
+                                }
+                            }
+                            .allowsHitTesting(false)
+                        }
+                    }
                     // Opening the tab always starts at the cards.
                     .onAppear { section = 0 }
 
@@ -115,8 +129,46 @@ enum RareTier: Int, CaseIterable {
     var pointsEn: String { ["1,000 pts", "500 pts", "200 pts", "50 pts", "", ""][rawValue] }
 }
 
+/// Which rare cards the player has already looked at. The rest get a green dot.
+final class RareSeen: ObservableObject {
+    static let shared = RareSeen()
+    private static let key = "rareSeen"
+
+    @Published private(set) var ids: Set<String>
+
+    private init() { ids = Set(UserDefaults.standard.stringArray(forKey: RareSeen.key) ?? []) }
+
+    /// Cards from before the dots existed don't count as new.
+    func start(with cards: [CarCard]) {
+        if UserDefaults.standard.stringArray(forKey: RareSeen.key) == nil { read(cards) }
+    }
+
+    func isNew(_ card: CarCard) -> Bool { card.rareHe != nil && !ids.contains(card.id.uuidString) }
+
+    func read(_ cards: [CarCard]) {
+        ids.formUnion(cards.filter { $0.rareHe != nil }.map { $0.id.uuidString })
+        UserDefaults.standard.set(Array(ids), forKey: RareSeen.key)
+    }
+
+    func reset() {
+        ids = []
+        UserDefaults.standard.set([String](), forKey: RareSeen.key)
+    }
+}
+
+/// The small green dot of something new.
+struct NewDot: View {
+    var body: some View {
+        Circle()
+            .fill(Theme.go)
+            .frame(width: 9, height: 9)
+            .accessibilityHidden(true)
+    }
+}
+
 struct RareShelf: View {
     let cards: [CarCard]
+    @ObservedObject private var seen = RareSeen.shared
     @AppStorage("lang") private var lang = "he"
     @State private var open: Pile?
 
@@ -157,15 +209,14 @@ struct RareShelf: View {
         }
     }
 
-    @State private var expanded: Set<Int>? = nil
+    /// Every tier starts closed.
+    @State private var expanded: Set<Int> = []
 
     var body: some View {
         let t = Wording(he: lang == "he")
         let all = piles
         let found = all.filter { !$0.cards.isEmpty }.count
         let tiers = RareTier.allCases.map { tier in (tier, all.filter { RareTier.of($0.kind) == tier }) }.filter { !$0.1.isEmpty }
-        // Tiers with a find start open; the player can open or close any tier.
-        let open = expanded ?? Set(tiers.filter { $0.1.contains { !$0.cards.isEmpty } }.map { $0.0.rawValue })
         return VStack(alignment: .leading, spacing: 12) {
             Text(t("נאספו \(found) מתוך \(all.count) סוגים · \(cards.count) לוחיות", "\(found) of \(all.count) kinds collected · \(cards.count) plates"))
                 .font(.subheadline)
@@ -173,16 +224,18 @@ struct RareShelf: View {
             ForEach(tiers, id: \.0.rawValue) { entry in
                 let tier = entry.0
                 let group = entry.1
-                let isOpen = open.contains(tier.rawValue)
+                let isOpen = expanded.contains(tier.rawValue)
+                let hasNew = group.contains { $0.cards.contains(where: seen.isNew) }
                 Button {
-                    var next = open
-                    if isOpen { next.remove(tier.rawValue) } else { next.insert(tier.rawValue) }
-                    withAnimation(.easeInOut(duration: 0.2)) { expanded = next }
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        if isOpen { _ = expanded.remove(tier.rawValue) } else { _ = expanded.insert(tier.rawValue) }
+                    }
                 } label: {
                     HStack {
                         Text(t(tier.he, tier.en))
                             .font(.headline)
                             .foregroundColor(tier == .legendary ? Theme.plate : Theme.chalk)
+                        if hasNew { NewDot() }
                         Text(t(tier.pointsHe, tier.pointsEn))
                             .font(.caption)
                             .foregroundColor(Theme.muted)
@@ -198,10 +251,14 @@ struct RareShelf: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(hasNew ? t("לוחית חדשה", "New plate") : "")
                 if isOpen {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
                         ForEach(group) { pile in
-                            Button { self.open = pile } label: { RarePile(pile: pile) }
+                            // Opening the pile is what counts as seeing its new plates.
+                            Button { open = pile; seen.read(pile.cards) } label: {
+                                RarePile(pile: pile, isNew: pile.cards.contains(where: seen.isNew))
+                            }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -218,6 +275,7 @@ struct RareShelf: View {
 /// A pile of cards of one kind, or an empty outline for a kind not found yet.
 private struct RarePile: View {
     let pile: RareShelf.Pile
+    let isNew: Bool
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
@@ -250,6 +308,9 @@ private struct RarePile: View {
                 }
             }
             .frame(height: 92)
+            .overlay(alignment: .topLeading) {
+                if isNew { NewDot().padding(7) }
+            }
             .overlay(alignment: .topTrailing) {
                 if pile.cards.count > 1 {
                     Text("×\(pile.cards.count)")

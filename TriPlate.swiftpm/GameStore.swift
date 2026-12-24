@@ -109,6 +109,7 @@ final class GameStore: ObservableObject {
             saved = Saved()
         }
         written = saved
+        RareSeen.shared.start(with: saved.cards)
     }
 
     /// Nothing played yet on this phone.
@@ -120,6 +121,8 @@ final class GameStore: ObservableObject {
     func adopt(_ other: Saved) {
         celebration = nil
         saved = other
+        // Plates found on another phone aren't news here.
+        RareSeen.shared.read(other.cards)
         save()
     }
 
@@ -430,6 +433,7 @@ final class GameStore: ObservableObject {
     func reset() {
         PlateCrops.deleteAll()
         Places.shared.deleteAll()
+        RareSeen.shared.reset()
         UserDefaults.standard.removeObject(forKey: "plateFlipShown")
         saved = Saved()
         save()

@@ -155,3 +155,10 @@ New install: after the terms one screen explains camera and motion; one tap brin
 | Town badges | After scattering: "3 ערים", "10 ערים", "מצפון לדרום" are announced once the town names arrive |
 | Delete | The trash button deletes the places, not the cards. "מחיקת ההתקדמות" deletes them too |
 | Private | Nothing about places in Firestore: the save, the player row and the rare plates have no lat/lon |
+
+## 16. New rare plates
+| What | How to see it |
+|---|---|
+| Tiers closed | Collection → נדירות: every tier is closed at first |
+| Green dot | Find a rare plate: a dot on "נדירות", on its tier and on its kind. Open the kind: all three go |
+| No false news | After updating, or signing in on a new phone, older plates have no dots |
