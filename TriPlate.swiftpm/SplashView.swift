@@ -10,6 +10,10 @@ struct SplashView: View {
     @AppStorage("lang") private var lang = "he"
     /// nil while downloading the latest registry numbers, then whether that worked.
     @State private var updated: Bool?
+    /// Which sentence is shown while the numbers are being updated.
+    @State private var step = 0
+    /// The sentences are over: show how the update ended.
+    @State private var told = false
     @State private var start = Date()
     private let delay = 0.2
     /// The drive takes as long as the chosen car needs: the truck is slow, the rocket flies.
@@ -43,6 +47,16 @@ struct SplashView: View {
             case .failed: try? await Task.sleep(nanoseconds: 600_000_000); updated = false
             }
         }
+        .task {
+            // As many sentences as fit before the last second, long enough each to read.
+            let time = delay + duration + outro
+            let count = min(max(Int(time / 0.8), 2), 4)
+            for next in 1...count {
+                try? await Task.sleep(nanoseconds: UInt64(time / Double(count) * 1_000_000_000))
+                if Task.isCancelled { return }
+                if next < count { step = next } else { told = true }
+            }
+        }
         .onAppear {
             start = Date()
             DispatchQueue.main.asyncAfter(deadline: .now() + delay + duration + outro + hold) { done() }
@@ -54,9 +68,18 @@ extension SplashView {
     private var status: some View {
         let t = Wording(he: lang == "he")
         let text: String
+        // What the downloaded file brings: points, rare counts, difficulty and facts, all counted from the registry.
+        let steps = [
+            t("מעדכנים נקודות ופרסים לפי המאגר…", "Updating points and rewards from the registry…"),
+            t("סופרים לוחיות נדירות…", "Counting rare plates…"),
+            t("בודקים כמה קשה כל מספר…", "Checking how hard each number is…"),
+            t("אוספים עובדות חדשות…", "Collecting new facts…")
+        ]
         switch updated {
-        case nil: text = t("מעדכן את המידע ממאגר הנתונים…", "Updating from the vehicle registry…")
-        case true?: text = t("המידע מעודכן", "Data is up to date")
+        case true? where told:
+            let total = (RemoteStats.current?.total ?? 0).formatted()
+            text = t("הכול מעודכן: \(total) רכבים במאגר", "All up to date: \(total) vehicles in the registry")
+        case nil, true?: text = steps[min(step, steps.count - 1)]
         case false?: text = t("לא ניתן לעדכן כרגע. משתמשים במידע השמור.", "Couldn't update right now. Using the saved data.")
         }
         return Text(text)
@@ -67,7 +90,7 @@ extension SplashView {
             .background(Color.black.opacity(0.35), in: Capsule())
             .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
             .padding(.bottom, 28)
-            .animation(.easeInOut(duration: 0.25), value: updated)
+            .animation(.easeInOut(duration: 0.25), value: text)
     }
 }
 

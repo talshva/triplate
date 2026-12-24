@@ -148,7 +148,7 @@ enum PlateLogic {
     /// in the registry (Dec 2026, 4.72 million). Points: about 1 for every 10 cars a player
     /// would have to see, capped at 250,000 so a full lap stays the top prize.
     /// Counted from the whole registry in December 2026 (every vehicle, every kind it matches).
-    /// The monthly statistics download replaces points, odds and counts; see `kinds`.
+    /// The nightly statistics download replaces points, odds and counts; see `kinds`.
     static let builtInKinds: [RareKind] = [
         RareKind(points: 240_000, he: "רצף מלא", en: "Full straight",
                  heRule: "כל הספרות עולות או יורדות באחת", enRule: "Every digit goes up or down by one",
@@ -285,6 +285,9 @@ enum PlateLogic {
         RareKind(points: 23, he: "ג'קפוט", en: "Jackpot",
                  heRule: "777 בלוחית", enRule: "777 on the plate",
                  example: "1277734", oneIn: 229, count: 21_500),
+        RareKind(points: 100, he: "כן ולא", en: "On and off",
+                 heRule: "אותה ספרה בכל מקום שני, לכל אורך הלוחית, כמו 28-252-32", enRule: "The same digit in every other place, all along the plate, like 28-252-32",
+                 example: "2825232", oneIn: 1_000, count: 4_900),
         RareKind(points: 82, he: "לוחית אספנות", en: "Collector plate",
                  heRule: "לוחית ותיקה עם 6 ספרות בלבד, כמו של רכבי אספנות (750-834)", enRule: "An old plate with only 6 digits, like collector cars carry (750-834)",
                  example: "750834", oneIn: 816, count: 6_032),
@@ -301,7 +304,7 @@ enum PlateLogic {
 
     /// The kinds with the newest points, odds and counts available. Order matches `matchingKinds`.
     static var kinds: [RareKind] {
-        let version = RemoteStats.current.map { "\($0.version)/\($0.total)" }
+        let version = RemoteStats.current.map { "\($0.version)/\($0.total)/\($0.rare?.count ?? 0)" }
         if let cached = cachedKinds, cached.version == version { return cached.kinds }
         var list = builtInKinds
         if let rare = RemoteStats.current?.rare {
@@ -453,6 +456,7 @@ enum PlateLogic {
             n == 7 && d[0] == d[6] && d[1] == d[5] && d[0] != d[1],
             n == 7 && d[0] == d[5] && d[1] == d[6] && d[0] != d[1],
             digits.contains("777"),
+            same != n && (n == 7 ? [0] : [0, 1]).contains { from in stride(from: from, to: n, by: 2).allSatisfy { d[$0] == d[from] } },
             false, // collector plate: 6 digits, handled above
             false  // historic plate: 5 digits, handled above
         ]
@@ -484,7 +488,7 @@ enum PlateLogic {
          "An 8-digit plate has room for 100 million numbers, 10 times the old plate.")
     ]
 
-    /// Facts counted from the registry in December 2026; replaced by the monthly download.
+    /// Facts counted from the registry in December 2026; replaced by the nightly download.
     static let builtInDataFacts: [(he: String, en: String)] = [
         ("רק 2 רכבים בארץ נושאים רצף מלא, ואחד מהם הוא 12-345-67.",
          "Only 2 cars in Israel carry a full straight, and one of them is 12-345-67."),

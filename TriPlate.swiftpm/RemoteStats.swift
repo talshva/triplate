@@ -1,6 +1,6 @@
 import Foundation
 
-/// Registry statistics refreshed monthly by a GitHub Action (tools/update_stats.py) and
+/// Registry statistics refreshed every night by a GitHub Action (tools/update_stats.py) and
 /// published in the repo as data/stats.json. The app downloads the file at startup, keeps
 /// the last good copy on the phone, and falls back to the numbers built into the app.
 struct RemoteStats: Codable {
