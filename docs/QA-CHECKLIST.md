@@ -81,7 +81,7 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 |---|---|
 | New car after a find | Bring finds to 9, 49, 99, 249 or 499 with "+1"/"+10", then fake-read the target |
 | Each new-car animation | Test lab → each car button |
-| Garage: earned cars in colour, current one framed, locked ones show what's needed | Settings → "המוסך שלכם". "עיצוב הרכב" beside the title opens the accessories under the cars, and closes them; tapping a car only chooses it |
+| Garage: earned cars in colour, current one framed, locked ones show what's needed | Settings → "המוסך שלכם". "עיצוב הרכב" beside the title opens the accessories in a window over settings; the x or a tap outside closes it; tapping a car only chooses it |
 | Badges at 1, 5, 10, 25, 50, 100… finds | Add finds, then find one more; check the badge line on the card and the badges screen |
 | Streak badge and streak count | Test lab → "רצף 7 ימים" |
 
