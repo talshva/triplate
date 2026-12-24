@@ -419,53 +419,57 @@ enum PlateLogic {
         let everyOther = same != n && (alternates(from: 0) || (n == 8 && alternates(from: 1)))
 
         // Same order as `kinds`.
-        let matches: [Bool] = [
-            straight == n,
-            digits.contains("314159"),
-            same == n,
-            (1..<n).allSatisfy { d[$0] > d[$0 - 1] } || (1..<n).allSatisfy { d[$0] < d[$0 - 1] },
-            Set(d).count == 2 && twins,
-            zigzag == n,
-            straight >= 6,
-            same >= 6,
-            Set(d).count == 2 && d == Array(d.reversed()),
-            solidGroups,
-            jumps >= 5,
-            Set(d).count == 2,
-            twoTrios,
-            same >= 5,
-            straight >= 5,
-            d == Array(d.reversed()),
-            twins,
-            fullHouse,
-            zigzag >= 5,
-            same >= 4,
-            groupPairs,
-            same >= 3,
-            twoPairs,
-            Set(d).count == n,
-            echo,
-            twins && d[3] == d[1] && d[4] == d[2], // echo twins: abc-bc-abc, like 501-01-501
-            mathAdd, mathSub, mathMul, mathDiv,
-            digits.contains("112358"),
-            digits.contains("161803"),
-            digits.contains("271828"),
-            d.allSatisfy { $0 <= 1 },
-            n == 8 && Array(d[0..<4]) == Array(d[4..<8]),
-            straightGroups,
-            false, // year on the plate: needs the registry's year, see yearRarity
-            zigzag >= 6,
-            d.filter { $0 == 0 }.count >= 5,
-            n == 8 && d[0] == d[7] && d[1] == d[6] && d[2] == d[5] && !twins,
-            (1..<n).allSatisfy { d[$0] >= d[$0 - 1] } || (1..<n).allSatisfy { d[$0] <= d[$0 - 1] },
-            groups.allSatisfy { $0 == Array($0.reversed()) } && Set(groups).count > 1 && groups.contains { Set($0).count > 1 },
-            n == 7 && d[0] == d[6] && d[1] == d[5] && d[0] != d[1],
-            n == 7 && d[0] == d[5] && d[1] == d[6] && d[0] != d[1],
-            digits.contains("777"),
-            everyOther,
-            false, // collector plate: 6 digits, handled above
-            false  // historic plate: 5 digits, handled above
-        ]
+        // One at a time: as a single list it is too much for the compiler.
+        var matches: [Bool] = []
+        func add(_ hit: Bool) { matches.append(hit) }
+        add(straight == n)
+        add(digits.contains("314159"))
+        add(same == n)
+        add((1..<n).allSatisfy { d[$0] > d[$0 - 1] } || (1..<n).allSatisfy { d[$0] < d[$0 - 1] })
+        add(Set(d).count == 2 && twins)
+        add(zigzag == n)
+        add(straight >= 6)
+        add(same >= 6)
+        add(Set(d).count == 2 && d == Array(d.reversed()))
+        add(solidGroups)
+        add(jumps >= 5)
+        add(Set(d).count == 2)
+        add(twoTrios)
+        add(same >= 5)
+        add(straight >= 5)
+        add(d == Array(d.reversed()))
+        add(twins)
+        add(fullHouse)
+        add(zigzag >= 5)
+        add(same >= 4)
+        add(groupPairs)
+        add(same >= 3)
+        add(twoPairs)
+        add(Set(d).count == n)
+        add(echo)
+        add(twins && d[3] == d[1] && d[4] == d[2])  // echo twins: abc-bc-abc, like 501-01-501
+        add(mathAdd)
+        add(mathSub)
+        add(mathMul)
+        add(mathDiv)
+        add(digits.contains("112358"))
+        add(digits.contains("161803"))
+        add(digits.contains("271828"))
+        add(d.allSatisfy { $0 <= 1 })
+        add(n == 8 && Array(d[0..<4]) == Array(d[4..<8]))
+        add(straightGroups)
+        add(false)  // year on the plate: needs the registry's year, see yearRarity
+        add(zigzag >= 6)
+        add(d.filter { $0 == 0 }.count >= 5)
+        add(n == 8 && d[0] == d[7] && d[1] == d[6] && d[2] == d[5] && !twins)
+        add((1..<n).allSatisfy { d[$0] >= d[$0 - 1] } || (1..<n).allSatisfy { d[$0] <= d[$0 - 1] })
+        add(groups.allSatisfy { $0 == Array($0.reversed()) } && Set(groups).count > 1 && groups.contains { Set($0).count > 1 })
+        add(n == 7 && d[0] == d[6] && d[1] == d[5] && d[0] != d[1])
+        add(n == 7 && d[0] == d[5] && d[1] == d[6] && d[0] != d[1])
+        add(digits.contains("777"))
+        add(everyOther)
+        add(false)  // collector plate: 6 digits, handled above
+        add(false)  // historic plate: 5 digits, handled above
         // Rarest first, by current points, so a plate scores its best match.
         let all = kinds
         return matches.indices.filter { matches[$0] }.sorted { all[$0].points > all[$1].points }

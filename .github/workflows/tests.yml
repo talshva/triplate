@@ -39,6 +39,7 @@ jobs:
           echo "SIM=$id" >> $GITHUB_ENV
           xcrun simctl boot $id
       - name: Build (Dev and tests)
+        id: build
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project TriPlate.xcodeproj -scheme TriPlateTests -destination "id=$SIM" \
@@ -46,14 +47,14 @@ jobs:
             > build.log 2>&1 || { grep -E "error:|BUILD FAILED" build.log | sort -u | head -60; exit 1; }
           grep -E "TriPlate.swiftpm.*warning:" build.log | sort -u | head -30 || true
       - name: Rules and reader
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         run: |
           xcodebuild test-without-building -project TriPlate.xcodeproj -scheme TriPlateTests -destination "id=$SIM" \
             -derivedDataPath dd -clonedSourcePackagesDirPath packages -only-testing:TriPlateTests -resultBundlePath logic.xcresult > logic.log 2>&1; code=$?
           grep -E "error:|READ |Test Case.*(passed|failed)|TEST" logic.log | sort -u | head -80; exit $code
         shell: bash
       - name: Every screen
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         run: |
           xcodebuild test-without-building -project TriPlate.xcodeproj -scheme TriPlateTests -destination "id=$SIM" \
             -derivedDataPath dd -clonedSourcePackagesDirPath packages -only-testing:TriPlateUITests -resultBundlePath screens.xcresult > screens.log 2>&1; code=$?
