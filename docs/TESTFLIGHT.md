@@ -23,7 +23,7 @@ Uploading does not publish the app. Only people invited here can install it.
 
 **Review notes (English)**
 TriPlate is a game about spotting Israeli licence plates on the street, in order from 000 to 999. No account is needed: on the first screen tap "Continue without an account" (EN at the top switches to English). Signing in with Apple is optional; it adds cloud backup, the leaderboard and friends. The account can be deleted in Settings.
-The camera reads plates on the phone and checks the number in the Israeli Transport Ministry's open vehicle registry (data.gov.il), which has no owner details. Only plates of real registered Israeli vehicles count, and plates shown on a screen may be ignored on purpose, so outside Israel the camera will usually not accept a plate. All other screens can be reviewed without scanning. Photos of rare plates are cropped to the plate and shown to signed-in players without date or location. Players and plates can be reported from a player's page, which also hides them.
+The camera reads plates on the phone and checks the number in the Israeli Transport Ministry's open vehicle registry (data.gov.il), which has no owner details. Only plates of real registered Israeli vehicles count, and plates shown on a screen may be ignored on purpose, so outside Israel the camera will usually not accept a plate. All other screens can be reviewed without scanning. Photos of rare plates are cropped to the plate and shown to signed-in players without date or location. Location is optional and asked for only when the player opens the private map in the Collection; places stay on the phone. Players and plates can be reported from a player's page, which also hides them.
 
 ## Texts to paste
 
@@ -34,6 +34,7 @@ TriPlate הוא משחק ציד לוחיות רישוי: מוצאים לוחיו
 1. צלמו כמה שיותר רכבים אמיתיים: ביום, בלילה, מזווית, מרחוק ובגשם. רכב אמיתי שלא נקרא או נקרא לא נכון? שלחו צילום מסך.
 2. התחברו עם אפל, הוסיפו חבר עם קוד ושלחו לו מספר שחסר לו.
 3. דלגו על מספר, ומצאו אותו אחר כך.
+4. חדש: מפה פרטית של המציאות (באוסף), אביזרים לרכב (בהגדרות) ובקשות חברות מדף השחקן.
 לא לצלם בזמן נהיגה.
 
 **Beta app description (English)**
@@ -43,4 +44,5 @@ TriPlate is a licence plate hunt: find plates on the street in order, from 000 t
 1. Scan as many real cars as you can: day, night, at an angle, from afar, in the rain. If a real car isn't read or is read wrong, send a screenshot.
 2. Sign in with Apple, add a friend by code and send them a number they need.
 3. Skip a number, then find it later.
+4. New: a private map of your finds (in the Collection), car accessories (in Settings) and friend requests from a player's page.
 Never scan while driving.
