@@ -52,9 +52,10 @@ struct SideCar: View {
         // The canvas is bigger than the 220 x 130 box, so a hat or a balloon isn't cut off.
         Canvas { ctx, _ in
             ctx.translateBy(x: 40, y: 60)
-            if gear.contains("glow") { glow(&ctx) }
+            if gear.contains("neon") { glow(&ctx) }
             draw(&ctx)
-            for id in gear { accessory(id, &ctx) }
+            // The duck before the crown it may be wearing.
+            for item in Gear.all where gear.contains(item.id) { accessory(item.id, &ctx) }
         }
         .frame(width: 300, height: 250)
         .frame(width: 220, height: 130)
@@ -87,6 +88,10 @@ struct SideCar: View {
                 let a = Double(i) / 16 * 2 * .pi + turn * 2 * .pi * 22 / Double(r)
                 dot(&ctx, CGPoint(x: center.x + CGFloat(cos(a)) * r * 0.92, y: center.y + CGFloat(sin(a)) * r * 0.92), r * 0.1, Color(white: 0.22))
             }
+        }
+        if let special = Gear.all.first(where: { $0.place == .wheels && gear.contains($0.id) }) {
+            rims(special.id, &ctx, center, r)
+            return
         }
         dot(&ctx, center, r * 0.46, rim)
         // Fast cars: the spokes would seem to turn backwards, so show a blurred wheel instead.
@@ -168,9 +173,11 @@ struct SideCar: View {
             fill(&ctx, [p(52, 68), p(70, 44), p(106, 44), p(106, 68)], glass)
             fill(&ctx, [p(112, 68), p(112, 44), p(146, 44), p(174, 68)], glass)
             // Rear wing on two posts, on the short deck behind the cabin.
-            box(&ctx, CGRect(x: 18, y: 56, width: 4, height: 12), 1, Color(white: 0.12))
-            box(&ctx, CGRect(x: 32, y: 56, width: 4, height: 12), 1, Color(white: 0.12))
-            box(&ctx, CGRect(x: 8, y: 52, width: 36, height: 6), 2, Color(white: 0.12))
+            if !gear.contains("spoiler") {
+                box(&ctx, CGRect(x: 18, y: 56, width: 4, height: 12), 1, Color(white: 0.12))
+                box(&ctx, CGRect(x: 32, y: 56, width: 4, height: 12), 1, Color(white: 0.12))
+                box(&ctx, CGRect(x: 8, y: 52, width: 36, height: 6), 2, Color(white: 0.12))
+            }
             box(&ctx, CGRect(x: 12, y: 66, width: 196, height: 34), 14, paint)
             box(&ctx, CGRect(x: 196, y: 74, width: 12, height: 9), 4, lamp)
             box(&ctx, CGRect(x: 12, y: 72, width: 8, height: 12), 3, tail)
@@ -181,8 +188,10 @@ struct SideCar: View {
             let paint = Color(red: 0.98, green: 0.78, blue: 0.10)
             fill(&ctx, [p(4, 98), p(10, 82), p(70, 74), p(100, 54), p(150, 52), p(186, 72), p(214, 82), p(216, 98)], paint)
             fill(&ctx, [p(104, 58), p(118, 74), p(176, 74), p(150, 57)], glass)
-            box(&ctx, CGRect(x: 6, y: 60, width: 26, height: 5), 2, Color(white: 0.12))
-            box(&ctx, CGRect(x: 16, y: 64, width: 4, height: 16), 1, Color(white: 0.12))
+            if !gear.contains("spoiler") {
+                box(&ctx, CGRect(x: 6, y: 60, width: 26, height: 5), 2, Color(white: 0.12))
+                box(&ctx, CGRect(x: 16, y: 64, width: 4, height: 16), 1, Color(white: 0.12))
+            }
             box(&ctx, CGRect(x: 30, y: 84, width: 170, height: 4), 2, Color(white: 0.12))
             box(&ctx, CGRect(x: 200, y: 84, width: 12, height: 6), 3, lamp)
             // Race number.
@@ -193,8 +202,10 @@ struct SideCar: View {
 
         case .formula:
             let paint = Color(red: 0.86, green: 0.12, blue: 0.14)
-            box(&ctx, CGRect(x: 4, y: 50, width: 32, height: 8), 2, Color(white: 0.12))
-            box(&ctx, CGRect(x: 17, y: 57, width: 6, height: 24), 1, Color(white: 0.12))
+            if !gear.contains("spoiler") {
+                box(&ctx, CGRect(x: 4, y: 50, width: 32, height: 8), 2, Color(white: 0.12))
+                box(&ctx, CGRect(x: 17, y: 57, width: 6, height: 24), 1, Color(white: 0.12))
+            }
             fill(&ctx, [p(30, 78), p(150, 72), p(214, 88), p(214, 96), p(150, 98), p(30, 100)], paint)
             box(&ctx, CGRect(x: 60, y: 76, width: 70, height: 20), 6, Color(red: 0.70, green: 0.08, blue: 0.10))
             dot(&ctx, p(112, 68), 10, Color(white: 0.95))
@@ -208,8 +219,13 @@ struct SideCar: View {
             // A rocket flying just above the road, with a flickering flame.
             let flicker = CGFloat(abs(sin(turn * 9)))
             let tailX: CGFloat = 40
-            fill(&ctx, [p(tailX, 64), p(tailX - 30 - flicker * 14, 75), p(tailX, 86)], Color(red: 1, green: 0.5, blue: 0.1))
-            fill(&ctx, [p(tailX, 69), p(tailX - 16 - flicker * 8, 75), p(tailX, 81)], Color(red: 1, green: 0.95, blue: 0.55))
+            // No wheels here, so the special wheels change the flame instead.
+            if let special = Gear.all.first(where: { $0.place == .wheels && gear.contains($0.id) }) {
+                trail(special.id, &ctx, flicker)
+            } else {
+                fill(&ctx, [p(tailX, 64), p(tailX - 30 - flicker * 14, 75), p(tailX, 86)], Color(red: 1, green: 0.5, blue: 0.1))
+                fill(&ctx, [p(tailX, 69), p(tailX - 16 - flicker * 8, 75), p(tailX, 81)], Color(red: 1, green: 0.95, blue: 0.55))
+            }
             fill(&ctx, [p(52, 58), p(36, 44), p(70, 58)], Color(red: 0.85, green: 0.15, blue: 0.2))
             fill(&ctx, [p(52, 92), p(36, 106), p(70, 92)], Color(red: 0.85, green: 0.15, blue: 0.2))
             box(&ctx, CGRect(x: 40, y: 58, width: 140, height: 34), 10, Color(white: 0.93))
@@ -226,7 +242,7 @@ struct SideCar: View {
 /// Something to put on the car. Cars come from finds; accessories come from the other badges.
 struct Gear: Identifiable {
     /// One accessory at a time in each place.
-    enum Place { case roof, front, tail, sky, under }
+    enum Place { case roof, top, wing, tail, under, wheels }
 
     let id: String
     let he: String
@@ -236,16 +252,14 @@ struct Gear: Identifiable {
     let badge: String
 
     static let all: [Gear] = [
-        Gear(id: "duck", he: "ברווז גומי", en: "Rubber duck", place: .front, badge: "rare1"),
-        Gear(id: "surf", he: "גלשן", en: "Surfboard", place: .roof, badge: "friends5"),
-        Gear(id: "siren", he: "סירנה", en: "Siren", place: .roof, badge: "shared10"),
-        Gear(id: "taxi", he: "שלט מונית", en: "Taxi sign", place: .roof, badge: "world8"),
-        Gear(id: "crown", he: "כתר", en: "Crown", place: .roof, badge: "plat1"),
-        Gear(id: "flames", he: "להבות", en: "Flames", place: .tail, badge: "streak7"),
-        Gear(id: "flag", he: "דגל מרוץ", en: "Race flag", place: .tail, badge: "points10000"),
-        Gear(id: "balloons", he: "בלונים", en: "Balloons", place: .tail, badge: "shared50"),
-        Gear(id: "cloud", he: "ענן גשם", en: "Rain cloud", place: .sky, badge: "badluck"),
-        Gear(id: "glow", he: "ניאון", en: "Neon glow", place: .under, badge: "night")
+        Gear(id: "duck", he: "ברווז גומי", en: "Rubber duck", place: .roof, badge: "rare1"),
+        Gear(id: "neon", he: "פסי ניאון", en: "Neon strips", place: .under, badge: "streak7"),
+        Gear(id: "balloons", he: "בלונים", en: "Balloons", place: .tail, badge: "friends5"),
+        Gear(id: "spoiler", he: "ספוילר", en: "Spoiler", place: .wing, badge: "points10000"),
+        Gear(id: "crown", he: "כתר", en: "Crown", place: .top, badge: "gold1"),
+        Gear(id: "donuts", he: "גלגלי דונאט", en: "Donut wheels", place: .wheels, badge: "day5"),
+        Gear(id: "neonwheels", he: "גלגלי ניאון", en: "Neon wheels", place: .wheels, badge: "night"),
+        Gear(id: "goldwheels", he: "גלגלי זהב", en: "Gold wheels", place: .wheels, badge: "shared10")
     ]
 
     static func named(_ id: String) -> Gear? { all.first { $0.id == id } }
@@ -253,16 +267,17 @@ struct Gear: Identifiable {
 }
 
 extension SideCar {
-    /// Where things sit on each car: on the roof, on the bonnet, and at the tail.
-    private var spots: (roof: CGPoint, front: CGPoint, tail: CGPoint) {
+    /// Where things sit on each car: the middle of the roof, the foot of the spoiler, the tail,
+    /// and the stretch of the underside that carries the neon.
+    private var spots: (roof: CGPoint, wing: CGPoint, tail: CGPoint, neon: CGRect) {
         switch style.kind {
-        case .truck: return (CGPoint(x: 72, y: 20), CGPoint(x: 168, y: 40), CGPoint(x: 14, y: 84))
-        case .vespa: return (CGPoint(x: 74, y: 54), CGPoint(x: 155, y: 34), CGPoint(x: 30, y: 82))
-        case .old: return (CGPoint(x: 111, y: 42), CGPoint(x: 186, y: 70), CGPoint(x: 9, y: 84))
-        case .hatchback: return (CGPoint(x: 108, y: 38), CGPoint(x: 191, y: 67), CGPoint(x: 13, y: 84))
-        case .sports: return (CGPoint(x: 126, y: 53), CGPoint(x: 190, y: 74), CGPoint(x: 6, y: 90))
-        case .formula: return (CGPoint(x: 112, y: 58), CGPoint(x: 172, y: 78), CGPoint(x: 26, y: 88))
-        case .rocket: return (CGPoint(x: 110, y: 58), CGPoint(x: 158, y: 58), CGPoint(x: 42, y: 75))
+        case .truck: return (CGPoint(x: 96, y: 20), CGPoint(x: 36, y: 20), CGPoint(x: 14, y: 84), CGRect(x: 102, y: 102, width: 60, height: 5))
+        case .vespa: return (CGPoint(x: 92, y: 54), CGPoint(x: 42, y: 66), CGPoint(x: 32, y: 80), CGRect(x: 80, y: 97, width: 68, height: 5))
+        case .old: return (CGPoint(x: 111, y: 42), CGPoint(x: 32, y: 70), CGPoint(x: 10, y: 82), CGRect(x: 78, y: 100, width: 64, height: 5))
+        case .hatchback: return (CGPoint(x: 108, y: 38), CGPoint(x: 30, y: 67), CGPoint(x: 14, y: 82), CGRect(x: 84, y: 100, width: 52, height: 5))
+        case .sports: return (CGPoint(x: 126, y: 53), CGPoint(x: 30, y: 79), CGPoint(x: 8, y: 88), CGRect(x: 75, y: 98, width: 74, height: 5))
+        case .formula: return (CGPoint(x: 112, y: 58), CGPoint(x: 30, y: 80), CGPoint(x: 24, y: 84), CGRect(x: 76, y: 99, width: 78, height: 5))
+        case .rocket: return (CGPoint(x: 124, y: 58), CGPoint(x: 66, y: 58), CGPoint(x: 46, y: 75), CGRect(x: 62, y: 92, width: 106, height: 5))
         }
     }
 
@@ -270,70 +285,141 @@ extension SideCar {
         ctx.fill(Path(ellipseIn: rect), with: .color(color))
     }
 
-    /// Light on the road; drawn before the car.
+    /// Neon light on the road; drawn before the car.
     private func glow(_ ctx: inout GraphicsContext) {
-        oval(&ctx, CGRect(x: 0, y: 98, width: 220, height: 30), Color(red: 0.20, green: 0.90, blue: 1.0).opacity(0.22))
-        oval(&ctx, CGRect(x: 16, y: 104, width: 188, height: 18), Color(red: 0.20, green: 0.90, blue: 1.0).opacity(0.55))
+        let n = spots.neon
+        oval(&ctx, CGRect(x: n.minX - 46, y: 103, width: n.width + 92, height: 24), Color(red: 0.15, green: 0.85, blue: 1.0).opacity(0.18))
+        oval(&ctx, CGRect(x: n.minX - 22, y: 107, width: n.width + 44, height: 15), Color(red: 0.15, green: 0.85, blue: 1.0).opacity(0.35))
+    }
+
+    /// Special wheels, turning with the car.
+    private func rims(_ id: String, _ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat) {
+        let spin = turn * 2 * .pi * 22 / Double(r)
+        switch id {
+        case "donuts":
+            dot(&ctx, c, r, Color(red: 0.80, green: 0.54, blue: 0.27))
+            dot(&ctx, c, r * 0.86, Color(red: 0.98, green: 0.47, blue: 0.68))
+            for i in 0..<10 {
+                let a = Double(i) / 10 * 2 * .pi + spin
+                let d = r * (i % 2 == 0 ? 0.70 : 0.52)
+                let q = p(c.x + CGFloat(cos(a)) * d, c.y + CGFloat(sin(a)) * d)
+                dot(&ctx, q, r * 0.075, i % 3 == 0 ? Color.white : i % 3 == 1 ? Color(red: 1.0, green: 0.88, blue: 0.25) : Color(red: 0.35, green: 0.80, blue: 0.95))
+            }
+            dot(&ctx, c, r * 0.32, Color(red: 0.80, green: 0.54, blue: 0.27))
+            dot(&ctx, c, r * 0.24, Color(white: 0.16))
+        case "neonwheels":
+            let pink = Color(red: 1.0, green: 0.25, blue: 0.85)
+            dot(&ctx, c, r * 1.16, pink.opacity(0.25))
+            dot(&ctx, c, r, Color(white: 0.08))
+            dot(&ctx, c, r * 0.80, pink)
+            dot(&ctx, c, r * 0.66, Color(white: 0.10))
+            for i in 0..<6 {
+                let a = Double(i) / 6 * 2 * .pi + spin
+                fill(&ctx, [p(c.x + CGFloat(cos(a - 0.7)) * r * 0.16, c.y + CGFloat(sin(a - 0.7)) * r * 0.16), p(c.x + CGFloat(cos(a)) * r * 0.70, c.y + CGFloat(sin(a)) * r * 0.70), p(c.x + CGFloat(cos(a + 0.7)) * r * 0.16, c.y + CGFloat(sin(a + 0.7)) * r * 0.16)], pink)
+            }
+            dot(&ctx, c, r * 0.16, Color.white)
+        default:
+            let gold = Color(red: 0.98, green: 0.78, blue: 0.10)
+            dot(&ctx, c, r * 0.76, gold)
+            dot(&ctx, c, r * 0.64, Color(red: 0.42, green: 0.28, blue: 0.02))
+            for i in 0..<5 {
+                let a = Double(i) / 5 * 2 * .pi + spin - 1.57
+                fill(&ctx, [p(c.x + CGFloat(cos(a - 0.9)) * r * 0.22, c.y + CGFloat(sin(a - 0.9)) * r * 0.22), p(c.x + CGFloat(cos(a - 0.18)) * r * 0.70, c.y + CGFloat(sin(a - 0.18)) * r * 0.70), p(c.x + CGFloat(cos(a + 0.18)) * r * 0.70, c.y + CGFloat(sin(a + 0.18)) * r * 0.70), p(c.x + CGFloat(cos(a + 0.9)) * r * 0.22, c.y + CGFloat(sin(a + 0.9)) * r * 0.22)], gold)
+            }
+            dot(&ctx, c, r * 0.24, gold)
+            dot(&ctx, c, r * 0.11, Color(red: 1.0, green: 0.95, blue: 0.70))
+        }
+    }
+
+    /// What the special wheels give the rocket: its flame, starting at x = 40, y = 75.
+    private func trail(_ id: String, _ ctx: inout GraphicsContext, _ flicker: CGFloat) {
+        switch id {
+        case "donuts":
+            fill(&ctx, [p(40, 64), p(12 - flicker * 10, 75), p(40, 86)], Color(red: 0.98, green: 0.47, blue: 0.68))
+            fill(&ctx, [p(40, 69), p(25 - flicker * 6, 75), p(40, 81)], Color(red: 1.0, green: 0.85, blue: 0.92))
+            for i in 0..<3 {
+                let q = p(4 - CGFloat(i) * 17 - flicker * 3, 75 + (i % 2 == 0 ? -6 : 7))
+                let d = 10 - CGFloat(i) * 2.2
+                dot(&ctx, q, d, Color(red: 0.80, green: 0.54, blue: 0.27))
+                dot(&ctx, q, d * 0.84, Color(red: 0.98, green: 0.47, blue: 0.68))
+                dot(&ctx, p(q.x - d * 0.5, q.y - d * 0.3), 1.2, Color.white)
+                dot(&ctx, p(q.x + d * 0.5, q.y - d * 0.3), 1.2, Color(red: 1.0, green: 0.88, blue: 0.25))
+                dot(&ctx, p(q.x, q.y + d * 0.6), 1.2, Color(red: 0.35, green: 0.80, blue: 0.95))
+                dot(&ctx, q, d * 0.3, Color(white: 0.16))
+            }
+        case "neonwheels":
+            let pink = Color(red: 1.0, green: 0.25, blue: 0.85)
+            fill(&ctx, [p(40, 57), p(-14 - flicker * 14, 75), p(40, 93)], pink.opacity(0.25))
+            fill(&ctx, [p(40, 64), p(4 - flicker * 14, 75), p(40, 86)], pink)
+            fill(&ctx, [p(40, 70), p(20 - flicker * 8, 75), p(40, 80)], Color.white)
+            for i in 0..<2 {
+                let x = -4 - CGFloat(i) * 14 - flicker * 6
+                fill(&ctx, [p(x, 66), p(x - 9, 75), p(x, 84), p(x - 5, 84), p(x - 14, 75), p(x - 5, 66)], pink.opacity(i == 0 ? 0.9 : 0.55))
+            }
+        default:
+            let gold = Color(red: 0.98, green: 0.78, blue: 0.10)
+            fill(&ctx, [p(40, 62), p(0 - flicker * 14, 75), p(40, 88)], gold)
+            fill(&ctx, [p(40, 68), p(18 - flicker * 8, 75), p(40, 82)], Color(red: 1.0, green: 0.96, blue: 0.72))
+            for i in 0..<4 {
+                let x = 8 - CGFloat(i) * 13 - flicker * 4
+                let y = 75 + CGFloat(i % 2 == 0 ? -13 : 12)
+                let d = 8 - CGFloat(i) * 1.2
+                fill(&ctx, [p(x, y - d), p(x + d * 0.25, y - d * 0.25), p(x + d, y), p(x + d * 0.25, y + d * 0.25), p(x, y + d), p(x - d * 0.25, y + d * 0.25), p(x - d, y), p(x - d * 0.25, y - d * 0.25)], gold)
+            }
+        }
     }
 
     private func accessory(_ id: String, _ ctx: inout GraphicsContext) {
-        let r = spots.roof, f = spots.front, b = spots.tail
+        let r = spots.roof, w = spots.wing, b = spots.tail, n = spots.neon
         let gold = Color(red: 0.98, green: 0.78, blue: 0.10)
         let red = Color(red: 0.90, green: 0.20, blue: 0.20)
         switch id {
-        case "crown":
-            fill(&ctx, [p(r.x - 17, r.y), p(r.x - 19, r.y - 19), p(r.x - 9, r.y - 10), p(r.x, r.y - 24), p(r.x + 9, r.y - 10), p(r.x + 19, r.y - 19), p(r.x + 17, r.y)], gold)
-            dot(&ctx, p(r.x - 9, r.y - 5), 2.5, red)
-            dot(&ctx, p(r.x, r.y - 5), 2.5, glass)
-            dot(&ctx, p(r.x + 9, r.y - 5), 2.5, red)
-        case "surf":
-            box(&ctx, CGRect(x: r.x - 18, y: r.y - 6, width: 4, height: 7), 1, Color(white: 0.15))
-            box(&ctx, CGRect(x: r.x + 14, y: r.y - 6, width: 4, height: 7), 1, Color(white: 0.15))
-            oval(&ctx, CGRect(x: r.x - 48, y: r.y - 15, width: 96, height: 11), Color(red: 0.98, green: 0.95, blue: 0.85))
-            box(&ctx, CGRect(x: r.x - 40, y: r.y - 11, width: 80, height: 3), 1, Color(red: 0.10, green: 0.65, blue: 0.75))
-        case "siren":
-            oval(&ctx, CGRect(x: r.x - 22, y: r.y - 24, width: 44, height: 28), Color(red: 0.30, green: 0.55, blue: 1.0).opacity(0.25))
-            box(&ctx, CGRect(x: r.x - 13, y: r.y - 15, width: 13, height: 13), 4, red)
-            box(&ctx, CGRect(x: r.x, y: r.y - 15, width: 13, height: 13), 4, Color(red: 0.20, green: 0.45, blue: 1.0))
-            box(&ctx, CGRect(x: r.x - 17, y: r.y - 4, width: 34, height: 5), 1, Color(white: 0.2))
-        case "taxi":
-            box(&ctx, CGRect(x: r.x - 20, y: r.y - 17, width: 40, height: 17), 3, gold)
-            for i in 0..<4 {
-                box(&ctx, CGRect(x: r.x - 16 + CGFloat(i) * 8, y: r.y - 13 + (i % 2 == 0 ? 0 : 5), width: 8, height: 5), 0, Color(white: 0.1))
-            }
         case "duck":
-            oval(&ctx, CGRect(x: f.x - 12, y: f.y - 13, width: 23, height: 14), Color(red: 1.0, green: 0.85, blue: 0.15))
-            dot(&ctx, p(f.x + 6, f.y - 17), 7, Color(red: 1.0, green: 0.85, blue: 0.15))
-            fill(&ctx, [p(f.x + 11, f.y - 20), p(f.x + 20, f.y - 16), p(f.x + 11, f.y - 13)], Color(red: 0.95, green: 0.50, blue: 0.10))
-            dot(&ctx, p(f.x + 8, f.y - 19), 1.5, Color(white: 0.1))
-        case "flames":
-            let flicker = CGFloat(abs(sin(turn * 9)))
-            fill(&ctx, [p(b.x, b.y - 8), p(b.x - 32 - flicker * 6, b.y), p(b.x, b.y + 8)], Color(red: 1.0, green: 0.45, blue: 0.10))
-            fill(&ctx, [p(b.x, b.y - 4), p(b.x - 18 - flicker * 5, b.y), p(b.x, b.y + 4)], Color(red: 1.0, green: 0.92, blue: 0.45))
-        case "flag":
-            box(&ctx, CGRect(x: b.x + 4, y: b.y - 78, width: 3, height: 74), 1, Color(white: 0.6))
-            box(&ctx, CGRect(x: b.x - 32, y: b.y - 78, width: 36, height: 24), 0, Color(white: 0.96))
-            for row in 0..<4 {
-                for column in 0..<6 where (row + column) % 2 == 0 {
-                    box(&ctx, CGRect(x: b.x - 32 + CGFloat(column) * 6, y: b.y - 78 + CGFloat(row) * 6, width: 6, height: 6), 0, Color(white: 0.1))
-                }
-            }
+            let yellow = Color(red: 1.0, green: 0.86, blue: 0.16)
+            let shade = Color(red: 0.93, green: 0.70, blue: 0.08)
+            fill(&ctx, [p(r.x - 21, r.y - 20), p(r.x - 8, r.y - 13), p(r.x - 15, r.y - 6)], yellow)
+            oval(&ctx, CGRect(x: r.x - 17, y: r.y - 18, width: 34, height: 19), yellow)
+            oval(&ctx, CGRect(x: r.x - 11, y: r.y - 15, width: 17, height: 10), shade)
+            dot(&ctx, p(r.x + 9, r.y - 25), 11, yellow)
+            fill(&ctx, [p(r.x + 17, r.y - 29), p(r.x + 30, r.y - 24), p(r.x + 17, r.y - 19)], Color(red: 0.97, green: 0.48, blue: 0.10))
+            dot(&ctx, p(r.x + 12, r.y - 28), 2.6, Color(white: 0.08))
+            dot(&ctx, p(r.x + 13, r.y - 29), 0.9, Color.white)
+        case "crown":
+            // On the roof, or on the duck's head when both are on.
+            let duck = gear.contains("duck")
+            let k: CGFloat = duck ? 0.55 : 1
+            let x = r.x + (duck ? 8 : 0)
+            let y = r.y - (duck ? 34 : 0)
+            fill(&ctx, [p(x - 20 * k, y), p(x - 24 * k, y - 25 * k), p(x - 11 * k, y - 14 * k), p(x, y - 32 * k), p(x + 11 * k, y - 14 * k), p(x + 24 * k, y - 25 * k), p(x + 20 * k, y)], gold)
+            box(&ctx, CGRect(x: x - 20 * k, y: y - 8 * k, width: 40 * k, height: 8 * k), 1, Color(red: 0.86, green: 0.60, blue: 0.05))
+            dot(&ctx, p(x - 24 * k, y - 26 * k), 3 * k, gold)
+            dot(&ctx, p(x, y - 33 * k), 3.6 * k, red)
+            dot(&ctx, p(x + 24 * k, y - 26 * k), 3 * k, gold)
+            dot(&ctx, p(x - 11 * k, y - 4 * k), 2.4 * k, red)
+            dot(&ctx, p(x, y - 4 * k), 2.4 * k, glass)
+            dot(&ctx, p(x + 11 * k, y - 4 * k), 2.4 * k, red)
+        case "spoiler":
+            let blue = Color(red: 0.16, green: 0.42, blue: 0.95)
+            fill(&ctx, [p(w.x - 11, w.y + 2), p(w.x - 16, w.y - 20), p(w.x - 11, w.y - 20), p(w.x - 5, w.y + 2)], Color(white: 0.45))
+            fill(&ctx, [p(w.x + 7, w.y + 2), p(w.x + 2, w.y - 18), p(w.x + 7, w.y - 18), p(w.x + 13, w.y + 2)], Color(white: 0.45))
+            // The side plate sweeps up towards the back, with a white stripe along it.
+            fill(&ctx, [p(w.x - 38, w.y - 38), p(w.x - 28, w.y - 38), p(w.x + 22, w.y - 24), p(w.x + 24, w.y - 17), p(w.x - 30, w.y - 18)], blue)
+            fill(&ctx, [p(w.x - 34.5, w.y - 30), p(w.x + 20, w.y - 21.5), p(w.x + 20, w.y - 19.5), p(w.x - 33, w.y - 26)], Color.white)
         case "balloons":
-            for (dx, dy, color) in [(CGFloat(-16), CGFloat(-74), red), (6, -88, gold), (22, -72, Color(red: 0.20, green: 0.55, blue: 0.95))] {
+            for (dx, dy, color) in [(CGFloat(-26), CGFloat(-66), Color(red: 0.62, green: 0.35, blue: 0.90)), (20, -72, Color(red: 0.25, green: 0.75, blue: 0.45)), (-14, -90, red), (10, -98, gold), (-2, -72, Color(red: 0.20, green: 0.55, blue: 0.95))] {
                 var string = Path()
-                string.move(to: p(b.x + 6, b.y - 8))
+                string.move(to: p(b.x + 2, b.y))
                 string.addLine(to: p(b.x + dx, b.y + dy))
                 ctx.stroke(string, with: .color(Color(white: 0.7)), lineWidth: 1.2)
-                oval(&ctx, CGRect(x: b.x + dx - 11, y: b.y + dy - 14, width: 22, height: 26), color)
+                fill(&ctx, [p(b.x + dx - 3, b.y + dy + 15), p(b.x + dx, b.y + dy + 10), p(b.x + dx + 3, b.y + dy + 15)], color)
+                oval(&ctx, CGRect(x: b.x + dx - 11, y: b.y + dy - 15, width: 22, height: 27), color)
+                oval(&ctx, CGRect(x: b.x + dx - 6, y: b.y + dy - 10, width: 5, height: 8), Color.white.opacity(0.45))
             }
-        case "cloud":
-            let y = r.y - 52
-            for i in 0..<4 {
-                box(&ctx, CGRect(x: r.x - 20 + CGFloat(i) * 13, y: y + 17 + CGFloat(i % 2) * 5, width: 2.5, height: 8), 1, Color(red: 0.35, green: 0.65, blue: 1.0))
-            }
-            oval(&ctx, CGRect(x: r.x - 32, y: y - 4, width: 36, height: 20), Color(white: 0.62))
-            oval(&ctx, CGRect(x: r.x - 16, y: y - 14, width: 34, height: 30), Color(white: 0.70))
-            oval(&ctx, CGRect(x: r.x + 2, y: y - 4, width: 34, height: 20), Color(white: 0.62))
+        case "neon":
+            let light = Color(red: 0.15, green: 0.85, blue: 1.0)
+            box(&ctx, CGRect(x: n.minX - 5, y: n.minY - 4, width: n.width + 10, height: 13), 6, light.opacity(0.30))
+            box(&ctx, CGRect(x: n.minX, y: n.minY, width: n.width, height: 5), 2.5, light)
+            box(&ctx, CGRect(x: n.minX + 3, y: n.minY + 1.5, width: n.width - 6, height: 2), 1, Color.white)
         default: break
         }
     }
