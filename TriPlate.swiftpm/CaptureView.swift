@@ -218,7 +218,7 @@ struct CaptureView: View {
             guard !Task.isCancelled else { return }
             if store.skipped.isEmpty { backDemo = false } else { flipPlate(true) }
         } else if plateFlipped {
-            try? await Task.sleep(nanoseconds: backDemo ? 3_500_000_000 : 5_000_000_000)
+            try? await Task.sleep(nanoseconds: backDemo ? 2_000_000_000 : 5_000_000_000)
             guard !Task.isCancelled else { return }
             backDemo = false
             flipPlate(false)
