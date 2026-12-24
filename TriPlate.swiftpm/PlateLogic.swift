@@ -378,7 +378,7 @@ enum PlateLogic {
         for size in sizes { groups.append(Array(d[start..<(start + size)])); start += size }
         let solidGroups = groups.allSatisfy { Set($0).count == 1 }
         let groupPairs = groups.filter { $0.count == 2 && $0[0] == $0[1] }.count >= 2
-        let fullHouse = (0..<2).contains { k in
+        let fullHouse = (0..<2).contains { (k: Int) -> Bool in
             let a = groups[k], b = groups[k + 1]
             return a.count != b.count && Set(a).count == 1 && Set(b).count == 1 && a[0] != b[0]
         }
@@ -389,8 +389,11 @@ enum PlateLogic {
             if i < n && d[i] == d[i - 1] { run += 1 } else { runs.append(run); run = 1 }
         }
         let twoTrios = runs.filter { $0 >= 3 }.count >= 2
-        let twoPairs = (0...(n - 4)).contains { i in
-            d[i] == d[i + 1] && d[i + 1] != d[i + 2] && d[i + 2] == d[i + 3]
+        // Written out step by step: some versions of Xcode give up on these as one expression.
+        var twoPairs = false
+        for i in 0...(n - 4) {
+            let a: Int = d[i], b: Int = d[i + 1], c: Int = d[i + 2], e: Int = d[i + 3]
+            if a == b, b != c, c == e { twoPairs = true }
         }
         let twins = n == 8 && Array(d[0..<3]) == Array(d[5..<8])
         // Echo: the same pair of different digits three times, not overlapping, like 34-534-34.
@@ -407,16 +410,30 @@ enum PlateLogic {
         let mathSub = gb > 0 && ga - gb == gc
         let mathMul = ga > 1 && gb > 1 && ga * gb == gc
         let mathDiv = gb > 1 && ga % gb == 0 && ga / gb == gc
-        let straightGroups = [1, -1].contains { step in
-            groups.allSatisfy { g in (0..<(g.count - 1)).allSatisfy { g[$0 + 1] - g[$0] == step } }
+        func climbs(_ group: [Int], by step: Int) -> Bool {
+            for i in 1..<group.count where group[i] - group[i - 1] != step { return false }
+            return true
         }
-        let echo = (0..<(n - 1)).contains { d[$0] != d[$0 + 1] && pairTimes(d[$0], d[$0 + 1]) >= 3 }
+        let straightGroups = groups.allSatisfy { climbs($0, by: 1) } || groups.allSatisfy { climbs($0, by: -1) }
+        var echo = false
+        for i in 1..<n where d[i - 1] != d[i] {
+            if pairTimes(d[i - 1], d[i]) >= 3 { echo = true }
+        }
 
         // On and off: the same digit in every other place across the whole plate, like 28-252-32.
         func alternates(from first: Int) -> Bool {
             stride(from: first, to: n, by: 2).allSatisfy { d[$0] == d[first] }
         }
         let everyOther = same != n && (alternates(from: 0) || (n == 8 && alternates(from: 1)))
+
+        var up = true, down = true, neverDown = true, neverUp = true
+        for i in 1..<n {
+            let step: Int = d[i] - d[i - 1]
+            if step <= 0 { up = false }
+            if step >= 0 { down = false }
+            if step < 0 { neverDown = false }
+            if step > 0 { neverUp = false }
+        }
 
         // Same order as `kinds`.
         // One at a time: as a single list it is too much for the compiler.
@@ -425,7 +442,7 @@ enum PlateLogic {
         add(straight == n)
         add(digits.contains("314159"))
         add(same == n)
-        add((1..<n).allSatisfy { d[$0] > d[$0 - 1] } || (1..<n).allSatisfy { d[$0] < d[$0 - 1] })
+        add(up || down)
         add(Set(d).count == 2 && twins)
         add(zigzag == n)
         add(straight >= 6)
@@ -461,11 +478,16 @@ enum PlateLogic {
         add(false)  // year on the plate: needs the registry's year, see yearRarity
         add(zigzag >= 6)
         add(d.filter { $0 == 0 }.count >= 5)
-        add(n == 8 && d[0] == d[7] && d[1] == d[6] && d[2] == d[5] && !twins)
-        add((1..<n).allSatisfy { d[$0] >= d[$0 - 1] } || (1..<n).allSatisfy { d[$0] <= d[$0 - 1] })
-        add(groups.allSatisfy { $0 == Array($0.reversed()) } && Set(groups).count > 1 && groups.contains { Set($0).count > 1 })
-        add(n == 7 && d[0] == d[6] && d[1] == d[5] && d[0] != d[1])
-        add(n == 7 && d[0] == d[5] && d[1] == d[6] && d[0] != d[1])
+        let mirror3: Bool = n == 8 && Array(d.prefix(3)) == Array(d.suffix(3).reversed())
+        add(mirror3 && !twins)
+        add(neverDown || neverUp)
+        let allMirrored: Bool = groups.allSatisfy { $0 == Array($0.reversed()) }
+        let mixed: Bool = groups.contains { Set($0).count > 1 }
+        add(allMirrored && mixed && Set(groups).count > 1)
+        let first = Array(d.prefix(2)), last = Array(d.suffix(2))
+        let uneven: Bool = n == 7 && first[0] != first[1]
+        add(uneven && first == Array(last.reversed()))
+        add(uneven && first == last)
         add(digits.contains("777"))
         add(everyOther)
         add(false)  // collector plate: 6 digits, handled above
