@@ -463,14 +463,11 @@ struct GearPicker: View {
                                 .background(Theme.panel)
                                 .clipped()
                                 .overlay(Rectangle().stroke(on ? Theme.plate : Theme.line, lineWidth: on ? 3 : 1))
-                            Text(t(item.he, item.en))
-                                .font(.caption2.weight(.bold))
-                                .foregroundColor(Theme.chalk)
                             // The badge that gave it, as on the ones still waiting.
                             if let badge = badges.first(where: { $0.id == item.badge }) {
                                 Text(t(badge.he, badge.en))
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundColor(Theme.muted)
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundColor(Theme.chalk)
                                 Text(t(badge.heHow, badge.enHow))
                                     .font(.caption2)
                                     .foregroundColor(Theme.muted)
@@ -479,6 +476,7 @@ struct GearPicker: View {
                         .multilineTextAlignment(.center)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(t(item.he, item.en))
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
                 // Not earned yet: what it is stays a surprise, only the badge that gives it is shown.
