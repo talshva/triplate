@@ -5,6 +5,7 @@ import AuthenticationServices
 struct LeaderboardView: View {
     @EnvironmentObject private var store: GameStore
     @ObservedObject private var online = Online.shared
+    @ObservedObject private var friends = Friends.shared
     @AppStorage("carStyle") private var carStyle = "truck"
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
@@ -24,7 +25,7 @@ struct LeaderboardView: View {
 
                     Picker("", selection: $section) {
                         Text(t("טבלת השיאים", "Leaderboard")).tag(0)
-                        Text(t("חברים", "Friends")).tag(2)
+                        Text(friends.requests.isEmpty ? t("חברים", "Friends") : t("חברים (\(friends.requests.count))", "Friends (\(friends.requests.count))")).tag(2)
                         Text(t("הנתונים שלי", "My stats")).tag(1)
                     }
                     .pickerStyle(.segmented)
@@ -139,7 +140,14 @@ struct LeaderboardView: View {
                 .onTapGesture { online.problem = nil }
         }
         if !online.board.isEmpty {
-            VStack(spacing: 8) {
+            // Lazy: only the rows on screen are built, so a full board scrolls smoothly.
+            LazyVStack(spacing: 8) {
+                // Far down the board, your own row also opens the list.
+                if let place = online.board.firstIndex(where: { $0.id == online.uid }), place >= 8 {
+                    Button { showProfile = true } label: { boardRow("\(place + 1)", online.board[place], mine: true) }
+                        .buttonStyle(.plain)
+                        .padding(.bottom, 8)
+                }
                 ForEach(Array(online.board.enumerated()), id: \.element.id) { i, row in
                     if row.id == online.uid {
                         Button { showProfile = true } label: { boardRow("\(i + 1)", row, mine: true) }
@@ -155,8 +163,7 @@ struct LeaderboardView: View {
                 if let uid = online.uid, !online.board.contains(where: { $0.id == uid }) {
                     Button { showProfile = true } label: {
                         boardRow("100+", BoardRow(id: uid, nickname: nickname, car: carStyle, target: store.target,
-                                                  laps: store.laps, tiers: RareTierCounts.online(store.cards),
-                                                  received: store.receivedCount), mine: true)
+                                                  laps: store.laps, tiers: RareTierCounts.online(store.cards)), mine: true)
                     }
                     .buttonStyle(.plain)
                 }
@@ -190,7 +197,6 @@ struct LeaderboardView: View {
     }
 
     private func boardRow(_ place: String, _ row: BoardRow, mine: Bool) -> some View {
-        let t = Wording(he: lang == "he")
         let top3 = ["1", "2", "3"].contains(place)
         return HStack(spacing: 10) {
             Text(place)
@@ -207,11 +213,6 @@ struct LeaderboardView: View {
                     .foregroundColor(Theme.chalk)
                     .lineLimit(1)
                 RareTierCounts(cards: [], given: row.tierCounts)
-                if row.received > 0 {
-                    Text(t("\(row.received) מספרים מחברים", "\(row.received) numbers from friends"))
-                        .font(.caption2)
-                        .foregroundColor(Theme.muted)
-                }
             }
             Spacer()
             HStack(spacing: 4) {

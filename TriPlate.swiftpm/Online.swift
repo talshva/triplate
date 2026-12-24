@@ -17,8 +17,12 @@ struct BoardRow: Identifiable, Equatable {
     let tiers: [String: Int]
     /// Open skipped numbers, so friends know what else is missing.
     var open: [Int] = []
-    /// How many numbers came from friends.
-    var received = 0
+    /// For the profile page. Missing for players on a version before 24 Dec 2026.
+    var points: Int?
+    var finds: Int?
+    var streak: Int?
+    var badges: Int?
+    var gear: [String] = []
 
     var tierCounts: [RareTier: Int] {
         [.legendary: tiers["legendary"] ?? 0, .veryRare: tiers["veryRare"] ?? 0,
@@ -122,6 +126,8 @@ final class Online: ObservableObject {
 
     // MARK: Publishing
 
+    private var lastRow = ""
+
     /// Writes the player's row. The rank sorts the board: lap medals first, then the number hunted.
     func publish(nickname: String, car: String, store: GameStore) {
         #if canImport(FirebaseAuth)
@@ -130,7 +136,7 @@ final class Online: ObservableObject {
         let name = String(nickname.trimmingCharacters(in: .whitespaces).prefix(24))
         guard !name.isEmpty else { return }
         let t = min(max(store.target, 0), 1000), l = min(max(store.laps, 0), 100)
-        Firestore.firestore().collection("players").document(uid).setData([
+        let row: [String: Any] = [
             "nickname": name,
             "car": String(car.prefix(20)),
             "target": t,
@@ -138,10 +144,20 @@ final class Online: ObservableObject {
             "rank": l * 1000 + t,
             "tiers": RareTierCounts.online(store.cards),
             "open": Array(store.skipped.prefix(3)),
-            "received": store.receivedCount,
-            "updatedAt": FieldValue.serverTimestamp()
-        ]) { [weak self] error in
-            if let error { Task { @MainActor in self?.problem = error.localizedDescription } }
+            "points": store.points,
+            "finds": store.totalFinds,
+            "streak": store.bestStreak,
+            "badges": store.badgesEarned.count,
+            "gear": Array(store.gear.prefix(5))
+        ]
+        // Called after every change in the game; only a row that really differs is written.
+        let sent = uid + String(describing: row.sorted { $0.key < $1.key })
+        guard sent != lastRow else { return }
+        lastRow = sent
+        var data = row
+        data["updatedAt"] = FieldValue.serverTimestamp()
+        Firestore.firestore().collection("players").document(uid).setData(data) { [weak self] error in
+            if let error { Task { @MainActor in self?.problem = error.localizedDescription; self?.lastRow = "" } }
         }
         #endif
     }
@@ -193,6 +209,7 @@ final class Online: ObservableObject {
 
     /// A player's public wall, best plates first.
     func rares(of player: String) async throws -> [SharedRare] {
+        if player.hasPrefix("lab") { return LabCrowd.rares }
         #if canImport(FirebaseAuth)
         let snap = try await Firestore.firestore().collection("players").document(player).collection("rares")
             .order(by: "points", descending: true).limit(to: 60).getDocuments()
@@ -219,6 +236,13 @@ final class Online: ObservableObject {
         #else
         return []
         #endif
+    }
+
+    /// Test lab: a full board of pretend players, until the app is closed.
+    private(set) var labCrowd = false
+    func labFill() {
+        labCrowd = true
+        board = (board.filter { $0.id == uid } + LabCrowd.players(99)).sorted { ($0.laps, $0.target) > ($1.laps, $1.target) }
     }
 
     // MARK: Reports
@@ -249,8 +273,8 @@ final class Online: ObservableObject {
     }
 
     #if canImport(FirebaseAuth)
-    nonisolated static func row(_ doc: QueryDocumentSnapshot) -> BoardRow {
-        let d = doc.data()
+    nonisolated static func row(_ doc: DocumentSnapshot) -> BoardRow {
+        let d = doc.data() ?? [:]
         return BoardRow(id: doc.documentID,
                         nickname: d["nickname"] as? String ?? "",
                         car: d["car"] as? String ?? "truck",
@@ -258,7 +282,9 @@ final class Online: ObservableObject {
                         laps: d["laps"] as? Int ?? 0,
                         tiers: d["tiers"] as? [String: Int] ?? [:],
                         open: d["open"] as? [Int] ?? [],
-                        received: d["received"] as? Int ?? 0)
+                        points: d["points"] as? Int, finds: d["finds"] as? Int,
+                        streak: d["streak"] as? Int, badges: d["badges"] as? Int,
+                        gear: d["gear"] as? [String] ?? [])
     }
     #endif
 
@@ -272,7 +298,8 @@ final class Online: ObservableObject {
             .addSnapshotListener { [weak self] snap, error in
                 Task { @MainActor in
                     if let error { self?.problem = error.localizedDescription; return }
-                    self?.board = (snap?.documents ?? []).map(Online.row)
+                    guard self?.labCrowd != true else { return }
+                    self?.board = (snap?.documents ?? []).map { Online.row($0) }
                 }
             }
         #endif

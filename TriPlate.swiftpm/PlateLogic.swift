@@ -581,6 +581,13 @@ enum MakeName {
         return display(raw)
     }
 
+    /// The brand alone, and the country the registry adds after it.
+    static func parts(_ raw: String, model: String) -> (brand: String, country: String?) {
+        let shown = display(raw, model: model)
+        guard let country = countries.first(where: { shown.hasSuffix(" " + $0) }) else { return (shown, nil) }
+        return (String(shown.dropLast(country.count + 1)), country)
+    }
+
     static func display(_ raw: String) -> String {
         let words = raw.split(separator: " ").map(String.init)
         guard words.count >= 2 else { return brandFixes[raw] ?? raw }

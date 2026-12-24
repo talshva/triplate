@@ -50,6 +50,13 @@ final class Friends: ObservableObject {
     /// A friend accepted a number: shown for a moment.
     @Published var news: Line?
     @Published private(set) var adding = false
+    /// Players asking to be friends, waiting for this player's answer.
+    @Published private(set) var requests: [BoardRow] = []
+    /// Players this one asked, still without an answer.
+    @Published private(set) var asked: Set<String> = []
+    private var asking: [String] = []
+    private var askingRows: [String: BoardRow] = [:]
+    private static let ignoredKey = "ignoredRequests"
 
     /// An invite link that was opened, waiting for the player's yes.
     struct Invite: Equatable {
@@ -67,9 +74,9 @@ final class Friends: ObservableObject {
     private var rows: [String: BoardRow] = [:]
     private weak var store: GameStore?
     private var uid: String?
-    /// Test lab: a pretend friend, so sending can be tried with one phone.
-    private var labFriend: Friend?
-    private static let labID = "lab"
+    /// Test lab: pretend friends, so sending and long lists can be tried with one phone.
+    private var labFriends: [Friend] = []
+    private static func isLab(_ id: String) -> Bool { id.hasPrefix("lab") }
 
     #if canImport(FirebaseAuth)
     private var listeners: [ListenerRegistration] = []
@@ -112,6 +119,22 @@ final class Friends: ObservableObject {
                         guard let self, let snap, self.uid == uid else { return }
                         self.settle(snap.documents.compactMap(Friends.gift).filter { $0.status != "sent" })
                     }
+                },
+            db.collection("requests").whereField("to", isEqualTo: uid)
+                .addSnapshotListener { [weak self] snap, _ in
+                    Task { @MainActor in
+                        guard let self, let snap, self.uid == uid else { return }
+                        self.asking = snap.documents.compactMap { $0.data()["from"] as? String }
+                        self.showRequests()
+                        await self.nameRequests()
+                    }
+                },
+            db.collection("requests").whereField("from", isEqualTo: uid)
+                .addSnapshotListener { [weak self] snap, _ in
+                    Task { @MainActor in
+                        guard let self, let snap, self.uid == uid else { return }
+                        self.asked = Set(snap.documents.compactMap { $0.data()["to"] as? String })
+                    }
                 }
         ]
         Task { await findCode(uid) }
@@ -129,8 +152,12 @@ final class Friends: ObservableObject {
         code = nil
         pairs = []
         rows = [:]
-        labFriend = nil
+        labFriends = []
         list = []
+        requests = []
+        asked = []
+        asking = []
+        askingRows = [:]
         inbox = []
         invite = nil
     }
@@ -192,7 +219,99 @@ final class Friends: ObservableObject {
     private func rebuild() {
         list = pairs.filter { $0.removedBy.isEmpty }
             .map { Friend(id: $0.other, pair: $0.id, row: rows[$0.other]) }
-            .sorted { $0.name < $1.name } + (labFriend.map { [$0] } ?? [])
+            .sorted { $0.name < $1.name }
+        store?.noteFriends(list.count)
+        list += labFriends
+        showRequests()
+    }
+
+    // MARK: Friend requests
+
+    enum Relation { case me, friend, asked, asking, none }
+
+    func relation(to player: String) -> Relation {
+        if player == uid { return .me }
+        if list.contains(where: { $0.id == player }) { return .friend }
+        if asking.contains(player) { return .asking }
+        return asked.contains(player) ? .asked : .none
+    }
+
+    /// A declined request stays hidden on this phone; the other side only sees that it is waiting.
+    private func showRequests() {
+        let ignored = Set(UserDefaults.standard.stringArray(forKey: Friends.ignoredKey) ?? [])
+        requests = asking.filter { id in !ignored.contains(id) && !list.contains { $0.id == id } }
+            .compactMap { askingRows[$0] }
+    }
+
+    private func nameRequests() async {
+        #if canImport(FirebaseAuth)
+        for id in asking.prefix(Friends.cap) where askingRows[id] == nil {
+            if let doc = try? await db.collection("players").document(id).getDocument(), doc.exists {
+                askingRows[id] = Online.row(doc)
+            }
+        }
+        showRequests()
+        #endif
+    }
+
+    private static let failed = Line(he: "זה לא הצליח. בדקו את החיבור ונסו שוב.", en: "That didn't work. Check your connection and try again.")
+
+    /// Asks another player from the board to be friends. They have to accept.
+    func ask(_ player: String) async -> Line {
+        let sent = Line(he: "הבקשה נשלחה", en: "Request sent", good: true)
+        if Friends.isLab(player) { asked.insert(player); return sent }
+        guard let uid else { return Line(he: "צריך להתחבר קודם", en: "Sign in first") }
+        if asking.contains(player) { return await acceptRequest(player) }
+        #if canImport(FirebaseAuth)
+        do {
+            if let known = pairs.first(where: { $0.other == player }) {
+                guard known.removedBy == uid else { return Line(he: "אי אפשר להוסיף את השחקן הזה.", en: "This player can't be added.") }
+                try await db.collection("friends").document(known.id).updateData(["removedBy": ""])
+                return Line(he: "נוסף לחברים!", en: "Added to your friends!", good: true)
+            }
+            try await db.collection("requests").document("\(uid)_\(player)").setData([
+                "from": uid, "to": player, "at": FieldValue.serverTimestamp()
+            ])
+            return sent
+        } catch { return Friends.failed }
+        #else
+        return Friends.failed
+        #endif
+    }
+
+    func acceptRequest(_ player: String) async -> Line {
+        let done = Line(he: "נוסף לחברים!", en: "Added to your friends!", good: true)
+        if Friends.isLab(player) {
+            asking.removeAll { $0 == player }
+            if let row = askingRows[player] { labFriends.append(Friend(id: player, pair: "", row: row)) }
+            rebuild()
+            return done
+        }
+        guard let uid else { return Friends.failed }
+        #if canImport(FirebaseAuth)
+        do {
+            if let known = pairs.first(where: { $0.other == player }) {
+                if !known.removedBy.isEmpty { try await db.collection("friends").document(known.id).updateData(["removedBy": ""]) }
+            } else {
+                guard pairs.count < Friends.cap else { return Line(he: "רשימת החברים מלאה.", en: "Your friends list is full.") }
+                let members = [uid, player].sorted()
+                try await db.collection("friends").document(members.joined(separator: "_")).setData([
+                    "members": members, "by": uid, "code": "", "removedBy": "", "at": FieldValue.serverTimestamp()
+                ])
+            }
+            try? await db.collection("requests").document("\(player)_\(uid)").delete()
+            return done
+        } catch { return Friends.failed }
+        #else
+        return Friends.failed
+        #endif
+    }
+
+    func ignoreRequest(_ player: String) {
+        var ignored = Set(UserDefaults.standard.stringArray(forKey: Friends.ignoredKey) ?? [])
+        ignored.insert(player)
+        UserDefaults.standard.set(Array(ignored), forKey: Friends.ignoredKey)
+        showRequests()
     }
 
     // MARK: Invite links
@@ -296,7 +415,7 @@ final class Friends: ObservableObject {
 
     /// The friendship ends for both; only the player who removed can bring it back.
     func remove(_ friend: Friend) {
-        if friend.id == Friends.labID { labFriend = nil; rebuild(); return }
+        if Friends.isLab(friend.id) { labFriends.removeAll { $0.id == friend.id }; rebuild(); return }
         #if canImport(FirebaseAuth)
         guard let uid else { return }
         db.collection("friends").document(friend.pair).updateData(["removedBy": uid])
@@ -321,7 +440,7 @@ final class Friends: ObservableObject {
         #if canImport(FirebaseAuth)
         let place = db.collection("gifts").document()
         guard store.send(number, car: read, to: friend.id, id: place.documentID) else { return }
-        if friend.id == Friends.labID {
+        if Friends.isLab(friend.id) {
             let gift = Gift(id: place.documentID, from: uid, to: friend.id, number: number, make: "", model: "", color: "", year: nil, status: "accepted")
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
@@ -350,7 +469,7 @@ final class Friends: ObservableObject {
         for gift in gifts {
             if let points = store.settle(gift.id, accepted: gift.status == "accepted") { paid.append((gift, points)) }
             #if canImport(FirebaseAuth)
-            if gift.to != Friends.labID { db.collection("gifts").document(gift.id).delete() }
+            if !Friends.isLab(gift.to) { db.collection("gifts").document(gift.id).delete() }
             #endif
         }
         let total = paid.reduce(0) { $0 + $1.points }
@@ -368,7 +487,7 @@ final class Friends: ObservableObject {
 
     private func receive(_ gifts: [Gift]) {
         guard let store else { return }
-        var waiting: [Gift] = inbox.filter { $0.from == Friends.labID }
+        var waiting: [Gift] = inbox.filter { Friends.isLab($0.from) }
         for gift in gifts {
             // Found it alone in the meantime: nothing to ask, and the sender gets the car back.
             if store.needs(gift.number) { waiting.append(gift) } else { answer(gift, "declined") }
@@ -399,7 +518,7 @@ final class Friends: ObservableObject {
 
     private func answer(_ gift: Gift, _ status: String) {
         #if canImport(FirebaseAuth)
-        if gift.from != Friends.labID { db.collection("gifts").document(gift.id).updateData(["status": status]) }
+        if !Friends.isLab(gift.from) { db.collection("gifts").document(gift.id).updateData(["status": status]) }
         #endif
     }
 
@@ -410,6 +529,8 @@ final class Friends: ObservableObject {
         var found = try await db.collection("codes").whereField("uid", isEqualTo: uid).getDocuments().documents
         found += try await db.collection("gifts").whereField("from", isEqualTo: uid).getDocuments().documents
         found += try await db.collection("gifts").whereField("to", isEqualTo: uid).getDocuments().documents
+        found += try await db.collection("requests").whereField("from", isEqualTo: uid).getDocuments().documents
+        found += try await db.collection("requests").whereField("to", isEqualTo: uid).getDocuments().documents
         found += try await db.collection("friends").whereField("members", arrayContains: uid).getDocuments().documents
             // A pair the other player ended stays, or the block would be lifted.
             .filter { ["", uid].contains($0.data()["removedBy"] as? String ?? "") }
@@ -421,9 +542,25 @@ final class Friends: ObservableObject {
 
     /// A pretend friend hunting `number`; anything sent to them is accepted after a few seconds.
     func labAddFriend(needs number: Int) {
-        labFriend = Friend(id: Friends.labID, pair: "", row: BoardRow(id: Friends.labID, nickname: "דנה (בדיקה)", car: "truck",
-                                                                      target: number, laps: 0, tiers: [:]))
+        labFriends.removeAll { $0.id == "lab" }
+        labFriends.append(Friend(id: "lab", pair: "", row: BoardRow(id: "lab", nickname: "דנה (בדיקה)", car: "truck",
+                                                                    target: number, laps: 0, tiers: [:])))
         rebuild()
+    }
+
+    /// Forty pretend friends, a third of them after 345, and two friend requests.
+    func labCrowd() {
+        labFriends = LabCrowd.players(40).enumerated().map { i, row in
+            Friend(id: row.id, pair: "", row: i % 3 != 0 ? row
+                   : BoardRow(id: row.id, nickname: row.nickname, car: row.car, target: 345, laps: 0, tiers: row.tiers,
+                              points: row.points, finds: row.finds, streak: row.streak, badges: row.badges, gear: row.gear))
+        }
+        for row in LabCrowd.players(52).suffix(2) {
+            asking.append(row.id)
+            askingRows[row.id] = row
+        }
+        rebuild()
+        news = Line(he: "נוספו 40 חברי בדיקה. 12-345-90 מציג את בחירת החבר", en: "40 test friends added. 12-345-90 shows the picker", good: true)
     }
 
     /// Adds the pretend friend and says what to do next, or why it can't work.
@@ -442,7 +579,7 @@ final class Friends: ObservableObject {
     func labGift() {
         guard let store else { return }
         labAddFriend(needs: 345)
-        inbox.append(Gift(id: UUID().uuidString, from: Friends.labID, to: uid ?? "", number: store.target,
+        inbox.append(Gift(id: UUID().uuidString, from: "lab", to: uid ?? "", number: store.target,
                           make: DevLab.fakeCar.make, model: DevLab.fakeCar.model, color: DevLab.fakeCar.color,
                           year: DevLab.fakeCar.year, status: "sent"))
     }

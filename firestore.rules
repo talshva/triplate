@@ -6,7 +6,7 @@ service cloud.firestore {
       allow read: if true;
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['nickname', 'car', 'target', 'laps', 'rank', 'tiers', 'open', 'received', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['nickname', 'car', 'target', 'laps', 'rank', 'tiers', 'open', 'received', 'points', 'finds', 'streak', 'badges', 'gear', 'updatedAt'])
         && request.resource.data.nickname is string
         && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 24
         && request.resource.data.car is string && request.resource.data.car.size() <= 20
@@ -18,6 +18,11 @@ service cloud.firestore {
         && request.resource.data.tiers is map && request.resource.data.tiers.size() <= 4
         && request.resource.data.get('open', []) is list && request.resource.data.get('open', []).size() <= 3
         && request.resource.data.get('received', 0) is int && request.resource.data.get('received', 0) >= 0
+        && request.resource.data.get('points', 0) is int && request.resource.data.get('points', 0) >= 0
+        && request.resource.data.get('finds', 0) is int && request.resource.data.get('finds', 0) >= 0
+        && request.resource.data.get('streak', 0) is int && request.resource.data.get('streak', 0) >= 0
+        && request.resource.data.get('badges', 0) is int && request.resource.data.get('badges', 0) >= 0
+        && request.resource.data.get('gear', []) is list && request.resource.data.get('gear', []).size() <= 5
         && request.resource.data.updatedAt == request.time;
 
       // The player's rare plates, with a small photo: seen by signed-in players only.
@@ -68,6 +73,7 @@ service cloud.firestore {
     // One document per pair of friends, made by the player who typed the other's code.
     // Removing keeps the document, so only the player who removed can bring the friendship back.
     match /friends/{pair} {
+      function other(members) { return members[0] == request.auth.uid ? members[1] : members[0]; }
       allow read: if request.auth != null && request.auth.uid in resource.data.members;
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['members', 'by', 'code', 'removedBy', 'at'])
@@ -77,8 +83,11 @@ service cloud.firestore {
         && pair == request.resource.data.members[0] + '_' + request.resource.data.members[1]
         && request.resource.data.by == request.auth.uid
         && request.resource.data.code is string
-        && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid != request.auth.uid
-        && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid in request.resource.data.members
+        && (request.resource.data.code == ''
+          // Accepting a request the other player sent.
+          ? exists(/databases/$(database)/documents/requests/$(other(request.resource.data.members) + '_' + request.auth.uid))
+          // Or typing the other player's code.
+          : get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == other(request.resource.data.members))
         && request.resource.data.removedBy == ''
         && request.resource.data.at == request.time;
       allow update: if request.auth != null && request.auth.uid in resource.data.members
@@ -87,6 +96,21 @@ service cloud.firestore {
           || (resource.data.removedBy == request.auth.uid && request.resource.data.removedBy == ''));
       allow delete: if request.auth != null && request.auth.uid in resource.data.members
         && resource.data.removedBy in ['', request.auth.uid];
+    }
+
+    // A player asks another to be friends; the document's name is from_to. Not after the other removed them.
+    match /requests/{id} {
+      function pairOf(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+      allow read, delete: if request.auth != null
+        && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['from', 'to', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.to
+        && exists(/databases/$(database)/documents/players/$(request.resource.data.to))
+        && !exists(/databases/$(database)/documents/friends/$(pairOf(request.auth.uid, request.resource.data.to)))
+        && request.resource.data.at == request.time;
     }
 
     // A number sent to a friend. Only the receiver answers, once; the sender deletes it after being paid.

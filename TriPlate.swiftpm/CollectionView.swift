@@ -17,8 +17,8 @@ struct CollectionView: View {
                     TopBar { TabTitle(text: t("אוסף", "Collection")) }
                     Picker("", selection: $section) {
                         Text(t("כרטיסים", "Cards")).tag(0)
-                        Text(t("נדירות", "Rare")).tag(1)
                         Text(t("קיר", "Wall")).tag(2)
+                        Text(t("נדירות", "Rare")).tag(1)
                         Text(t("הישגים", "Badges")).tag(3)
                     }
                     .pickerStyle(.segmented)
@@ -106,6 +106,7 @@ enum RareTier: Int, CaseIterable {
         default: return .common
         }
     }
+    var icon: String { ["crown.fill", "diamond.fill", "star.fill", "circle.fill", "circle", "circle"][rawValue] }
     var he: String { ["פלטינום", "זהב", "כסף", "ארד", "נפוץ", "אחר"][rawValue] }
     var en: String { ["Platinum", "Gold", "Silver", "Bronze", "Common", "Other"][rawValue] }
     var pointsHe: String { ["1,000 נק׳", "500 נק׳", "200 נק׳", "50 נק׳", "", ""][rawValue] }
@@ -125,8 +126,8 @@ struct RareShelf: View {
         let cards: [CarCard]
     }
 
-    private var piles: [Pile] {
-        // A card goes into every pile its plate matches; points were given for its best match only.
+    /// A card goes into every kind its plate matches; points were given for its best match only.
+    static func byKind(_ cards: [CarCard]) -> [String: [CarCard]] {
         var byKind: [String: [CarCard]] = [:]
         for card in cards {
             var names = card.plate.map { PlateLogic.matchingKinds(of: $0).map { PlateLogic.kinds[$0] }.filter { $0.points >= 20 || $0.he == "רכב ותיק" }.map { $0.he } } ?? []
@@ -134,6 +135,11 @@ struct RareShelf: View {
             if names.isEmpty, let name = card.rareHe { names = [name] }
             for name in names { byKind[name, default: []].append(card) }
         }
+        return byKind
+    }
+
+    private var piles: [Pile] {
+        let byKind = RareShelf.byKind(cards)
         var out = PlateLogic.kinds.filter { $0.points >= 20 || $0.he == "רכב ותיק" }.map { kind in
             Pile(id: kind.he, kind: kind, he: kind.he, en: kind.en, cards: byKind[kind.he] ?? [])
         }

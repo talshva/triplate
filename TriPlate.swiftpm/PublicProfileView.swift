@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Another player's page, opened from the leaderboard: car, number, medals and the wall of rare
-/// plates with their photos. Anything here can be reported, which also hides it on this phone.
+/// Another player's page, opened from the leaderboard: the same page as your own, plus a
+/// friend request. Anything here can be reported, which also hides it on this phone.
 struct PublicProfileView: View {
     let row: BoardRow
     @ObservedObject private var online = Online.shared
@@ -33,67 +33,20 @@ struct PublicProfileView: View {
                         }
                     }
 
-                    ZStack {
-                        Rectangle().fill(Theme.panel)
-                        SideCar(turn: 0, style: CarStyle.named(row.car))
-                            .scaleEffect(0.75)
-                            .frame(width: 165, height: 98)
+                    ProfileHeader(car: row.car, gear: row.gear, name: row.nickname, target: row.target, laps: row.laps,
+                                  points: row.points, finds: row.finds,
+                                  rares: loading || failed ? row.tierCounts.values.reduce(0, +) : visible.count,
+                                  streak: row.streak, badges: row.badges)
+                    FriendButton(player: row.id)
+                    if loading {
+                        ProgressView().tint(Theme.plate).frame(maxWidth: .infinity)
+                    } else if failed {
+                        Button(t("הטעינה נכשלה. ניסיון נוסף", "Couldn't load. Try again")) { Task { await load() } }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundColor(Theme.plate)
+                    } else {
+                        RareTierWall(plates: visible) { open = $0 }
                     }
-                    .frame(width: 190, height: 110)
-                    .overlay(Rectangle().stroke(Theme.plate, lineWidth: 3))
-
-                    Text(row.nickname)
-                        .font(.system(size: 30, weight: .heavy, design: .rounded))
-                        .foregroundColor(Theme.chalk)
-
-                    HStack(spacing: 10) {
-                        NumberPlate(text: GameStore.label(min(row.target, 999)), size: 40)
-                        if row.laps > 0 {
-                            VStack(spacing: 0) {
-                                Image(systemName: "medal.fill")
-                                    .font(.system(size: 26, weight: .bold))
-                                    .foregroundColor(Color(red: 0.95, green: 0.72, blue: 0.15))
-                                if row.laps > 1 {
-                                    Text("×\(row.laps)").font(.caption.weight(.heavy)).foregroundColor(Theme.chalk)
-                                }
-                            }
-                        }
-                    }
-                    .environment(\.layoutDirection, .leftToRight)
-
-                    RareTierCounts(cards: [], given: row.tierCounts)
-                    if row.received > 0 {
-                        Text(t("\(row.received) מספרים מחברים", "\(row.received) numbers from friends"))
-                            .font(.caption)
-                            .foregroundColor(Theme.muted)
-                    }
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(t("קיר הלוחיות הנדירות", "Rare plate wall"))
-                            .font(.headline)
-                            .foregroundColor(Theme.chalk)
-                        if loading {
-                            ProgressView().tint(Theme.plate).frame(maxWidth: .infinity)
-                        } else if failed {
-                            Button(t("הטעינה נכשלה. ניסיון נוסף", "Couldn't load. Try again")) { Task { await load() } }
-                                .font(.footnote.weight(.semibold))
-                                .foregroundColor(Theme.plate)
-                        } else if visible.isEmpty {
-                            Text(t("עוד אין לוחיות נדירות.", "No rare plates yet."))
-                                .font(.footnote)
-                                .foregroundColor(Theme.muted)
-                        } else {
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                                ForEach(visible) { rare in
-                                    Button { open = rare } label: {
-                                        StickerCard(card: rare.card, shared: true, sharedPhoto: rare.photo)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(16)
             }

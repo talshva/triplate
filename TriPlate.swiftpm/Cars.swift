@@ -45,10 +45,19 @@ struct SideCar: View {
     /// Wheel turns, for a wheel of radius 22; bigger wheels turn more slowly.
     let turn: Double
     let style: CarStyle
+    /// Accessories, drawn at each car's own roof, bonnet and tail.
+    var gear: [String] = []
 
     var body: some View {
-        Canvas { ctx, _ in draw(&ctx) }
-            .frame(width: 220, height: 130)
+        // The canvas is bigger than the 220 x 130 box, so a hat or a balloon isn't cut off.
+        Canvas { ctx, _ in
+            ctx.translateBy(x: 40, y: 60)
+            if gear.contains("glow") { glow(&ctx) }
+            draw(&ctx)
+            for id in gear { accessory(id, &ctx) }
+        }
+        .frame(width: 300, height: 250)
+        .frame(width: 220, height: 130)
     }
 
     // MARK: Drawing helpers
@@ -208,6 +217,173 @@ struct SideCar: View {
             dot(&ctx, p(146, 75), 9, Color(white: 0.4))
             dot(&ctx, p(146, 75), 6.5, glass)
             box(&ctx, CGRect(x: 60, y: 72, width: 70, height: 6), 3, Color(red: 0.85, green: 0.15, blue: 0.2))
+        }
+    }
+}
+
+// MARK: Accessories
+
+/// Something to put on the car. Cars come from finds; accessories come from the other badges.
+struct Gear: Identifiable {
+    /// One accessory at a time in each place.
+    enum Place { case roof, front, tail, sky, under }
+
+    let id: String
+    let he: String
+    let en: String
+    let place: Place
+    /// The badge that gives it.
+    let badge: String
+
+    static let all: [Gear] = [
+        Gear(id: "duck", he: "ברווז גומי", en: "Rubber duck", place: .front, badge: "rare1"),
+        Gear(id: "surf", he: "גלשן", en: "Surfboard", place: .roof, badge: "friends5"),
+        Gear(id: "siren", he: "סירנה", en: "Siren", place: .roof, badge: "shared10"),
+        Gear(id: "taxi", he: "שלט מונית", en: "Taxi sign", place: .roof, badge: "world8"),
+        Gear(id: "crown", he: "כתר", en: "Crown", place: .roof, badge: "plat1"),
+        Gear(id: "flames", he: "להבות", en: "Flames", place: .tail, badge: "streak7"),
+        Gear(id: "flag", he: "דגל מרוץ", en: "Race flag", place: .tail, badge: "points10000"),
+        Gear(id: "balloons", he: "בלונים", en: "Balloons", place: .tail, badge: "shared50"),
+        Gear(id: "cloud", he: "ענן גשם", en: "Rain cloud", place: .sky, badge: "badluck"),
+        Gear(id: "glow", he: "ניאון", en: "Neon glow", place: .under, badge: "night")
+    ]
+
+    static func named(_ id: String) -> Gear? { all.first { $0.id == id } }
+    static func from(badge: String) -> Gear? { all.first { $0.badge == badge } }
+}
+
+extension SideCar {
+    /// Where things sit on each car: on the roof, on the bonnet, and at the tail.
+    private var spots: (roof: CGPoint, front: CGPoint, tail: CGPoint) {
+        switch style.kind {
+        case .truck: return (CGPoint(x: 72, y: 20), CGPoint(x: 168, y: 40), CGPoint(x: 14, y: 84))
+        case .vespa: return (CGPoint(x: 74, y: 54), CGPoint(x: 155, y: 34), CGPoint(x: 30, y: 82))
+        case .old: return (CGPoint(x: 111, y: 42), CGPoint(x: 186, y: 70), CGPoint(x: 9, y: 84))
+        case .hatchback: return (CGPoint(x: 108, y: 38), CGPoint(x: 191, y: 67), CGPoint(x: 13, y: 84))
+        case .sports: return (CGPoint(x: 126, y: 53), CGPoint(x: 190, y: 74), CGPoint(x: 6, y: 90))
+        case .formula: return (CGPoint(x: 112, y: 58), CGPoint(x: 172, y: 78), CGPoint(x: 26, y: 88))
+        case .rocket: return (CGPoint(x: 110, y: 58), CGPoint(x: 158, y: 58), CGPoint(x: 42, y: 75))
+        }
+    }
+
+    private func oval(_ ctx: inout GraphicsContext, _ rect: CGRect, _ color: Color) {
+        ctx.fill(Path(ellipseIn: rect), with: .color(color))
+    }
+
+    /// Light on the road; drawn before the car.
+    private func glow(_ ctx: inout GraphicsContext) {
+        oval(&ctx, CGRect(x: 0, y: 98, width: 220, height: 30), Color(red: 0.20, green: 0.90, blue: 1.0).opacity(0.22))
+        oval(&ctx, CGRect(x: 16, y: 104, width: 188, height: 18), Color(red: 0.20, green: 0.90, blue: 1.0).opacity(0.55))
+    }
+
+    private func accessory(_ id: String, _ ctx: inout GraphicsContext) {
+        let r = spots.roof, f = spots.front, b = spots.tail
+        let gold = Color(red: 0.98, green: 0.78, blue: 0.10)
+        let red = Color(red: 0.90, green: 0.20, blue: 0.20)
+        switch id {
+        case "crown":
+            fill(&ctx, [p(r.x - 17, r.y), p(r.x - 19, r.y - 19), p(r.x - 9, r.y - 10), p(r.x, r.y - 24), p(r.x + 9, r.y - 10), p(r.x + 19, r.y - 19), p(r.x + 17, r.y)], gold)
+            dot(&ctx, p(r.x - 9, r.y - 5), 2.5, red)
+            dot(&ctx, p(r.x, r.y - 5), 2.5, glass)
+            dot(&ctx, p(r.x + 9, r.y - 5), 2.5, red)
+        case "surf":
+            box(&ctx, CGRect(x: r.x - 18, y: r.y - 6, width: 4, height: 7), 1, Color(white: 0.15))
+            box(&ctx, CGRect(x: r.x + 14, y: r.y - 6, width: 4, height: 7), 1, Color(white: 0.15))
+            oval(&ctx, CGRect(x: r.x - 48, y: r.y - 15, width: 96, height: 11), Color(red: 0.98, green: 0.95, blue: 0.85))
+            box(&ctx, CGRect(x: r.x - 40, y: r.y - 11, width: 80, height: 3), 1, Color(red: 0.10, green: 0.65, blue: 0.75))
+        case "siren":
+            oval(&ctx, CGRect(x: r.x - 22, y: r.y - 24, width: 44, height: 28), Color(red: 0.30, green: 0.55, blue: 1.0).opacity(0.25))
+            box(&ctx, CGRect(x: r.x - 13, y: r.y - 15, width: 13, height: 13), 4, red)
+            box(&ctx, CGRect(x: r.x, y: r.y - 15, width: 13, height: 13), 4, Color(red: 0.20, green: 0.45, blue: 1.0))
+            box(&ctx, CGRect(x: r.x - 17, y: r.y - 4, width: 34, height: 5), 1, Color(white: 0.2))
+        case "taxi":
+            box(&ctx, CGRect(x: r.x - 20, y: r.y - 17, width: 40, height: 17), 3, gold)
+            for i in 0..<4 {
+                box(&ctx, CGRect(x: r.x - 16 + CGFloat(i) * 8, y: r.y - 13 + (i % 2 == 0 ? 0 : 5), width: 8, height: 5), 0, Color(white: 0.1))
+            }
+        case "duck":
+            oval(&ctx, CGRect(x: f.x - 12, y: f.y - 13, width: 23, height: 14), Color(red: 1.0, green: 0.85, blue: 0.15))
+            dot(&ctx, p(f.x + 6, f.y - 17), 7, Color(red: 1.0, green: 0.85, blue: 0.15))
+            fill(&ctx, [p(f.x + 11, f.y - 20), p(f.x + 20, f.y - 16), p(f.x + 11, f.y - 13)], Color(red: 0.95, green: 0.50, blue: 0.10))
+            dot(&ctx, p(f.x + 8, f.y - 19), 1.5, Color(white: 0.1))
+        case "flames":
+            let flicker = CGFloat(abs(sin(turn * 9)))
+            fill(&ctx, [p(b.x, b.y - 8), p(b.x - 32 - flicker * 6, b.y), p(b.x, b.y + 8)], Color(red: 1.0, green: 0.45, blue: 0.10))
+            fill(&ctx, [p(b.x, b.y - 4), p(b.x - 18 - flicker * 5, b.y), p(b.x, b.y + 4)], Color(red: 1.0, green: 0.92, blue: 0.45))
+        case "flag":
+            box(&ctx, CGRect(x: b.x + 4, y: b.y - 78, width: 3, height: 74), 1, Color(white: 0.6))
+            box(&ctx, CGRect(x: b.x - 32, y: b.y - 78, width: 36, height: 24), 0, Color(white: 0.96))
+            for row in 0..<4 {
+                for column in 0..<6 where (row + column) % 2 == 0 {
+                    box(&ctx, CGRect(x: b.x - 32 + CGFloat(column) * 6, y: b.y - 78 + CGFloat(row) * 6, width: 6, height: 6), 0, Color(white: 0.1))
+                }
+            }
+        case "balloons":
+            for (dx, dy, color) in [(CGFloat(-16), CGFloat(-74), red), (6, -88, gold), (22, -72, Color(red: 0.20, green: 0.55, blue: 0.95))] {
+                var string = Path()
+                string.move(to: p(b.x + 6, b.y - 8))
+                string.addLine(to: p(b.x + dx, b.y + dy))
+                ctx.stroke(string, with: .color(Color(white: 0.7)), lineWidth: 1.2)
+                oval(&ctx, CGRect(x: b.x + dx - 11, y: b.y + dy - 14, width: 22, height: 26), color)
+            }
+        case "cloud":
+            let y = r.y - 52
+            for i in 0..<4 {
+                box(&ctx, CGRect(x: r.x - 20 + CGFloat(i) * 13, y: y + 17 + CGFloat(i % 2) * 5, width: 2.5, height: 8), 1, Color(red: 0.35, green: 0.65, blue: 1.0))
+            }
+            oval(&ctx, CGRect(x: r.x - 32, y: y - 4, width: 36, height: 20), Color(white: 0.62))
+            oval(&ctx, CGRect(x: r.x - 16, y: y - 14, width: 34, height: 30), Color(white: 0.70))
+            oval(&ctx, CGRect(x: r.x + 2, y: y - 4, width: 34, height: 20), Color(white: 0.62))
+        default: break
+        }
+    }
+}
+
+/// The accessories under the garage: earned ones can be put on and taken off, the rest say what gives them.
+struct GearPicker: View {
+    @EnvironmentObject private var store: GameStore
+    @AppStorage("lang") private var lang = "he"
+    @AppStorage("carStyle") private var carStyle = "truck"
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        let earned = store.badgesEarned
+        let badges = Badges.all(for: store)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(t("אביזרים", "Accessories"))
+                .font(.subheadline.weight(.bold))
+                .foregroundColor(Theme.chalk)
+                .padding(.top, 6)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 10) {
+                ForEach(Gear.all) { item in
+                    let open = earned.contains(item.badge)
+                    let on = store.gear.contains(item.id)
+                    Button { if open { store.toggle(item) } } label: {
+                        VStack(spacing: 4) {
+                            SideCar(turn: 0, style: CarStyle.named(carStyle), gear: [item.id])
+                                .scaleEffect(0.32)
+                                .frame(width: 70, height: 42)
+                                .offset(y: 10)
+                                .opacity(open ? 1 : 0.3)
+                                .saturation(open ? 1 : 0)
+                                .frame(maxWidth: .infinity, minHeight: 72)
+                                .background(Theme.asphalt)
+                                .clipped()
+                                .overlay(Rectangle().stroke(on ? Theme.plate : Theme.line, lineWidth: on ? 3 : 1))
+                            Text(t(item.he, item.en))
+                                .font(.caption2.weight(.bold))
+                                .foregroundColor(open ? Theme.chalk : Theme.muted)
+                            if !open, let badge = badges.first(where: { $0.id == item.badge }) {
+                                Text(t(badge.heHow, badge.enHow))
+                                    .font(.caption2)
+                                    .foregroundColor(Theme.muted)
+                                    .multilineTextAlignment(.center)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
     }
 }

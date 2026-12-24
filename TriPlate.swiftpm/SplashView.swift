@@ -6,6 +6,7 @@ import SwiftUI
 struct SplashView: View {
     let done: () -> Void
     @AppStorage("carStyle") private var carStyle = "truck"
+    @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
     /// nil while downloading the latest registry numbers, then whether that worked.
     @State private var updated: Bool?
@@ -23,7 +24,7 @@ struct SplashView: View {
             let progress = min(max((elapsed - delay) / duration, 0), 1)
             let ending = min(max((elapsed - delay - duration) / outro, 0), 1)
             GeometryReader { geo in
-                LoadingScene(progress: progress, outro: ending, size: geo.size, style: CarStyle.named(carStyle))
+                LoadingScene(progress: progress, outro: ending, size: geo.size, style: CarStyle.named(carStyle), gear: store.gear)
             }
         }
         .overlay(alignment: .bottom) { status }
@@ -76,6 +77,7 @@ private struct LoadingScene: View {
     let outro: Double
     let size: CGSize
     let style: CarStyle
+    let gear: [String]
 
     var body: some View {
         let w = size.width
@@ -120,7 +122,7 @@ private struct LoadingScene: View {
 
             // About 3.5 turns (of a normal wheel) in the 1.5 s drive: slow enough
             // that the spokes don't seem to spin backwards (the wagon-wheel effect).
-            SideCar(turn: progress * 3.5, style: style)
+            SideCar(turn: progress * 3.5, style: style, gear: gear)
                 .scaleEffect(scale)
                 .position(x: carX, y: roadTop - 26 * scale)
 

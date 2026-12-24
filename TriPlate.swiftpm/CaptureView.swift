@@ -26,6 +26,8 @@ struct CaptureView: View {
     @State private var noteToken = 0
     /// A car just read that friends need, offered below the camera.
     @State private var offer: NumberOffer?
+    /// The same offer, while the player picks which friend gets it.
+    @State private var choosing: NumberOffer?
     /// Where the player last tapped to focus, shown briefly as a square.
     @State private var focusMark: CGPoint?
     @State private var factIndex = 0
@@ -131,7 +133,8 @@ struct CaptureView: View {
                         miniStat(store.streak.formatted(), "flame.fill", t("ימים ברצף", "Day streak"))
                     }
                     if let offer {
-                        OfferBox(offer: offer, send: sendNumber) { self.offer = nil }
+                        OfferBox(offer: offer, send: { sendNumber(offer, to: $0, $1) },
+                                 choose: { choosing = offer }) { self.offer = nil }
                     } else {
                         factBox
                     }
@@ -150,9 +153,16 @@ struct CaptureView: View {
             plateFlipped = false
             backDemo = false
         }
-        .task(id: "\(offer?.read.digits ?? "") \(store.celebration == nil)") {
+        .sheet(item: $choosing) { offer in
+            OfferPicker(offer: offer) { sendNumber(offer, to: $0, $1) }
+        }
+        // The camera rests while a friend is being chosen.
+        .onChange(of: choosing == nil) { closed in
+            if closed { if !drive.locked { cam.start() } } else { cam.stop() }
+        }
+        .task(id: "\(offer?.read.digits ?? "") \(store.celebration == nil) \(choosing == nil)") {
             // The offer waits for the celebration to end, then for 15 seconds.
-            guard offer != nil, store.celebration == nil else { return }
+            guard offer != nil, store.celebration == nil, choosing == nil else { return }
             try? await Task.sleep(nanoseconds: 15_000_000_000)
             if !Task.isCancelled { offer = nil }
         }
@@ -273,8 +283,7 @@ struct CaptureView: View {
         withAnimation { offer = NumberOffer(read: read, car: car, friends: matches.map(\.friend), numbers: matches.map(\.number)) }
     }
 
-    private func sendNumber(to friend: Friend, _ number: Int) {
-        guard let offer else { return }
+    private func sendNumber(_ offer: NumberOffer, to friend: Friend, _ number: Int) {
         Friends.shared.send(number, from: offer.read, car: offer.car, to: friend)
         withAnimation { self.offer = nil }
         show(t("\(GameStore.label(number)) נשלח ל\(friend.name.afterPrefix). הנקודות יגיעו אחרי האישור.",

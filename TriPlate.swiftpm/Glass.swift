@@ -28,6 +28,7 @@ extension Notification.Name {
 
 struct GlassTabBar: View {
     @Binding var tab: Int
+    @ObservedObject private var friends = Friends.shared
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
@@ -71,6 +72,12 @@ struct GlassTabBar: View {
             VStack(spacing: 3) {
                 Image(systemName: on ? icon + ".fill" : icon)
                     .font(.system(size: 21, weight: .semibold))
+                    // A friend request is waiting under the leaderboard tab.
+                    .overlay(alignment: .topTrailing) {
+                        if index == 2 && !friends.requests.isEmpty {
+                            Circle().fill(Color.red).frame(width: 9, height: 9).offset(x: 5, y: -3)
+                        }
+                    }
                 Text(title)
                     .font(.caption2.weight(on ? .bold : .medium))
                 Circle()
@@ -297,20 +304,21 @@ struct RareTierCounts: View {
     var body: some View {
         let t = Wording(he: lang == "he")
         let counts = given ?? RareTierCounts.counts(cards)
-        let tiers: [(RareTier, String)] = [(.legendary, "crown.fill"), (.veryRare, "diamond.fill"), (.rare, "star.fill"), (.uncommon, "circle.fill")]
-        return HStack(spacing: 8) {
+        let tiers = [RareTier.legendary, .veryRare, .rare, .uncommon].map { ($0, $0.icon) }
+        return HStack(spacing: 6) {
             ForEach(tiers, id: \.0.rawValue) { entry in
                 HStack(spacing: 4) {
                     Image(systemName: entry.1)
                         .font(.system(size: 10, weight: .bold))
                         .foregroundColor(entry.0 == .legendary ? Theme.plate : Theme.muted)
-                    Text(verbatim: String(counts[entry.0] ?? 0))
+                    // Three digits would push the number off a narrow row.
+                    Text(verbatim: (counts[entry.0] ?? 0) > 99 ? "99+" : String(counts[entry.0] ?? 0))
                         .font(.caption.weight(.heavy))
                         .monospacedDigit()
                         .fixedSize()
                         .foregroundColor((counts[entry.0] ?? 0) > 0 ? Theme.chalk : Theme.muted)
                 }
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 7)
                 .padding(.vertical, 4)
                 .background(Capsule().fill(Theme.asphalt.opacity(0.6)))
                 .accessibilityLabel(t("\(t(entry.0.he, entry.0.en)): \(counts[entry.0] ?? 0)", "\(entry.0.en): \(counts[entry.0] ?? 0)"))

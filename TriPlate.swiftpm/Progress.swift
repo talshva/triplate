@@ -4,12 +4,18 @@ import SwiftUI
 
 /// A milestone the player can earn.
 struct Badge: Identifiable {
+    enum Group: Int, CaseIterable { case finds, rare, friends, habit, points, special }
+
     let id: String
+    let group: Group
     let icon: String
     let he: String
     let en: String
     let heHow: String
     let enHow: String
+    /// How far the player got, for badges that count something.
+    let now: Int
+    let goal: Int
     let earned: Bool
 }
 
@@ -28,20 +34,86 @@ enum Badges {
         (1000, "trophy.fill", "סיבוב שלם", "Full lap")
     ]
 
-    static func all(for store: GameStore) -> [Badge] {
-        let finds = store.totalFinds
-        var list = findSteps.map { step in
-            Badge(id: "finds\(step.count)", icon: step.icon, he: step.he, en: step.en,
-                  heHow: "\(step.count) מציאות", enHow: "\(step.count) finds",
-                  earned: step.count == 1000 ? store.laps > 0 : finds >= step.count)
+    static func title(_ group: Badge.Group) -> (he: String, en: String) {
+        switch group {
+        case .finds: return ("ציד", "Hunting")
+        case .rare: return ("נדירות", "Rare plates")
+        case .friends: return ("חברים", "Friends")
+        case .habit: return ("התמדה", "Dedication")
+        case .points: return ("נקודות", "Points")
+        case .special: return ("מיוחדים", "Special")
         }
-        let rares = store.cards.filter { $0.rareHe != nil }.count
-        list.append(Badge(id: "rare1", icon: "sparkles", he: "נדירה ראשונה", en: "First rare",
-                          heHow: "לוחית נדירה אחת", enHow: "One rare plate", earned: rares >= 1))
-        list.append(Badge(id: "rare5", icon: "wand.and.stars", he: "אספן נדירות", en: "Rare collector",
-                          heHow: "5 לוחיות נדירות", enHow: "5 rare plates", earned: rares >= 5))
-        list.append(Badge(id: "streak7", icon: "flame.fill", he: "שבוע ברצף", en: "Week streak",
-                          heHow: "מציאה כל יום, 7 ימים", enHow: "A find a day for 7 days", earned: store.bestStreak >= 7))
+    }
+
+    static func all(for store: GameStore) -> [Badge] {
+        let known = store.badgesEarned
+        var list: [Badge] = []
+        func add(_ id: String, _ group: Badge.Group, _ icon: String, _ he: String, _ en: String,
+                 _ heHow: String, _ enHow: String, _ now: Int, _ goal: Int) {
+            list.append(Badge(id: id, group: group, icon: icon, he: he, en: en, heHow: heHow, enHow: enHow,
+                              now: min(now, goal), goal: goal, earned: now >= goal || known.contains(id)))
+        }
+
+        // Only what the player found alone: numbers from friends don't count.
+        let finds = store.cards.filter { $0.number != nil && $0.from == nil }
+        for step in findSteps {
+            add("finds\(step.count)", .finds, step.icon, step.he, step.en, "\(step.count) מציאות", "\(step.count) finds",
+                step.count == 1000 && store.laps > 0 ? 1000 : min(finds.count, step.count == 1000 ? 999 : finds.count), step.count)
+        }
+
+        // Rare plates: how many, and whole tiers of the album.
+        let rares = store.cards.filter { $0.rareHe != nil }
+        add("rare1", .rare, "sparkles", "נדירה ראשונה", "First rare", "לוחית נדירה אחת", "One rare plate", rares.count, 1)
+        add("rare5", .rare, "wand.and.stars", "אספן נדירות", "Rare collector", "5 לוחיות נדירות", "5 rare plates", rares.count, 5)
+        add("rare25", .rare, "shippingbox.fill", "מוזיאון", "Museum", "25 לוחיות נדירות", "25 rare plates", rares.count, 25)
+        let counts = RareTierCounts.counts(rares)
+        add("gold1", .rare, "diamond.fill", "זהב ראשון", "First gold", "לוחית זהב אחת", "One gold plate", counts[.veryRare] ?? 0, 1)
+        add("plat1", .rare, "crown.fill", "פלטינום ראשון", "First platinum", "לוחית פלטינום אחת", "One platinum plate", counts[.legendary] ?? 0, 1)
+        let found = Set(RareShelf.byKind(rares).keys)
+        for (tier, id) in [(RareTier.uncommon, "allBronze"), (.rare, "allSilver"), (.veryRare, "allGold"), (.legendary, "allPlat")] {
+            let kinds = PlateLogic.kinds.filter { RareTier.of($0) == tier && ($0.points >= 20 || $0.he == "רכב ותיק") }.map(\.he)
+            add(id, .rare, tier.icon, "כל ה\(tier.he)", "All \(tier.en.lowercased())", "כל \(kinds.count) סוגי ה\(tier.he)",
+                "All \(kinds.count) \(tier.en.lowercased()) kinds", kinds.filter(found.contains).count, max(kinds.count, 1))
+        }
+
+        add("friend1", .friends, "person.2.fill", "לא לבד", "Not alone", "חבר אחד", "One friend", store.mostFriends, 1)
+        add("friends5", .friends, "person.3.fill", "חבורה", "The gang", "5 חברים", "5 friends", store.mostFriends, 5)
+        add("friends15", .friends, "car.2.fill", "שיירה", "Convoy", "15 חברים", "15 friends", store.mostFriends, 15)
+        add("shared10", .friends, "gift.fill", "יד רחבה", "Generous", "10 מספרים לחברים", "10 numbers to friends", store.sharedCount, 10)
+        add("shared50", .friends, "paperplane.fill", "דוור", "Postman", "50 מספרים לחברים", "50 numbers to friends", store.sharedCount, 50)
+        add("shared100", .friends, "heart.fill", "חבר אמת", "True friend", "100 מספרים לחברים", "100 numbers to friends", store.sharedCount, 100)
+
+        add("streak7", .habit, "flame.fill", "שבוע ברצף", "Week streak", "מציאה כל יום, 7 ימים", "A find a day for 7 days", store.bestStreak, 7)
+        add("streak30", .habit, "calendar", "חודש ברצף", "Month streak", "מציאה כל יום, 30 יום", "A find a day for 30 days", store.bestStreak, 30)
+        add("day5", .habit, "hare.fill", "יום טוב", "Good day", "5 מציאות ביום", "5 finds in a day", store.bestDay, 5)
+        add("day10", .habit, "bolt.fill", "יום מטורף", "Crazy day", "10 מציאות ביום", "10 finds in a day", store.bestDay, 10)
+        let dates = finds.map(\.date).sorted()
+        let hot = dates.indices.contains { $0 >= 2 && dates[$0].timeIntervalSince(dates[$0 - 2]) <= 3_600 }
+        add("hot3", .habit, "timer", "על הגל", "On a roll", "3 מציאות בשעה", "3 finds in an hour", hot ? 1 : 0, 1)
+
+        for (points, icon, he, en) in [(1_000, "star.circle.fill", "אלף ראשון", "First thousand"), (10_000, "banknote.fill", "חיסכון", "Savings"),
+                                       (50_000, "briefcase.fill", "עשיר", "Wealthy"), (100_000, "building.columns.fill", "הבנק", "The bank")] {
+            add("points\(points)", .points, icon, he, en, "\(points.formatted()) נקודות", "\(points.formatted()) points", store.points, points)
+        }
+
+        let calendar = Calendar.current
+        let hours = finds.map { calendar.component(.hour, from: $0.date) }
+        let cars = finds.filter { !$0.make.isEmpty }.map { MakeName.parts($0.make, model: $0.model) }
+        let sameBrand = Dictionary(grouping: cars, by: { $0.brand }).values.map { $0.count }.max() ?? 0
+        let numbers = Set(finds.compactMap { $0.number.flatMap { Int($0) } })
+        let year = calendar.component(.year, from: Date())
+        add("badluck", .special, "cloud.rain.fill", "חוסר מזל", "Bad luck", "5 רכבים עם אותו מספר, לפני שמצאתם את הבא",
+            "5 cars with the same number before finding the next", store.hadBadLuck ? 5 : store.lastSeen, 5)
+        add("night", .special, "moon.stars.fill", "ינשוף", "Night owl", "מציאה בין חצות ל-5", "A find between midnight and 5", hours.contains { $0 < 5 } ? 1 : 0, 1)
+        add("early", .special, "sunrise.fill", "ציפור מוקדמת", "Early bird", "מציאה בין 5 ל-7", "A find between 5 and 7", hours.contains { (5..<7).contains($0) } ? 1 : 0, 1)
+        add("brand10", .special, "heart.circle.fill", "נאמן למותג", "Brand loyal", "10 רכבים מאותו יצרן", "10 cars of one make", sameBrand, 10)
+        add("world8", .special, "globe", "מסביב לעולם", "Around the world", "רכבים מ-8 מדינות", "Cars from 8 countries", Set(cars.compactMap { $0.country }).count, 8)
+        add("colors10", .special, "paintpalette.fill", "קשת בענן", "Rainbow", "10 צבעי רכב", "10 car colours", Set(finds.map(\.color).filter { !$0.isEmpty }).count, 10)
+        add("hard10", .special, "mountain.2.fill", "אגוז קשה", "Tough nut", "10 מספרים קשים מאוד", "10 very hard numbers", numbers.filter { NumberStats.difficulty($0) == 5 }.count, 10)
+        add("gaps10", .special, "puzzlepiece.fill", "סוגר פינות", "No loose ends", "השלמת 10 מספרים שדילגתם עליהם", "Fill in 10 skipped numbers", finds.filter { $0.recovered == true }.count, 10)
+        add("new", .special, "key.fill", "חדש מהניילון", "Fresh off the lot", "רכב משנת הייצור הנוכחית", "A car made this year", finds.contains { ($0.year ?? 0) >= year } ? 1 : 0, 1)
+        add("agent", .special, "eyeglasses", "הסוכן", "The agent", "מציאת 007", "Find 007", numbers.contains(7) ? 1 : 0, 1)
+        add("jackpot", .special, "dollarsign.circle.fill", "שבע שבע שבע", "Lucky sevens", "מציאת 777", "Find 777", numbers.contains(777) ? 1 : 0, 1)
         return list
     }
 
@@ -59,34 +131,60 @@ struct BadgesView: View {
         let badges = Badges.all(for: store)
         let t = Wording(he: lang == "he")
         return VStack(alignment: .leading, spacing: 12) {
-            Text(t("\(badges.filter { $0.earned }.count) מתוך \(badges.count) הישגים", "\(badges.filter { $0.earned }.count) of \(badges.count) badges"))
+            Text(t("\(badges.filter { $0.earned }.count) מתוך \(badges.count) הישגים · אביזרים שהרווחתם מחכים במוסך, בהגדרות",
+                   "\(badges.filter { $0.earned }.count) of \(badges.count) badges · accessories you earn wait in the garage, in Settings"))
                 .font(.subheadline)
                 .foregroundColor(Theme.muted)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                ForEach(badges) { badge in
-                    VStack(spacing: 6) {
-                        Image(systemName: badge.earned ? badge.icon : "lock.fill")
-                            .font(.system(size: 24, weight: .bold))
-                            .foregroundColor(badge.earned ? Theme.ink : Theme.muted)
-                            .frame(width: 52, height: 52)
-                            .background(badge.earned ? Theme.plate : Theme.panel)
-                            .overlay(Rectangle().stroke(badge.earned ? Theme.ink : Theme.line, lineWidth: 2))
-                        Text(lang == "he" ? badge.he : badge.en)
-                            .font(.caption.weight(.bold))
-                            .foregroundColor(badge.earned ? Theme.chalk : Theme.muted)
-                            .multilineTextAlignment(.center)
-                        Text(lang == "he" ? badge.heHow : badge.enHow)
-                            .font(.caption2)
-                            .foregroundColor(Theme.muted)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(Theme.panel)
-                    .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(Badge.Group.allCases, id: \.rawValue) { group in
+                let title = Badges.title(group)
+                Text(t(title.he, title.en))
+                    .font(.headline)
+                    .foregroundColor(Theme.chalk)
+                    .padding(.top, 6)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 10) {
+                    ForEach(badges.filter { $0.group == group }) { badge in cell(badge, t) }
                 }
             }
         }
+    }
+
+    private func cell(_ badge: Badge, _ t: Wording) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: badge.icon)
+                .font(.system(size: 22, weight: .bold))
+                .foregroundColor(badge.earned ? Theme.ink : Theme.muted)
+                .frame(width: 50, height: 50)
+                .background(badge.earned ? Theme.plate : Theme.asphalt)
+                .overlay(Rectangle().stroke(badge.earned ? Theme.ink : Theme.line, lineWidth: 2))
+            Text(t(badge.he, badge.en))
+                .font(.caption.weight(.bold))
+                .foregroundColor(badge.earned ? Theme.chalk : Theme.muted)
+                .multilineTextAlignment(.center)
+            Text(t(badge.heHow, badge.enHow))
+                .font(.caption2)
+                .foregroundColor(Theme.muted)
+                .multilineTextAlignment(.center)
+            if !badge.earned && badge.goal > 1 {
+                Text("\(badge.now.formatted())/\(badge.goal.formatted())")
+                    .font(.caption2.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundColor(Theme.chalk)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            if let gear = Gear.from(badge: badge.id) {
+                Label(t(gear.he, gear.en), systemImage: "gift.fill")
+                    .font(.caption2.weight(.bold))
+                    .foregroundColor(badge.earned ? Theme.go : Theme.plate)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 150, alignment: .top)
+        .background(Theme.panel)
+        .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
     }
 }
 

@@ -76,6 +76,17 @@ final class GameStore: ObservableObject {
         var skipped: [Int]?
         /// Numbers sent to friends and not answered yet. Optional for older saves.
         var outbox: [SentNumber]?
+        // All optional, so that older saves still load.
+        /// Badges already earned: they stay earned, and only new ones are announced.
+        var badges: [String]?
+        /// Accessories on the car, at most one per place.
+        var gear: [String]?
+        /// Numbers friends accepted from this player.
+        var shared: Int?
+        /// The most friends at one time.
+        var friends: Int?
+        /// Five different cars showed the same number while the next one was being hunted.
+        var badLuck: Bool?
     }
 
     @Published private(set) var saved: Saved
@@ -217,6 +228,7 @@ final class GameStore: ObservableObject {
                 saved.lastCars.append(car)
             }
             out.lastSeen = saved.lastCars.count
+            if saved.lastCars.count >= 5 { saved.badLuck = true }
         }
 
         if let rare = rarity {
@@ -250,8 +262,41 @@ final class GameStore: ObservableObject {
 
     var outbox: [SentNumber] { saved.outbox ?? [] }
 
-    /// Numbers of this player's wall that came from friends, over all laps.
-    var receivedCount: Int { cards.filter { $0.from != nil }.count }
+    /// Numbers friends accepted from this player.
+    var sharedCount: Int { saved.shared ?? 0 }
+    var mostFriends: Int { saved.friends ?? 0 }
+
+    func noteFriends(_ count: Int) {
+        guard count > mostFriends else { return }
+        saved.friends = count
+        save()
+    }
+
+    // MARK: Badges and accessories
+
+    var badgesEarned: Set<String> { Set(saved.badges ?? []) }
+    var hadBadLuck: Bool { saved.badLuck ?? false }
+
+    /// Records badges earned since the last look, and returns them.
+    func collectBadges() -> [Badge] {
+        let new = Badges.all(for: self).filter { $0.earned && !badgesEarned.contains($0.id) }
+        guard !new.isEmpty else { return [] }
+        saved.badges = (saved.badges ?? []) + new.map(\.id)
+        save()
+        return new
+    }
+
+    var gear: [String] { saved.gear ?? [] }
+
+    /// Puts an accessory on or takes it off; a new one replaces whatever was in its place.
+    func toggle(_ item: Gear) {
+        if gear.contains(item.id) {
+            saved.gear = gear.filter { $0 != item.id }
+        } else {
+            saved.gear = gear.filter { Gear.named($0)?.place != item.place } + [item.id]
+        }
+        save()
+    }
 
     func needs(_ number: Int) -> Bool { number == saved.target || skipped.contains(number) }
 
@@ -277,6 +322,7 @@ final class GameStore: ObservableObject {
         if accepted {
             let worth = GameStore.findPoints(sent.number)
             saved.points += worth
+            saved.shared = sharedCount + 1
             paid = worth
         } else {
             saved.findCars.removeAll { $0 == sent.car }

@@ -114,6 +114,13 @@ struct DevLabSection: View {
                 labButton(t("מספר מחבר", "Number from friend")) { close(); Friends.shared.labGift() }
             }
 
+            labButton(t("הרבה שחקנים: 99 בטבלה, 40 חברים", "Crowd: 99 on the board, 40 friends")) {
+                close()
+                lab.registry = .found
+                Online.shared.labFill()
+                Friends.shared.labCrowd()
+            }
+
             Text(t("כניסה מחדש", "First launch"))
                 .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
             HStack {

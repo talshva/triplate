@@ -10,85 +10,53 @@ struct FriendsSection: View {
     @State private var copied = false
     @State private var answer: Friends.Line?
     @State private var removing: Friend?
+    @State private var search = ""
+    @State private var adding = false
 
     var body: some View {
         let t = Wording(he: lang == "he")
         return VStack(alignment: .leading, spacing: 14) {
-            Text(t("כשהמצלמה קוראת רכב עם מספר שחסר לחבר, אפשר לשלוח לו אותו. החבר מקבל את המספר, ואתם את הנקודות.",
-                   "When the camera reads a car with a number a friend needs, you can send it. They get the number, you get the points."))
-                .font(.subheadline)
-                .foregroundColor(Theme.chalk.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
-
-            box {
-                Text(t("הקוד שלי", "My code"))
-                    .font(.headline)
-                    .foregroundColor(Theme.chalk)
-                HStack {
-                    Button {
-                        UIPasteboard.general.string = friends.code
-                        copied = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Text(friends.code ?? "······")
-                                .font(.system(size: 28, weight: .heavy, design: .monospaced))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                                .font(.system(size: 16, weight: .bold))
-                        }
-                        .foregroundColor(Theme.plate)
-                        .environment(\.layoutDirection, .leftToRight)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(friends.code == nil)
-                    .accessibilityLabel(t("העתקת הקוד", "Copy the code"))
-                    Spacer()
-                    if let code = friends.code {
-                        ShareLink(item: t("בואו נצוד לוחיות ביחד ב-TriPlate! לחצו כדי להוסיף אותי:\n\(Friends.inviteLink(code))",
-                                          "Let's hunt plates together in TriPlate! Tap to add me:\n\(Friends.inviteLink(code))")) {
-                            Label(t("הזמנה", "Invite"), systemImage: "square.and.arrow.up")
-                                .font(.headline)
-                                .foregroundColor(Theme.ink)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(Theme.plate)
-                        }
-                    }
-                }
-            }
-
-            box {
-                Text(t("הוספת חבר", "Add a friend"))
-                    .font(.headline)
-                    .foregroundColor(Theme.chalk)
-                HStack {
-                    TextField(t("קוד של חבר", "Friend's code"), text: $typed)
-                        .font(.system(size: 18, weight: .bold, design: .monospaced))
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                        .foregroundColor(Theme.chalk)
-                        .padding(10)
-                        .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
-                        .onSubmit(add)
-                    Button(t("הוספה", "Add"), action: add)
+            if !friends.requests.isEmpty {
+                box {
+                    Text(t("בקשות חברות", "Friend requests"))
                         .font(.headline)
-                        .foregroundColor(Theme.plate)
-                        .disabled(typed.isEmpty || friends.adding)
-                }
-                if let answer {
-                    Text(t(answer.he, answer.en))
-                        .font(.footnote.weight(.semibold))
-                        .foregroundColor(answer.good ? Theme.go : Theme.chalk)
+                        .foregroundColor(Theme.chalk)
+                    ForEach(friends.requests) { player in request(player, t) }
                 }
             }
+            // With a few friends already, the list comes first and adding folds into one button.
+            if friends.list.count >= 4 {
+                Button { withAnimation(.easeInOut(duration: 0.2)) { adding.toggle() } } label: {
+                    HStack {
+                        Label(t("הוספת חבר והקוד שלי", "Add a friend, and my code"), systemImage: "person.badge.plus")
+                        Spacer()
+                        Image(systemName: adding ? "chevron.up" : "chevron.down")
+                    }
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(Theme.plate)
+                    .padding(12)
+                    .background(Theme.panel)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            if adding || friends.list.count < 4 { addSection(t) }
 
             if friends.list.isEmpty {
                 Text(t("עוד אין חברים. שלחו למישהו את הקוד שלכם.", "No friends yet. Send someone your code."))
                     .font(.footnote)
                     .foregroundColor(Theme.muted)
             }
-            ForEach(friends.list) { friend in row(friend, t) }
+            if friends.list.count > 8 {
+                TextField(t("חיפוש חבר", "Find a friend"), text: $search)
+                    .autocorrectionDisabled()
+                    .foregroundColor(Theme.chalk)
+                    .padding(10)
+                    .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+            }
+            LazyVStack(spacing: 8) {
+                ForEach(friends.list.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }) { friend in row(friend, t) }
+            }
         }
         .confirmationDialog(t("להסיר את \(removing?.name ?? "")?", "Remove \(removing?.name ?? "")?"),
                             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -107,6 +75,104 @@ struct FriendsSection: View {
             let result = await friends.add(code)
             answer = result
             if result.good { typed = "" }
+        }
+    }
+
+    @ViewBuilder
+    private func addSection(_ t: Wording) -> some View {
+        Text(t("כשהמצלמה קוראת רכב עם מספר שחסר לחבר, אפשר לשלוח לו אותו. החבר מקבל את המספר, ואתם את הנקודות.",
+               "When the camera reads a car with a number a friend needs, you can send it. They get the number, you get the points."))
+            .font(.subheadline)
+            .foregroundColor(Theme.chalk.opacity(0.85))
+            .fixedSize(horizontal: false, vertical: true)
+
+        box {
+            Text(t("הקוד שלי", "My code"))
+                .font(.headline)
+                .foregroundColor(Theme.chalk)
+            HStack {
+                Button {
+                    UIPasteboard.general.string = friends.code
+                    copied = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(friends.code ?? "······")
+                            .font(.system(size: 28, weight: .heavy, design: .monospaced))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 16, weight: .bold))
+                    }
+                    .foregroundColor(Theme.plate)
+                    .environment(\.layoutDirection, .leftToRight)
+                }
+                .buttonStyle(.plain)
+                .disabled(friends.code == nil)
+                .accessibilityLabel(t("העתקת הקוד", "Copy the code"))
+                Spacer()
+                if let code = friends.code {
+                    ShareLink(item: t("בואו נצוד לוחיות ביחד ב-TriPlate! לחצו כדי להוסיף אותי:\n\(Friends.inviteLink(code))",
+                                      "Let's hunt plates together in TriPlate! Tap to add me:\n\(Friends.inviteLink(code))")) {
+                        Label(t("הזמנה", "Invite"), systemImage: "square.and.arrow.up")
+                            .font(.headline)
+                            .foregroundColor(Theme.ink)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Theme.plate)
+                    }
+                }
+            }
+        }
+
+        box {
+            Text(t("הוספת חבר", "Add a friend"))
+                .font(.headline)
+                .foregroundColor(Theme.chalk)
+            HStack {
+                TextField(t("קוד של חבר", "Friend's code"), text: $typed)
+                    .font(.system(size: 18, weight: .bold, design: .monospaced))
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .foregroundColor(Theme.chalk)
+                    .padding(10)
+                    .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+                    .onSubmit(add)
+                Button(t("הוספה", "Add"), action: add)
+                    .font(.headline)
+                    .foregroundColor(Theme.plate)
+                    .disabled(typed.isEmpty || friends.adding)
+            }
+            if let answer {
+                Text(t(answer.he, answer.en))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(answer.good ? Theme.go : Theme.chalk)
+            }
+        }
+    }
+
+    private func request(_ player: BoardRow, _ t: Wording) -> some View {
+        HStack(spacing: 12) {
+            // The name opens their page, to see who is asking.
+            Button { open(player) } label: {
+                Text(player.nickname)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(Theme.chalk)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button(t("אישור", "Accept")) {
+                Task { @MainActor in
+                    let result = await friends.acceptRequest(player.id)
+                    if !result.good { answer = result }
+                }
+            }
+            .font(.subheadline.weight(.bold))
+            .foregroundColor(Theme.plate)
+            Button(t("לא עכשיו", "Not now")) { friends.ignoreRequest(player.id) }
+                .font(.subheadline)
+                .foregroundColor(Theme.muted)
         }
     }
 
@@ -165,29 +231,36 @@ struct FriendsSection: View {
 }
 
 /// A car just read that friends could use.
-struct NumberOffer: Equatable {
+struct NumberOffer: Equatable, Identifiable {
     let read: PlateRead
     let car: CarInfo
     let friends: [Friend]
     let numbers: [Int]
+    var id: String { read.digits }
 
     static func == (a: NumberOffer, b: NumberOffer) -> Bool { a.read.digits == b.read.digits && a.friends == b.friends }
 }
 
 /// Takes the place of the facts box while there is something to send. The camera keeps working.
+/// One friend gets a direct button; with more, the button opens the list to choose from.
 struct OfferBox: View {
     let offer: NumberOffer
     let send: (Friend, Int) -> Void
+    let choose: () -> Void
     let close: () -> Void
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
         let t = Wording(he: lang == "he")
+        let count = offer.friends.count
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(t("יש חבר שצריך את הרכב הזה", "A friend needs this car"))
+                Text(count == 1 ? t("אחד החברים שלכם מחפש את המספר הזה!", "One of your friends is after this number!")
+                                : t("\(count) חברים מחפשים את המספר הזה!", "\(count) friends are after this number!"))
                     .font(.subheadline.weight(.heavy))
                     .foregroundColor(Theme.plate)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Spacer()
                 Button(action: close) {
                     Image(systemName: "xmark")
@@ -197,27 +270,93 @@ struct OfferBox: View {
                 }
                 .buttonStyle(.plain)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(Array(offer.friends.enumerated()), id: \.element.id) { i, friend in
-                        Button { send(friend, offer.numbers[i]) } label: {
-                            Label(t("\(GameStore.label(offer.numbers[i])) ל\(friend.name.afterPrefix)", "\(GameStore.label(offer.numbers[i])) to \(friend.name)"),
-                                  systemImage: "paperplane.fill")
-                                .font(.headline)
-                                .foregroundColor(Theme.ink)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(Theme.plate)
-                        }
-                        .buttonStyle(.plain)
-                    }
+            if count == 1, let friend = offer.friends.first, let number = offer.numbers.first {
+                Button { send(friend, number) } label: {
+                    label(t("שליחת \(GameStore.label(number)) ל\(friend.name.afterPrefix)", "Send \(GameStore.label(number)) to \(friend.name)"))
                 }
+                .buttonStyle(.plain)
+            } else {
+                Button(action: choose) { label(t("בחירת חבר", "Choose a friend")) }
+                    .buttonStyle(.plain)
             }
         }
         .padding(10)
         .frame(maxWidth: .infinity, minHeight: 88, alignment: .top)
         .background(Theme.panel, ignoresSafeAreaEdges: [])
         .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
+    }
+
+    private func label(_ text: String) -> some View {
+        Label(text, systemImage: "paperplane.fill")
+            .font(.headline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundColor(Theme.ink)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(Theme.plate)
+    }
+}
+
+/// Which friend gets the number: everyone who needs this car.
+struct OfferPicker: View {
+    let offer: NumberOffer
+    let send: (Friend, Int) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("lang") private var lang = "he"
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        return ZStack {
+            Theme.asphalt.ignoresSafeArea()
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(t("למי לשלוח?", "Who gets it?"))
+                            .font(.title2.weight(.heavy))
+                            .foregroundColor(Theme.chalk)
+                        Spacer()
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark").font(.headline).foregroundColor(Theme.muted)
+                        }
+                    }
+                    Text(t("כל רכב נשלח לחבר אחד.", "Each car goes to one friend."))
+                        .font(.footnote)
+                        .foregroundColor(Theme.muted)
+                    ForEach(Array(offer.friends.enumerated()), id: \.element.id) { i, friend in
+                        Button {
+                            send(friend, offer.numbers[i])
+                            dismiss()
+                        } label: {
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(friend.name)
+                                        .font(.headline)
+                                        .foregroundColor(Theme.chalk)
+                                        .lineLimit(1)
+                                    Text(offer.numbers[i] == friend.row?.target ? t("המספר הבא", "Next number") : t("מספר שדולג", "A skipped number"))
+                                        .font(.caption)
+                                        .foregroundColor(Theme.muted)
+                                }
+                                Spacer()
+                                NumberPlate(text: GameStore.label(offer.numbers[i]), size: 20)
+                                    .environment(\.layoutDirection, .leftToRight)
+                                Image(systemName: "paperplane.fill")
+                                    .foregroundColor(Theme.plate)
+                            }
+                            .padding(12)
+                            .background(Theme.panel)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(16)
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
     }
 }
 
@@ -335,6 +474,7 @@ struct FriendHooks: ViewModifier {
                 if playing, let news = friends.news {
                     Text(lang == "he" ? news.he : news.en)
                         .font(.headline)
+                        .multilineTextAlignment(.center)
                         .foregroundColor(Theme.ink)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
@@ -353,7 +493,23 @@ struct FriendHooks: ViewModifier {
             .onOpenURL { friends.open($0) }
             .onAppear { follow(cloud.ready) }
             .onChange(of: cloud.ready) { ready in follow(ready) }
-            .onChange(of: store.edits) { _ in friends.recheck() }
+            .onChange(of: store.edits) { _ in
+                friends.recheck()
+                announceBadges()
+            }
+            .onAppear { announceBadges() }
+    }
+
+    /// New badges, in one line. The hunting ones already show with the find itself.
+    private func announceBadges() {
+        let new = store.collectBadges().filter { $0.group != .finds }
+        guard let first = new.first else { return }
+        let gear = new.compactMap { Gear.from(badge: $0.id) }
+        let giftHe = gear.isEmpty ? "" : gear.count == 1 ? " · אביזר חדש במוסך: \(gear[0].he)" : " · \(gear.count) אביזרים חדשים במוסך"
+        let giftEn = gear.isEmpty ? "" : gear.count == 1 ? " · new accessory: \(gear[0].en)" : " · \(gear.count) new accessories"
+        friends.news = new.count == 1
+            ? Friends.Line(he: "הישג חדש: \(first.he)" + giftHe, en: "New badge: \(first.en)" + giftEn, good: true)
+            : Friends.Line(he: "\(new.count) הישגים חדשים" + giftHe, en: "\(new.count) new badges" + giftEn, good: true)
     }
 
     private func follow(_ ready: Bool) {

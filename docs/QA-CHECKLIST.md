@@ -134,3 +134,10 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 
 ## 13. First-run permissions
 New install: after the terms one screen explains camera and motion; one tap brings up both iOS questions, then the guide.
+
+## 14. Profiles, requests, badges, accessories
+| Check | How |
+|---|---|
+| Long lists | Test lab → "הרבה שחקנים": scroll the board and the friends list, search a friend, open a player, switch the four tiers. Fake-read `12-345-90` → "בחירת חבר". Restart the app to clear |
+| Request | On a player who isn't a friend: "שליחת בקשת חברות" → the other phone gets a red dot on the board tab → accept → friends on both |
+| Accessories | Settings → garage: put on a duck; it shows on the opening screen, on your page and, on another phone, on your public page |

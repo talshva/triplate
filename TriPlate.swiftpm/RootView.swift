@@ -112,9 +112,7 @@ struct RootView: View {
             }
         }
         // Keep the online board row up to date (only when the player joined it).
-        .onChange(of: store.target) { _ in publishOnline() }
-        .onChange(of: store.laps) { _ in publishOnline() }
-        .onChange(of: store.cards.count) { _ in publishOnline() }
+        .onChange(of: store.edits) { _ in publishOnline() }
         .onChange(of: nickname) { _ in publishOnline() }
         .onChange(of: carStyle) { _ in publishOnline() }
         .onChange(of: introSeen) { seen in
