@@ -7,6 +7,10 @@ on:
     branches: [main]
     paths: ["TriPlate.swiftpm/**", "TriPlate.xcodeproj/**", "TriPlateTests/**", "TriPlateUITests/**", "TriPlate-Info.plist", ".github/workflows/tests.yml"]
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Which kind of Mac (macos-15 usually starts sooner than macos-26)
+        default: macos-15
 
 permissions:
   contents: read
@@ -17,7 +21,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac || 'macos-15' }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +32,8 @@ jobs:
           restore-keys: packages-
       - name: Choose a simulator
         run: |
+          newest=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$newest" ] && sudo xcode-select -s "$newest"
           xcodebuild -version
           id=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
