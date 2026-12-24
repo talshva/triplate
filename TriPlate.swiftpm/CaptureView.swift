@@ -263,6 +263,7 @@ struct CaptureView: View {
             PlateCrops.save(crop, for: id)
         }
         if let cardID = outcome.cardID {
+            Places.shared.note(cardID)
             // The celebration takes over; the camera resumes when it closes.
             if let info = info { store.attach(info, to: cardID) }
             return

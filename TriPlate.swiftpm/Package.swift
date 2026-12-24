@@ -30,6 +30,7 @@ let package = Package(
             ],
             capabilities: [
                 .camera(purposeString: "TriPlate reads licence plates with the camera. Small photos of rare plates are kept for your album, and shown to other players only if you join the online board."),
+                .locationWhenInUse(purposeString: "TriPlate shows where you found each plate on your private map. The places stay on your phone."),
                 .motion(purposeString: "TriPlate pauses the camera while you are driving, unless you confirm you are a passenger.")
             ]
         )

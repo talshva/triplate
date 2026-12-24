@@ -429,6 +429,7 @@ final class GameStore: ObservableObject {
 
     func reset() {
         PlateCrops.deleteAll()
+        Places.shared.deleteAll()
         UserDefaults.standard.removeObject(forKey: "plateFlipShown")
         saved = Saved()
         save()

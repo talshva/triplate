@@ -459,6 +459,7 @@ struct FriendHooks: ViewModifier {
     @ObservedObject private var friends = Friends.shared
     @ObservedObject private var cloud = CloudSave.shared
     @ObservedObject private var online = Online.shared
+    @ObservedObject private var places = Places.shared
     @AppStorage("lang") private var lang = "he"
 
     init(store: GameStore, playing: Bool) {
@@ -503,6 +504,8 @@ struct FriendHooks: ViewModifier {
                 friends.recheck()
                 announceBadges()
             }
+            // A town's name arrives a moment after the find.
+            .onChange(of: places.all) { _ in announceBadges() }
             .onAppear { announceBadges() }
     }
 

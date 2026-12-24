@@ -102,6 +102,15 @@ enum Badges {
         let sameBrand = Dictionary(grouping: cars, by: { $0.brand }).values.map { $0.count }.max() ?? 0
         let numbers = Set(finds.compactMap { $0.number.flatMap { Int($0) } })
         let year = calendar.component(.year, from: Date())
+        // From the private map: only the badge itself is ever counted on the board, never the towns.
+        let spots = store.cards.filter { $0.from == nil }.compactMap { Places.shared.place(of: $0) }
+        let towns = Set(spots.compactMap(\.city).filter { !$0.isEmpty }).count
+        add("towns3", .special, "map.fill", "יוצאים מהשכונה", "Out of the neighbourhood", "מציאות ב-3 ערים, עם המפה", "Finds in 3 towns, with the map", towns, 3)
+        add("towns10", .special, "signpost.right.fill", "מטיילים", "Travellers", "מציאות ב-10 ערים, עם המפה", "Finds in 10 towns, with the map", towns, 10)
+        add("towns25", .special, "suitcase.fill", "מכירים את הארץ", "Know the land", "מציאות ב-25 ערים, עם המפה", "Finds in 25 towns, with the map", towns, 25)
+        let ends = (spots.contains { $0.lat > 32.8 } ? 1 : 0) + (spots.contains { $0.lat < 31.3 } ? 1 : 0)
+        add("northsouth", .special, "arrow.up.arrow.down", "מצפון לדרום", "North to south", "מציאה מחיפה וצפונה, ומציאה מבאר שבע ודרומה",
+            "A find from Haifa north, and one from Beersheba south", ends, 2)
         add("badluck", .special, "cloud.rain.fill", "חוסר מזל", "Bad luck", "5 רכבים עם אותו מספר, לפני שמצאתם את הבא",
             "5 cars with the same number before finding the next", store.hadBadLuck ? 5 : store.lastSeen, 5)
         add("night", .special, "moon.stars.fill", "ינשוף", "Night owl", "מציאה בין חצות ל-5", "A find between midnight and 5", hours.contains { $0 < 5 } ? 1 : 0, 1)

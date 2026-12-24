@@ -121,6 +121,10 @@ struct DevLabSection: View {
                 Friends.shared.labCrowd()
             }
 
+            #if DEBUG
+            labButton(t("פיזור כל הכרטיסים על המפה", "Scatter all cards on the map")) { Places.shared.labScatter(store.cards) }
+            #endif
+
             Text(t("כניסה מחדש", "First launch"))
                 .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
             HStack {

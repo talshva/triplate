@@ -143,3 +143,15 @@ New install: after the terms one screen explains camera and motion; one tap brin
 | Long lists | Test lab → "הרבה שחקנים": scroll the board and the friends list, search a friend, open a player, switch the four tiers. Fake-read `12-345-90` → "בחירת חבר". Restart the app to clear |
 | Request | On a player who isn't a friend: "שליחת בקשת חברות" → the other phone gets a red dot on the board tab → accept → friends on both |
 | Accessories | Settings → garage → tap your car: put on a duck; it shows on the opening screen, on your page and, on another phone, on your public page |
+
+## 15. The private map
+| What | How to see it |
+|---|---|
+| Explanation, then iOS's question | Collection → map button, first time only. One "המשך" button |
+| Refused | The map opens with "המיקום כבוי" and a button to the phone's settings; scanning works as before |
+| Empty map | Allowed, before any find: "המציאה הבאה שלכם תופיע כאן" |
+| A real find | Allow, find a plate: it is on the map within a few seconds. Tap it: the car's card |
+| Many finds | Test lab → +100, then "פיזור כל הכרטיסים על המפה": yellow pins with counts; tapping zooms in, and opens the cards when they can't be parted |
+| Town badges | After scattering: "3 ערים", "10 ערים", "מצפון לדרום" are announced once the town names arrive |
+| Delete | The trash button deletes the places, not the cards. "מחיקת ההתקדמות" deletes them too |
+| Private | Nothing about places in Firestore: the save, the player row and the rare plates have no lat/lon |

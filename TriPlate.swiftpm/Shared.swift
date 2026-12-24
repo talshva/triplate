@@ -269,9 +269,12 @@ struct TopBar<Title: View>: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var drive: DriveMonitor
     @State private var showSettings = false
+    /// Set only in the Collection: opens the player's map.
+    private let map: (() -> Void)?
     private let title: Title
 
-    init(@ViewBuilder title: () -> Title) {
+    init(map: (() -> Void)? = nil, @ViewBuilder title: () -> Title) {
+        self.map = map
         self.title = title()
     }
 
@@ -279,6 +282,7 @@ struct TopBar<Title: View>: View {
         HStack(spacing: 8) {
             title
             Spacer()
+            if let map { barButton("map.fill", action: map) }
             barButton("gearshape.fill") { showSettings = true }
         }
         .sheet(isPresented: $showSettings) {

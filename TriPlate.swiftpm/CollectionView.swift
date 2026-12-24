@@ -5,6 +5,7 @@ struct CollectionView: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
     @State private var section = 0
+    @State private var showMap = false
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -14,7 +15,8 @@ struct CollectionView: View {
             Theme.asphalt.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    TopBar { TabTitle(text: t("אוסף", "Collection")) }
+                    TopBar(map: { showMap = true }) { TabTitle(text: t("אוסף", "Collection")) }
+                        .fullScreenCover(isPresented: $showMap) { PlacesScreen().environmentObject(store) }
                     Picker("", selection: $section) {
                         Text(t("כרטיסים", "Cards")).tag(0)
                         Text(t("קיר", "Wall")).tag(2)
