@@ -1,6 +1,6 @@
 # TriPlate QA checklist
 
-Everything here is done from **developer mode** (Settings → tap the About box 7 times).
+Everything here is done from **developer mode** (Settings → About → tap the opened text 7 times).
 In Settings → "בדיקה" (the test lab) you can force the registry's answer, add finds, replay the
 opening screen and show any new-car animation. Under the camera there is a **fake read** row:
 type a plate and it goes through the full path as if the camera had read it.
@@ -81,7 +81,7 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 |---|---|
 | New car after a find | Bring finds to 9, 49, 99, 249 or 499 with "+1"/"+10", then fake-read the target |
 | Each new-car animation | Test lab → each car button |
-| Garage: earned cars in colour, current one framed, locked ones show what's needed | Settings → "המוסך שלכם" |
+| Garage: earned cars in colour, current one framed, locked ones show what's needed | Settings → "המוסך שלכם". Tap the chosen car: its earned accessories open under the cars; tap it again to close |
 | Badges at 1, 5, 10, 25, 50, 100… finds | Add finds, then find one more; check the badge line on the card and the badges screen |
 | Streak badge and streak count | Test lab → "רצף 7 ימים" |
 
@@ -103,10 +103,12 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 ## 10. Other
 | Check | How |
 |---|---|
-| Hebrew / English | EN button |
+| Hebrew / English | Settings → "שפה"; the EN button is only on the opening screens |
+| Light / dark | Settings → the sun and the moon; until one is tapped the app follows the phone |
+| Rules | Settings → "חוקים" (no longer on the main bar) |
 | Dark / light appearance | Settings → מראה |
 | Share text | Settings → שיתוף |
-| Leaving developer mode hides everything and stops the sample collector | Tap About 7 times again |
+| Leaving developer mode hides everything and stops the sample collector | Tap the About text 7 times again |
 | Clear progress | Settings → מחיקת ההתקדמות |
 
 ## 11. Cloud save (signed in)
@@ -140,4 +142,4 @@ New install: after the terms one screen explains camera and motion; one tap brin
 |---|---|
 | Long lists | Test lab → "הרבה שחקנים": scroll the board and the friends list, search a friend, open a player, switch the four tiers. Fake-read `12-345-90` → "בחירת חבר". Restart the app to clear |
 | Request | On a player who isn't a friend: "שליחת בקשת חברות" → the other phone gets a red dot on the board tab → accept → friends on both |
-| Accessories | Settings → garage: put on a duck; it shows on the opening screen, on your page and, on another phone, on your public page |
+| Accessories | Settings → garage → tap your car: put on a duck; it shows on the opening screen, on your page and, on another phone, on your public page |

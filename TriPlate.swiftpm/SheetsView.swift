@@ -91,6 +91,7 @@ struct SettingsView: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var drive: DriveMonitor
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @AppStorage("lang") private var lang = "he"
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage("nickname") private var nickname = ""
@@ -98,12 +99,15 @@ struct SettingsView: View {
     @AppStorage("welcomeDone") private var welcomeDone = false
     @State private var draft = ""
     @State private var confirmReset = false
+    @State private var gearOpen = false
+    @State private var aboutOpen = false
+    @State private var showRules = false
     @ObservedObject private var online = Online.shared
     @ObservedObject private var cloud = CloudSave.shared
     @State private var confirmSignOut = false
     @State private var deletingAccount = false
     @State private var testTarget = ""  // TEMP (testing)
-    /// Hidden developer mode: tap the About box 7 times to show or hide the testing tools.
+    /// Hidden developer mode: open About and tap its text 7 times to show or hide the testing tools.
     @AppStorage("devMode") private var devMode = false
     @State private var aboutTaps = 0
     @AppStorage(SampleStore.labelKey) private var sampleLabel = "off"  // TEMP (testing)
@@ -130,18 +134,11 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     SheetHeader(title: t("הגדרות", "Settings"))
 
-                    group(t("מראה", "Appearance")) {
-                        Picker("", selection: $appearance) {
-                            Text(t("כמו בטלפון", "System")).tag("system")
-                            Text(t("כהה", "Dark")).tag("dark")
-                            Text(t("בהיר", "Light")).tag("light")
-                        }
-                        .pickerStyle(.segmented)
-                    }
+                    displayGroup(t)
 
                     group(t("המוסך שלכם", "Your garage")) {
-                        CarPicker()
-                        GearPicker()
+                        CarPicker(gearOpen: $gearOpen)
+                        if gearOpen { GearPicker() }
                     }
 
                     group(t("כינוי", "Nickname")) {
@@ -174,30 +171,7 @@ struct SettingsView: View {
                         row(t("איך משחקים?", "How to play"), icon: "questionmark.circle")
                     }
 
-                    group(t("אודות", "About")) {
-                        Text(t("TriPlate \(version)\nמשחק ציד לוחיות רישוי מ-000 עד 999.\n\nהתמונות נקראות על הטלפון. בלוחיות נדירות נשמרת על הטלפון תמונה קטנה של הלוחית. מספר הלוחית המלא נשלח למאגר הרכב הפתוח של משרד התחבורה (data.gov.il) כדי לקבל יצרן, דגם, שנה וצבע. הוא נשמר רק בלוחיות נדירות, באוסף שלכם. המאגר לא כולל פרטי בעלים.\n\nאם התחברתם, ההתקדמות והאוסף שלכם נשמרים גם בחשבון, כגיבוי פרטי. הכינוי, הרכב מהמוסך, המספר, המספרים שדילגתם עליהם, המדליות, הנקודות וכמות המציאות, ההישגים והלוחיות הנדירות גלויים לכולם. הלוחיות הנדירות שלכם, עם תמונה קטנה ופרטי הרכב, מוצגות לשחקנים מחוברים, בלי מיקום ובלי תאריך. חבר ששלחתם לו מספר רואה גם את היצרן, הדגם, השנה והצבע של הרכב.",
-                               "TriPlate \(version)\nA licence plate hunt from 000 to 999.\n\nPictures are read on the phone. For rare plates, a small photo of the plate is kept on the phone. The full plate number is sent to the Transport Ministry's open vehicle registry (data.gov.il) to get the make, model, year and colour. It is kept only for rare plates, in your collection. The registry has no owner details.\n\nIf you signed in, your progress and collection are also saved to your account as a private backup. Your nickname, garage car, number, skipped numbers, medals, points and counts of finds, badges and rare plates are visible to everyone. When you send a friend a number, they also see the car's make, model, year and colour. Your rare plates, with a small photo and the car's details, are shown to signed-in players, with no location or date."))
-                            .font(.subheadline)
-                            .foregroundColor(Theme.chalk.opacity(0.85))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        // The testing tools exist only in TriPlate Dev: the real app writes to the real board.
-                        #if DEBUG
-                        aboutTaps += 1
-                        if aboutTaps >= 7 {
-                            aboutTaps = 0
-                            devMode.toggle()
-                            if !devMode {
-                                // Leaving developer mode: nothing keeps collecting or pretending.
-                                sampleLabel = "off"
-                                drive.simulate = false
-                            }
-                            UINotificationFeedbackGenerator().notificationOccurred(.success)
-                        }
-                        #endif
-                    }
+                    rulesAndAbout(t)
 
                     if devMode {
                     group(t("בדיקה", "Testing")) {
@@ -376,11 +350,94 @@ struct SettingsView: View {
         }
     }
 
+    @ViewBuilder
+    private func rulesAndAbout(_ t: Wording) -> some View {
+        Button { showRules = true } label: {
+            row(t("חוקים", "Rules"), icon: "list.number")
+        }
+        .sheet(isPresented: $showRules) { RulesView() }
+
+        Button { withAnimation(.easeInOut(duration: 0.2)) { aboutOpen.toggle() } } label: {
+            row(t("אודות", "About"), icon: "info.circle", chevron: aboutOpen ? "chevron.up" : "chevron.down")
+        }
+        if aboutOpen {
+        box {
+            Text(t("TriPlate \(version)\nמשחק ציד לוחיות רישוי מ-000 עד 999.\n\nהתמונות נקראות על הטלפון. בלוחיות נדירות נשמרת על הטלפון תמונה קטנה של הלוחית. מספר הלוחית המלא נשלח למאגר הרכב הפתוח של משרד התחבורה (data.gov.il) כדי לקבל יצרן, דגם, שנה וצבע. הוא נשמר רק בלוחיות נדירות, באוסף שלכם. המאגר לא כולל פרטי בעלים.\n\nאם התחברתם, ההתקדמות והאוסף שלכם נשמרים גם בחשבון, כגיבוי פרטי. הכינוי, הרכב מהמוסך, המספר, המספרים שדילגתם עליהם, המדליות, הנקודות וכמות המציאות, ההישגים והלוחיות הנדירות גלויים לכולם. הלוחיות הנדירות שלכם, עם תמונה קטנה ופרטי הרכב, מוצגות לשחקנים מחוברים, בלי מיקום ובלי תאריך. חבר ששלחתם לו מספר רואה גם את היצרן, הדגם, השנה והצבע של הרכב.",
+                   "TriPlate \(version)\nA licence plate hunt from 000 to 999.\n\nPictures are read on the phone. For rare plates, a small photo of the plate is kept on the phone. The full plate number is sent to the Transport Ministry's open vehicle registry (data.gov.il) to get the make, model, year and colour. It is kept only for rare plates, in your collection. The registry has no owner details.\n\nIf you signed in, your progress and collection are also saved to your account as a private backup. Your nickname, garage car, number, skipped numbers, medals, points and counts of finds, badges and rare plates are visible to everyone. When you send a friend a number, they also see the car's make, model, year and colour. Your rare plates, with a small photo and the car's details, are shown to signed-in players, with no location or date."))
+                .font(.subheadline)
+                .foregroundColor(Theme.chalk.opacity(0.85))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            // The testing tools exist only in TriPlate Dev: the real app writes to the real board.
+            #if DEBUG
+            aboutTaps += 1
+            if aboutTaps >= 7 {
+                aboutTaps = 0
+                devMode.toggle()
+                if !devMode {
+                    // Leaving developer mode: nothing keeps collecting or pretending.
+                    sampleLabel = "off"
+                    drive.simulate = false
+                }
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            }
+            #endif
+        }
+        }
+    }
+
+    /// Language, and light or dark. Until one of the two is tapped, the app follows the phone.
+    private func displayGroup(_ t: Wording) -> some View {
+        let dark = appearance == "system" ? scheme == .dark : appearance == "dark"
+        return box {
+            HStack {
+                Text(t("שפה", "Language"))
+                    .font(.headline)
+                    .foregroundColor(Theme.chalk)
+                Spacer()
+                Picker(t("שפה", "Language"), selection: $lang) {
+                    Text("עברית").tag("he")
+                    Text("English").tag("en")
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 180)
+            }
+            HStack(spacing: 10) {
+                skyButton("☀️", on: !dark, name: t("מצב בהיר", "Light mode")) { appearance = "light" }
+                skyButton("🌙", on: dark, name: t("מצב כהה", "Dark mode")) { appearance = "dark" }
+            }
+        }
+    }
+
+    private func skyButton(_ emoji: String, on: Bool, name: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(emoji)
+                .font(.system(size: 26))
+                .opacity(on ? 1 : 0.45)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(on ? Theme.plate.opacity(0.2) : Theme.asphalt)
+                .overlay(Rectangle().stroke(on ? Theme.plate : Theme.line, lineWidth: on ? 3 : 1))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        box {
             Text(title)
                 .font(.headline)
                 .foregroundColor(Theme.chalk)
+            content()
+        }
+    }
+
+    private func box<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -389,7 +446,7 @@ struct SettingsView: View {
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
     }
 
-    private func row(_ title: String, icon: String, tint: Color? = nil) -> some View {
+    private func row(_ title: String, icon: String, tint: Color? = nil, chevron: String? = nil) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .semibold))
@@ -397,6 +454,11 @@ struct SettingsView: View {
             Text(title)
                 .font(.headline)
             Spacer()
+            if let chevron {
+                Image(systemName: chevron)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(Theme.muted)
+            }
         }
         .foregroundColor(tint ?? Theme.chalk)
         .padding(14)

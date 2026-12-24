@@ -250,7 +250,7 @@ struct StickerCard: View {
     }
 }
 
-/// The language switch used on several screens.
+/// The language switch on the opening screens; later it is a row in settings.
 struct LanguageButton: View {
     @AppStorage("lang") private var lang = "he"
 
@@ -264,11 +264,10 @@ struct LanguageButton: View {
     }
 }
 
-/// The bar at the top of every tab: title, rules, settings and language.
+/// The bar at the top of every tab: title and settings (rules and language are inside).
 struct TopBar<Title: View>: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var drive: DriveMonitor
-    @State private var showRules = false
     @State private var showSettings = false
     private let title: Title
 
@@ -280,13 +279,7 @@ struct TopBar<Title: View>: View {
         HStack(spacing: 8) {
             title
             Spacer()
-            barButton("list.number") { showRules = true }
             barButton("gearshape.fill") { showSettings = true }
-            LanguageButton()
-        }
-        .sheet(isPresented: $showRules) {
-            RulesView()
-                .environmentObject(store)
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()

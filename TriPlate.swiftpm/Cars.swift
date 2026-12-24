@@ -425,7 +425,8 @@ extension SideCar {
     }
 }
 
-/// The accessories under the garage: earned ones can be put on and taken off, the rest say what gives them.
+/// Opens under the garage when the chosen car is tapped: the car as it looks now, and every
+/// accessory the player has earned. Tap one to put it on or take it off.
 struct GearPicker: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
@@ -434,49 +435,62 @@ struct GearPicker: View {
     var body: some View {
         let t = Wording(he: lang == "he")
         let earned = store.badgesEarned
-        let badges = Badges.all(for: store)
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(t("אביזרים", "Accessories"))
+        let mine = Gear.all.filter { earned.contains($0.badge) }
+        let car = CarStyle.named(carStyle)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(t("האביזרים שלכם", "Your accessories"))
                 .font(.subheadline.weight(.bold))
                 .foregroundColor(Theme.chalk)
-                .padding(.top, 6)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 10) {
-                ForEach(Gear.all) { item in
-                    let open = earned.contains(item.badge)
-                    let on = store.gear.contains(item.id)
-                    Button { if open { store.toggle(item) } } label: {
-                        VStack(spacing: 4) {
-                            SideCar(turn: 0, style: CarStyle.named(carStyle), gear: [item.id])
-                                .scaleEffect(0.32)
-                                .frame(width: 70, height: 42)
-                                .offset(y: 10)
-                                .opacity(open ? 1 : 0.3)
-                                .saturation(open ? 1 : 0)
-                                .frame(maxWidth: .infinity, minHeight: 72)
-                                .background(Theme.asphalt)
-                                .clipped()
-                                .overlay(Rectangle().stroke(on ? Theme.plate : Theme.line, lineWidth: on ? 3 : 1))
-                            Text(t(item.he, item.en))
-                                .font(.caption2.weight(.bold))
-                                .foregroundColor(open ? Theme.chalk : Theme.muted)
-                            if !open, let badge = badges.first(where: { $0.id == item.badge }) {
-                                Text(t(badge.heHow, badge.enHow))
-                                    .font(.caption2)
-                                    .foregroundColor(Theme.muted)
-                                    .multilineTextAlignment(.center)
+            SideCar(turn: 0, style: car, gear: store.gear)
+                .scaleEffect(0.7)
+                .frame(width: 154, height: 91)
+                .padding(.top, 34)
+                .padding(.bottom, 8)
+                .frame(maxWidth: .infinity)
+            if !mine.isEmpty {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 10) {
+                    ForEach(mine) { item in
+                        let on = store.gear.contains(item.id)
+                        Button { store.toggle(item) } label: {
+                            VStack(spacing: 4) {
+                                SideCar(turn: 0, style: car, gear: [item.id])
+                                    .scaleEffect(0.32)
+                                    .frame(width: 70, height: 42)
+                                    .offset(y: 10)
+                                    .frame(maxWidth: .infinity, minHeight: 72)
+                                    .background(Theme.panel)
+                                    .clipped()
+                                    .overlay(Rectangle().stroke(on ? Theme.plate : Theme.line, lineWidth: on ? 3 : 1))
+                                Text(t(item.he, item.en))
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundColor(Theme.chalk)
                             }
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
                     }
-                    .buttonStyle(.plain)
                 }
             }
+            if mine.count < Gear.all.count {
+                Text(mine.isEmpty
+                     ? t("עוד אין לכם אביזרים. מקבלים אותם על הישגים, באוסף.", "No accessories yet. You get them for badges, in the Collection.")
+                     : t("אביזרים נוספים מקבלים על הישגים, באוסף.", "You get more accessories for badges, in the Collection."))
+                    .font(.caption)
+                    .foregroundColor(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .padding(12)
+        .background(Theme.asphalt)
+        .overlay(Rectangle().stroke(Theme.plate, lineWidth: 1.5))
     }
 }
 
 /// The garage in settings: every car, the earned ones in colour and the rest locked.
 /// Tap an earned car to put it on the opening screen; a newly earned car is chosen automatically.
+/// Tapping the chosen car opens or closes its accessories.
 struct CarPicker: View {
+    @Binding var gearOpen: Bool
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
     @AppStorage("carStyle") private var carStyle = "truck"
@@ -486,7 +500,13 @@ struct CarPicker: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
             ForEach(CarStyle.all) { style in
                 let unlocked = style.unlocked(finds: store.totalFinds, laps: store.laps)
-                Button(action: { if unlocked { carStyle = style.id } }) {
+                Button(action: {
+                    guard unlocked else { return }
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        gearOpen = current == style.id ? !gearOpen : true
+                        carStyle = style.id
+                    }
+                }) {
                 VStack(spacing: 4) {
                     ZStack {
                         Rectangle().fill(Theme.asphalt)
