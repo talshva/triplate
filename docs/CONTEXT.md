@@ -124,3 +124,4 @@ Grey test line, the "בדיקה: המספר הבא" field, the driving simulatio
 - (24 Dec) Settings order: display, garage, nickname, how to play, rules, share, about, feedback. Feedback (FeedbackView.swift): four kinds with two questions each, signed-in only, written to feedback/{uid_n} and read in the Firebase console; rules must be published before build 5 is used. Rating: Apple's own window once, after the hunt reaches 010; Apple shows nothing in TestFlight and forbids home-made rating windows.
 - (24 Dec) Feedback can carry one image (1280 px, JPEG up to 600 KB, no location) as a data: address in the `photo` field: copied into a browser it shows the picture. No Storage, so it stays on the free plan.
 - (24 Dec) firestore.rules with feedback (and its photo) published in triplate-dev and triplate-307f6.
+- (24 Dec) Builds 5 and 6 are uploaded (Xcode raised the number itself); 6 should be the one with feedback. The next build is 7.

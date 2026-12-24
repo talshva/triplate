@@ -19,7 +19,7 @@ let package = Package(
             bundleIdentifier: "com.talshva.triplate",
             teamIdentifier: "66GRU9Z89Z",
             displayVersion: "0.1",
-            bundleVersion: "5",
+            bundleVersion: "7",
             appIcon: .asset("AppIcon"),
             accentColor: .presetColor(.yellow),
             supportedDeviceFamilies: [
