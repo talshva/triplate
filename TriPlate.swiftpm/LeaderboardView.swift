@@ -13,6 +13,8 @@ struct LeaderboardView: View {
     @State private var openPlayer: BoardRow?
     /// 0: the online leaderboard, 1: the player's own stats, 2: friends.
     @State private var section = 0
+    /// The row whose medals were tapped: its text is showing.
+    @State private var medal: String?
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -77,27 +79,14 @@ struct LeaderboardView: View {
                         }
                         Spacer()
                         // The rank is the hunt itself: laps first, then the number being hunted.
-                        HStack(spacing: 6) {
-                            if store.laps > 0 {
-                                HStack(spacing: 2) {
-                                    Image(systemName: "medal.fill")
-                                        .foregroundColor(Theme.plate)
-                                    if store.laps > 1 {
-                                        Text("×\(store.laps)")
-                                            .font(.caption.weight(.heavy))
-                                            .foregroundColor(Theme.plate)
-                                    }
-                                }
-                            }
-                            Text(store.finished ? "999" : store.targetLabel)
-                                .font(.system(size: 22, weight: .heavy, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundColor(Theme.ink)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 3)
-                                .background(Theme.plate)
-                        }
-                        .environment(\.layoutDirection, .leftToRight)
+                        LapMedals(laps: store.laps, shown: false, tap: nil)
+                        Text(store.finished ? "999" : store.targetLabel)
+                            .font(.system(size: 22, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundColor(Theme.ink)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 3)
+                            .background(Theme.plate)
                     }
                     .padding(12)
                     .background(Theme.panel)
@@ -144,28 +133,25 @@ struct LeaderboardView: View {
             LazyVStack(spacing: 8) {
                 // Far down the board, your own row also opens the list.
                 if let place = online.board.firstIndex(where: { $0.id == online.uid }), place >= 8 {
-                    Button { showProfile = true } label: { boardRow("\(place + 1)", online.board[place], mine: true) }
-                        .buttonStyle(.plain)
+                    boardRow("\(place + 1)", online.board[place], mine: true)
+                        .onTapGesture { showProfile = true }
                         .padding(.bottom, 8)
                 }
                 ForEach(Array(online.board.enumerated()), id: \.element.id) { i, row in
                     if row.id == online.uid {
-                        Button { showProfile = true } label: { boardRow("\(i + 1)", row, mine: true) }
-                            .buttonStyle(.plain)
+                        boardRow("\(i + 1)", row, mine: true)
+                            .onTapGesture { showProfile = true }
                     } else if !online.isHidden(player: row.id) {
                         // Profiles are open to players who joined the board themselves.
-                        Button { openPlayer = row } label: { boardRow("\(i + 1)", row, mine: false) }
-                            .buttonStyle(.plain)
-                            .allowsHitTesting(online.signedIn)
+                        boardRow("\(i + 1)", row, mine: false)
+                            .onTapGesture { if online.signedIn { openPlayer = row } }
                     }
                 }
                 // Joined, but below the 100 rows shown: your own row still closes the list.
                 if let uid = online.uid, !online.board.contains(where: { $0.id == uid }) {
-                    Button { showProfile = true } label: {
-                        boardRow("100+", BoardRow(id: uid, nickname: nickname, car: carStyle, target: store.target,
+                    boardRow("100+", BoardRow(id: uid, nickname: nickname, car: carStyle, target: store.target,
                                                   laps: store.laps, tiers: RareTierCounts.online(store.cards)), mine: true)
-                    }
-                    .buttonStyle(.plain)
+                    .onTapGesture { showProfile = true }
                 }
             }
         }
@@ -215,29 +201,65 @@ struct LeaderboardView: View {
                 RareTierCounts(cards: [], given: row.tierCounts)
             }
             Spacer()
-            HStack(spacing: 4) {
-                if row.laps > 0 {
-                    Image(systemName: "medal.fill").foregroundColor(Theme.plate)
-                    if row.laps > 1 {
-                        Text("×\(row.laps)").font(.caption.weight(.heavy)).foregroundColor(Theme.plate)
-                    }
-                }
-                Text(GameStore.label(min(row.target, 999)))
-                    .font(.system(size: 18, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(Theme.ink)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
-                    .background(Theme.plate)
+            // The number stays at the edge in every row; the medals come before it.
+            LapMedals(laps: row.laps, shown: medal == row.id) {
+                withAnimation(.easeInOut(duration: 0.15)) { medal = medal == row.id ? nil : row.id }
             }
-            .environment(\.layoutDirection, .leftToRight)
+            Text(GameStore.label(min(row.target, 999)))
+                .font(.system(size: 18, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(Theme.ink)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .background(Theme.plate)
         }
         .padding(10)
         .background(Theme.panel)
         .overlay(Rectangle().stroke(mine ? Theme.plate : .clear, lineWidth: 2))
+        .contentShape(Rectangle())
+        .accessibilityAddTraits(.isButton)
     }
 
     private func publishNow() {
         online.publish(nickname: nickname, car: carStyle, store: store)
+    }
+}
+
+/// Medals for full laps. A tap says what they mean.
+private struct LapMedals: View {
+    let laps: Int
+    let shown: Bool
+    let tap: (() -> Void)?
+    @AppStorage("lang") private var lang = "he"
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        if laps > 0 {
+            HStack(spacing: 2) {
+                if shown {
+                    Text(laps == 1 ? t("סיבוב מלא", "Full lap") : t("\(laps) סיבובים מלאים", "\(laps) full laps"))
+                        .font(.caption.weight(.bold))
+                } else {
+                    Image(systemName: "medal.fill")
+                    if laps > 1 { Text(verbatim: "×\(laps)").font(.caption.weight(.heavy)) }
+                }
+            }
+            .lineLimit(1)
+            .fixedSize()
+            .foregroundColor(Theme.plate)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+            .modifier(OptionalTap(action: tap))
+        }
+    }
+}
+
+/// Only takes taps when there is something to do, so a row's own tap still works.
+private struct OptionalTap: ViewModifier {
+    let action: (() -> Void)?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let action { content.onTapGesture(perform: action) } else { content }
     }
 }

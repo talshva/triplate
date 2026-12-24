@@ -170,7 +170,7 @@ struct FriendsSection: View {
             }
             .font(.subheadline.weight(.bold))
             .foregroundColor(Theme.plate)
-            Button(t("לא עכשיו", "Not now")) { friends.ignoreRequest(player.id) }
+            Button(t("סרב", "Decline")) { friends.ignoreRequest(player.id) }
                 .font(.subheadline)
                 .foregroundColor(Theme.muted)
         }
