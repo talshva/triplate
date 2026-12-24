@@ -426,7 +426,7 @@ extension SideCar {
 }
 
 /// Opens under the garage when the chosen car is tapped: the car as it looks now, and every
-/// accessory the player has earned. Tap one to put it on or take it off.
+/// accessory: tap an earned one to put it on or take it off; the rest are question marks.
 struct GearPicker: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
@@ -436,6 +436,9 @@ struct GearPicker: View {
         let t = Wording(he: lang == "he")
         let earned = store.badgesEarned
         let mine = Gear.all.filter { earned.contains($0.badge) }
+        let badges = Badges.all(for: store)
+        let locked = Gear.all.filter { !earned.contains($0.badge) }
+            .compactMap { item in badges.first { $0.id == item.badge } }
         let car = CarStyle.named(carStyle)
         return VStack(alignment: .leading, spacing: 10) {
             Text(t("האביזרים שלכם", "Your accessories"))
@@ -447,37 +450,46 @@ struct GearPicker: View {
                 .padding(.top, 34)
                 .padding(.bottom, 8)
                 .frame(maxWidth: .infinity)
-            if !mine.isEmpty {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 10) {
-                    ForEach(mine) { item in
-                        let on = store.gear.contains(item.id)
-                        Button { store.toggle(item) } label: {
-                            VStack(spacing: 4) {
-                                SideCar(turn: 0, style: car, gear: [item.id])
-                                    .scaleEffect(0.32)
-                                    .frame(width: 70, height: 42)
-                                    .offset(y: 10)
-                                    .frame(maxWidth: .infinity, minHeight: 72)
-                                    .background(Theme.panel)
-                                    .clipped()
-                                    .overlay(Rectangle().stroke(on ? Theme.plate : Theme.line, lineWidth: on ? 3 : 1))
-                                Text(t(item.he, item.en))
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundColor(Theme.chalk)
-                            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 10) {
+                ForEach(mine) { item in
+                    let on = store.gear.contains(item.id)
+                    Button { store.toggle(item) } label: {
+                        VStack(spacing: 4) {
+                            SideCar(turn: 0, style: car, gear: [item.id])
+                                .scaleEffect(0.32)
+                                .frame(width: 70, height: 42)
+                                .offset(y: 10)
+                                .frame(maxWidth: .infinity, minHeight: 72)
+                                .background(Theme.panel)
+                                .clipped()
+                                .overlay(Rectangle().stroke(on ? Theme.plate : Theme.line, lineWidth: on ? 3 : 1))
+                            Text(t(item.he, item.en))
+                                .font(.caption2.weight(.bold))
+                                .foregroundColor(Theme.chalk)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(on ? .isSelected : [])
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
-            }
-            if mine.count < Gear.all.count {
-                Text(mine.isEmpty
-                     ? t("עוד אין לכם אביזרים. מקבלים אותם על הישגים, באוסף.", "No accessories yet. You get them for badges, in the Collection.")
-                     : t("אביזרים נוספים מקבלים על הישגים, באוסף.", "You get more accessories for badges, in the Collection."))
-                    .font(.caption)
-                    .foregroundColor(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Not earned yet: what it is stays a surprise, only the badge that gives it is shown.
+                ForEach(locked) { badge in
+                    VStack(spacing: 4) {
+                        Text("?")
+                            .font(.system(size: 30, weight: .heavy, design: .rounded))
+                            .foregroundColor(Theme.muted)
+                            .frame(maxWidth: .infinity, minHeight: 72)
+                            .background(Theme.panel)
+                            .overlay(Rectangle().stroke(Theme.line, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+                        Text(t(badge.he, badge.en))
+                            .font(.caption2.weight(.bold))
+                            .foregroundColor(Theme.chalk)
+                        Text(t(badge.heHow, badge.enHow))
+                            .font(.caption2)
+                            .foregroundColor(Theme.muted)
+                    }
+                    .multilineTextAlignment(.center)
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
         .padding(12)

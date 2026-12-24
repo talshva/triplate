@@ -391,35 +391,34 @@ struct SettingsView: View {
     /// Language, and light or dark. Until one of the two is tapped, the app follows the phone.
     private func displayGroup(_ t: Wording) -> some View {
         let dark = appearance == "system" ? scheme == .dark : appearance == "dark"
-        return box {
-            HStack {
-                Text(t("שפה", "Language"))
-                    .font(.headline)
-                    .foregroundColor(Theme.chalk)
-                Spacer()
-                Picker(t("שפה", "Language"), selection: $lang) {
-                    Text("עברית").tag("he")
-                    Text("English").tag("en")
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 180)
+        return HStack(spacing: 8) {
+            Text(t("שפה", "Language"))
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(Theme.chalk)
+            Picker(t("שפה", "Language"), selection: $lang) {
+                Text("עברית").tag("he")
+                Text("English").tag("en")
             }
-            HStack(spacing: 10) {
-                skyButton("☀️", on: !dark, name: t("מצב בהיר", "Light mode")) { appearance = "light" }
-                skyButton("🌙", on: dark, name: t("מצב כהה", "Dark mode")) { appearance = "dark" }
-            }
+            .pickerStyle(.segmented)
+            .frame(width: 140)
+            Spacer(minLength: 8)
+            skyButton("☀️", on: !dark, name: t("מצב בהיר", "Light mode")) { appearance = "light" }
+            skyButton("🌙", on: dark, name: t("מצב כהה", "Dark mode")) { appearance = "dark" }
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Theme.panel)
+        .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
     }
 
     private func skyButton(_ emoji: String, on: Bool, name: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(emoji)
-                .font(.system(size: 26))
+                .font(.system(size: 18))
                 .opacity(on ? 1 : 0.45)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                .frame(width: 40, height: 34)
                 .background(on ? Theme.plate.opacity(0.2) : Theme.asphalt)
-                .overlay(Rectangle().stroke(on ? Theme.plate : Theme.line, lineWidth: on ? 3 : 1))
+                .overlay(Rectangle().stroke(on ? Theme.plate : Theme.line, lineWidth: on ? 2 : 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

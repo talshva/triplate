@@ -173,7 +173,8 @@ struct BadgesView: View {
                     .environment(\.layoutDirection, .leftToRight)
             }
             if let gear = Gear.from(badge: badge.id) {
-                Label(t(gear.he, gear.en), systemImage: "gift.fill")
+                // Which accessory it is stays a surprise until it is earned.
+                Label(badge.earned ? t(gear.he, gear.en) : t("אביזר לרכב", "Car accessory"), systemImage: "gift.fill")
                     .font(.caption2.weight(.bold))
                     .foregroundColor(badge.earned ? Theme.go : Theme.plate)
                     .lineLimit(1)
