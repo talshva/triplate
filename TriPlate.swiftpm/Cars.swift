@@ -608,7 +608,7 @@ struct CarUnlockView: View {
                 // Drive in over 1.2 s, easing to a stop in the middle.
                 let x = min(max(elapsed / 1.2, 0), 1)
                 let arrive = 1 - pow(1 - x, 3)
-                let carX = -150 + (geo.size.width / 2 + 150) * arrive
+                let carX: CGFloat = (geo.size.width / 2 + 150) * CGFloat(arrive) - 150
                 let shown = min(max((elapsed - 1.0) / 0.4, 0), 1)
                 ZStack {
                     Color.black.opacity(0.85)

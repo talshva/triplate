@@ -13,7 +13,7 @@ on:
         default: macos-15
 
 permissions:
-  contents: read
+  contents: write   # only for the test-pictures branch
 
 concurrency:
   group: tests
@@ -83,3 +83,24 @@ jobs:
           path: |
             pictures
             *.log
+      # The latest pictures and logs also go to a branch of their own, replaced on every run.
+      - name: Publish the pictures
+        if: always()
+        run: |
+          mkdir -p out && cp *.log out/ 2>/dev/null || true
+          if [ -f pictures/manifest.json ]; then
+            python3 - <<'PY'
+          import json,os,re,subprocess
+          for t in json.load(open('pictures/manifest.json')):
+              for a in t.get('attachments',[]):
+                  name=re.sub(r'(_\d+_[0-9A-F-]{36})?\.\w+$','',a.get('suggestedHumanReadableName','x'))
+                  src=os.path.join('pictures',a['exportedFileName'])
+                  if src.lower().endswith(('.png','.jpg','.jpeg','.heic')):
+                      dst=os.path.join('out',re.sub(r'[^\w -]','',name)+'.jpg')
+                      subprocess.run(['sips','-s','format','jpeg','-s','formatOptions','70','-Z','1100',src,'--out',dst],stdout=subprocess.DEVNULL)
+          PY
+          fi
+          cd out && git init -q -b test-pictures && git add -A
+          git -c user.name=triplate-bot -c user.email=triplate-bot@users.noreply.github.com commit -qm "Test results for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" test-pictures
+        shell: bash
