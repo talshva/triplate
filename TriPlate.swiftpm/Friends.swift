@@ -325,6 +325,11 @@ final class Friends: ObservableObject {
         #endif
     }
 
+    static func inviteText(_ code: String, _ t: Wording) -> String {
+        t("בואו נצוד לוחיות ביחד ב-TriPlate! לחצו כדי להוסיף אותי:\n\(inviteLink(code))",
+          "Let's hunt plates together in TriPlate! Tap to add me:\n\(inviteLink(code))")
+    }
+
     /// Finds the code in whatever was pasted: the code alone, the link, or the whole message.
     static func code(in text: String) -> String? {
         let upper = text.uppercased()

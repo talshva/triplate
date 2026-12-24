@@ -111,8 +111,7 @@ struct FriendsSection: View {
                 .accessibilityLabel(t("העתקת הקוד", "Copy the code"))
                 Spacer()
                 if let code = friends.code {
-                    ShareLink(item: t("בואו נצוד לוחיות ביחד ב-TriPlate! לחצו כדי להוסיף אותי:\n\(Friends.inviteLink(code))",
-                                      "Let's hunt plates together in TriPlate! Tap to add me:\n\(Friends.inviteLink(code))")) {
+                    ShareLink(item: Friends.inviteText(code, t)) {
                         Label(t("הזמנה", "Invite"), systemImage: "square.and.arrow.up")
                             .font(.headline)
                             .foregroundColor(Theme.ink)
