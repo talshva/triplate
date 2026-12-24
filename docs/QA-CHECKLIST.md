@@ -166,6 +166,6 @@ New install: after the terms one screen explains camera and motion; one tap brin
 ## 17. Feedback and rating
 | What | How to see it |
 |---|---|
-| Feedback | Settings → משוב: the questions change with the kind; empty can't be sent; signed out shows the Apple button. Sent ones appear in Firestore → feedback |
+| Feedback | Settings → משוב: the questions change with the kind; empty can't be sent; signed out shows the Apple button. Sent ones appear in Firestore → feedback. With an image: copy the `photo` value into a browser's address bar to see it |
 | Offline | Airplane mode, send: after 8 seconds "תישלח כשיהיה אינטרנט", and it arrives once online |
 | Rating | TriPlate Dev only: set the next number to 009 and find it. Apple's window opens after the new-car animation, once. Nothing shows in TestFlight |

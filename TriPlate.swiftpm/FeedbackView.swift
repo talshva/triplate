@@ -1,4 +1,5 @@
 import AuthenticationServices
+import PhotosUI
 import SwiftUI
 
 /// What a message to the developer is about, with the questions that fit it.
@@ -53,6 +54,8 @@ struct FeedbackView: View {
     @State private var kind = FeedbackKind.bug
     @State private var text = ""
     @State private var more = ""
+    @State private var picked: PhotosPickerItem?
+    @State private var photo: UIImage?
     @State private var sending = false
     @State private var result: Online.Sent?
 
@@ -88,7 +91,8 @@ struct FeedbackView: View {
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))
         // A swipe down doesn't throw away what was written.
-        .interactiveDismissDisabled(result == nil && !(text + more).isEmpty)
+        .interactiveDismissDisabled(result == nil && (!(text + more).isEmpty || photo != nil))
+        .onChange(of: picked) { item in load(item) }
     }
 
     @ViewBuilder
@@ -98,6 +102,7 @@ struct FeedbackView: View {
         }
         field(kind.question(t), $text, lines: 4)
         field(kind.followUp(t) + t(" (לא חובה)", " (optional)"), $more, lines: 2)
+        photoRow(t)
 
         if online.signedIn {
             Button { send(t) } label: {
@@ -130,6 +135,69 @@ struct FeedbackView: View {
             .font(.caption)
             .foregroundColor(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// One picture, usually a screenshot. Apple's picker needs no access to the photo library.
+    private func photoRow(_ t: Wording) -> some View {
+        HStack(spacing: 12) {
+            PhotosPicker(selection: $picked, matching: .images) {
+                Label(photo == nil ? t("צירוף תמונה", "Attach an image") : t("החלפת התמונה", "Change the image"), systemImage: "photo")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(Theme.chalk)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(Theme.panel)
+                    .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+            }
+            Spacer(minLength: 0)
+            if let photo {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 64, height: 64)
+                    .clipped()
+                    .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+                Button {
+                    self.photo = nil
+                    picked = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title2)
+                        .foregroundColor(Theme.muted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t("הסרת התמונה", "Remove the image"))
+            }
+        }
+    }
+
+    private func load(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        Task { @MainActor in
+            guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
+                  item == picked else { return }
+            photo = FeedbackView.shrink(image)
+        }
+    }
+
+    /// Redrawn smaller, which also drops the picture's location and camera details.
+    private static func shrink(_ image: UIImage) -> UIImage {
+        let scale = min(1, 1280 / max(image.size.width, image.size.height, 1))
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+    }
+
+    /// As a data: address, so it opens in a browser when copied from the Firebase console.
+    /// A Firestore document holds up to 1 MB, so a heavy picture gets a lower quality.
+    private static func encoded(_ image: UIImage) -> String? {
+        for quality in [0.6, 0.4, 0.2] {
+            if let jpeg = image.jpegData(compressionQuality: quality), jpeg.count <= 600_000 {
+                return "data:image/jpeg;base64," + jpeg.base64EncodedString()
+            }
+        }
+        return nil
     }
 
     private func thanks(_ t: Wording) -> some View {
@@ -192,7 +260,8 @@ struct FeedbackView: View {
             result = await online.sendFeedback(kind: kind.rawValue,
                                                text: text.trimmingCharacters(in: .whitespacesAndNewlines),
                                                more: more.trimmingCharacters(in: .whitespacesAndNewlines),
-                                               nickname: nickname, lang: lang)
+                                               nickname: nickname, lang: lang,
+                                               photo: photo.flatMap(FeedbackView.encoded))
             sending = false
             if result != .failed { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         }
