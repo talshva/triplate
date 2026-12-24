@@ -10,6 +10,9 @@ struct TriPlateApp: App {
         // The testing tools belong to TriPlate Dev only, even if they were once switched on here.
         UserDefaults.standard.set(false, forKey: "devMode")
         #endif
+        #if DEBUG
+        TestStart.prepare()
+        #endif
         Online.configure()
     }
 
@@ -22,3 +25,21 @@ struct TriPlateApp: App {
         }
     }
 }
+
+#if DEBUG
+/// Automatic tests start the app in a known state. Never part of the real app.
+enum TestStart {
+    static func prepare() {
+        let env = ProcessInfo.processInfo.environment
+        guard let mode = env["TRIPLATE_TEST"] else { return }
+        let defaults = UserDefaults.standard
+        if let id = Bundle.main.bundleIdentifier { defaults.removePersistentDomain(forName: id) }
+        defaults.set(env["TRIPLATE_LANG"] ?? "en", forKey: "lang")
+        guard mode == "playing" else { return }
+        for key in ["welcomeDone", "termsAccepted", "introSeen", "devMode"] { defaults.set(true, forKey: key) }
+        defaults.set("Tester", forKey: "nickname")
+        // Every made-up plate is answered as a real car, without the network.
+        DevLab.shared.registry = .found
+    }
+}
+#endif

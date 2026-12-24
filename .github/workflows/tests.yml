@@ -1,0 +1,78 @@
+name: Build and test
+
+# Builds both versions of the app and plays through it on a simulator. The pictures of every
+# screen and the list of failures are kept with the run for two weeks.
+on:
+  push:
+    branches: [main]
+    paths: ["TriPlate.swiftpm/**", "TriPlate.xcodeproj/**", "TriPlateTests/**", "TriPlateUITests/**", "TriPlate-Info.plist", ".github/workflows/tests.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: packages
+          key: packages-${{ hashFiles('TriPlate.xcodeproj/project.pbxproj') }}
+          restore-keys: packages-
+      - name: Choose a simulator
+        run: |
+          xcodebuild -version
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          p=[(r,x) for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')]
+          best=[x for r,x in p if r==p[-1][0]]
+          pro=[x for x in best if x['name'].endswith('Pro')] or best
+          print(pro[0]['name'],p[-1][0],file=sys.stderr); print(pro[0]['udid'])")
+          echo "SIM=$id" >> $GITHUB_ENV
+          xcrun simctl boot $id
+      - name: Build (Dev and tests)
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project TriPlate.xcodeproj -scheme TriPlateTests -destination "id=$SIM" \
+            -derivedDataPath dd -clonedSourcePackagesDirPath packages -skipMacroValidation CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            > build.log 2>&1 || { grep -E "error:|BUILD FAILED" build.log | sort -u | head -60; exit 1; }
+          grep -E "TriPlate.swiftpm.*warning:" build.log | sort -u | head -30 || true
+      - name: Rules and reader
+        if: always()
+        run: |
+          xcodebuild test-without-building -project TriPlate.xcodeproj -scheme TriPlateTests -destination "id=$SIM" \
+            -derivedDataPath dd -clonedSourcePackagesDirPath packages -only-testing:TriPlateTests -resultBundlePath logic.xcresult > logic.log 2>&1; code=$?
+          grep -E "error:|READ |Test Case.*(passed|failed)|TEST" logic.log | sort -u | head -80; exit $code
+        shell: bash
+      - name: Every screen
+        if: always()
+        run: |
+          xcodebuild test-without-building -project TriPlate.xcodeproj -scheme TriPlateTests -destination "id=$SIM" \
+            -derivedDataPath dd -clonedSourcePackagesDirPath packages -only-testing:TriPlateUITests -resultBundlePath screens.xcresult > screens.log 2>&1; code=$?
+          grep -E "error:|Test Case.*(passed|failed)|TEST" screens.log | sort -u | head -60
+          mkdir -p pictures && xcrun xcresulttool export attachments --path screens.xcresult --output-path pictures || true
+          exit $code
+        shell: bash
+      - name: Build (the real app)
+        if: always()
+        run: |
+          xcodebuild build -project TriPlate.xcodeproj -scheme TriPlateTests -configuration Release -destination "generic/platform=iOS" \
+            -derivedDataPath ddr -clonedSourcePackagesDirPath packages CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            > release.log 2>&1 || { grep -E "error:|BUILD FAILED" release.log | sort -u | head -60; exit 1; }
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results
+          retention-days: 14
+          path: |
+            pictures
+            *.log

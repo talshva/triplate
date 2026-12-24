@@ -18,10 +18,35 @@ enum ScreenCheck {
         return request
     }()
 
+    private static let lock = NSLock()
+    private static var started = false
+    private static var ready = false
+
+    /// Compiling the model takes about a second, once per launch. Done in the background, so the
+    /// first plate doesn't wait for it; until then nothing is judged to be a screen.
+    static func warmUp() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !started else { return }
+        started = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            _ = request
+            lock.lock()
+            ready = true
+            lock.unlock()
+        }
+    }
+
+    private static var isReady: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return ready
+    }
+
     /// Chance (0 to 1) that the plate in `rect` is a photo of a screen, using the same crop as
     /// the training samples; nil if the model couldn't run. `rect` is normalised, origin bottom-left.
     static func screenChance(_ pixels: CVPixelBuffer, rect: CGRect) -> Double? {
-        guard let request else { return nil }
+        guard isReady, let request else { return nil }
         let image = CIImage(cvPixelBuffer: pixels)
         let size = image.extent.size
         var box = CGRect(x: rect.minX * size.width, y: rect.minY * size.height,

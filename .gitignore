@@ -5,3 +5,7 @@ xcuserdata/
 DerivedData/
 __pycache__/
 *.pyc
+packages/
+dd/
+ddr/
+*.xcresult

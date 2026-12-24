@@ -1,0 +1,157 @@
+import XCTest
+
+/// Goes through the app like a player, on the simulator, and keeps a picture of every screen.
+final class ScreenTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    private func open(_ mode: String = "playing", lang: String = "en") {
+        app = XCUIApplication()
+        app.launchEnvironment = ["TRIPLATE_TEST": mode, "TRIPLATE_LANG": lang]
+        app.launch()
+    }
+
+    private func shot(_ name: String) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    /// Answers iOS's own questions (camera, motion, location) if they are up.
+    @discardableResult
+    private func answerSystem(wait: TimeInterval = 1) -> Bool {
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for name in ["Allow While Using App", "Allow", "OK"] {
+            let button = system.alerts.buttons[name]
+            if button.waitForExistence(timeout: name == "Allow While Using App" ? wait : 0.3) { button.tap(); return true }
+        }
+        return false
+    }
+
+    private func reachTheGame() {
+        let capture = app.staticTexts["Next number"]
+        for _ in 0..<12 where !capture.waitForExistence(timeout: 2) {
+            if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
+            answerSystem()
+        }
+        XCTAssertTrue(capture.exists, "the game didn't open")
+    }
+
+    @discardableResult
+    private func press(_ name: String, _ message: String = "") -> Bool {
+        let button = app.buttons[name].firstMatch
+        guard button.waitForExistence(timeout: 6) else { XCTFail("no button \(name) \(message)"); return false }
+        for _ in 0..<6 where !button.isHittable { app.swipeUp() }
+        button.tap()
+        return true
+    }
+
+    private func read(_ plate: String) {
+        let field = app.textFields.firstMatch
+        guard field.waitForExistence(timeout: 5) else { return XCTFail("no test field") }
+        field.tap()
+        field.typeText(plate)
+        press("Read")
+    }
+
+    func test1_FirstOpening() {
+        open("fresh")
+        shot("01 opening")
+        XCTAssertTrue(app.buttons["Continue without an account"].waitForExistence(timeout: 20), "no welcome screen")
+        shot("02 welcome")
+        press("Continue without an account")
+        let name = app.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap(); name.typeText("Tester")
+        shot("03 nickname")
+        press("Continue")
+        sleep(1); shot("04 terms")
+        let agree = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'agree'")).firstMatch
+        XCTAssertTrue(agree.waitForExistence(timeout: 5)); agree.tap()
+        sleep(1); shot("05 permissions")
+        for _ in 0..<8 where !app.buttons["Next"].exists {
+            if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
+            answerSystem(wait: 2)
+        }
+        for page in 1...4 {
+            sleep(1); shot("06 guide \(page)")
+            press(page < 4 ? "Next" : "Let's go")
+        }
+        XCTAssertTrue(app.staticTexts["Next number"].waitForExistence(timeout: 5))
+        shot("07 game")
+    }
+
+    func test2_EveryScreen() {
+        open(); reachTheGame(); shot("10 capture")
+
+        read("12-000-67"); sleep(2); shot("11 find card")
+        app.tap(); sleep(1)
+        read("28-252-32"); sleep(2); shot("12 rare card, on and off")
+        app.tap(); sleep(1)
+        read("45-990-12"); sleep(1); shot("13 not the number")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Skip'")).firstMatch.tap()
+        press("Skip it"); sleep(2); shot("14 after a skip")
+        sleep(3)
+
+        press("Collection"); sleep(1); shot("20 cards")
+        for name in ["Wall", "Rare", "Badges"] { press(name); sleep(1); shot("21 \(name)") }
+        press("Map"); sleep(1); shot("22 map, why")
+        if app.buttons["Continue"].exists { press("Continue"); answerSystem(wait: 4) }
+        sleep(2); shot("23 map")
+        press("Close"); sleep(1)
+
+        press("Leaderboard"); sleep(3); shot("30 board")
+        press("Friends"); sleep(1); shot("31 friends")
+        press("My profile"); sleep(1); shot("32 my profile")
+        app.swipeUp(); sleep(1); shot("33 my profile, lower")
+        app.swipeDown(); app.swipeDown()
+
+        press("Settings"); sleep(1); shot("40 settings")
+        press("Customize"); sleep(1); shot("41 customize")
+        if app.buttons["Close"].firstMatch.exists { press("Close") }
+        sleep(1)
+        press("Light mode"); sleep(1); shot("42 light")
+        press("Dark mode")
+        press("Rules"); sleep(1); shot("43 rules"); press("Close"); sleep(1)
+        press("About"); sleep(1); shot("44 about")
+        press("Feedback"); sleep(1); shot("45 feedback"); press("Close")
+    }
+
+    func test3_Hebrew() {
+        open(lang: "he")
+        for _ in 0..<12 where !app.staticTexts["המספר הבא"].waitForExistence(timeout: 2) {
+            if app.buttons["המשך"].exists { app.buttons["המשך"].tap() }
+            answerSystem()
+        }
+        shot("50 capture he")
+        for name in ["אוסף", "טבלה"] { press(name); sleep(2); shot("51 \(name)") }
+        press("הפרופיל שלי"); sleep(1); shot("52 profile he")
+        press("הגדרות"); sleep(1); shot("53 settings he")
+    }
+
+    /// Random taps and swipes. The app must stay alive, whatever is pressed.
+    func test4_Monkey() {
+        open(); reachTheGame()
+        var state: UInt64 = 2026
+        func random(_ range: ClosedRange<Double>) -> Double {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return range.lowerBound + Double(state >> 40) / Double(1 << 24) * (range.upperBound - range.lowerBound)
+        }
+        for step in 1...350 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: random(0.03...0.97), dy: random(0.06...0.97)))
+            switch Int(random(0...10)) {
+            case 0...7: from.tap()
+            case 8: from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: random(0.1...0.9), dy: random(0.15...0.9))))
+            default: ["Collection", "Leaderboard", "Capture", "Close"].forEach { if app.buttons[$0].firstMatch.isHittable && random(0...1) > 0.6 { app.buttons[$0].firstMatch.tap() } }
+            }
+            if app.state == .notRunning { shot("90 crashed at \(step)"); return XCTFail("the app closed at step \(step)") }
+            if app.state != .runningForeground { app.activate() }
+            if step % 50 == 0 { answerSystem(wait: 0.3); shot("90 monkey \(step)") }
+        }
+        XCTAssertNotEqual(app.state, .notRunning)
+    }
+}

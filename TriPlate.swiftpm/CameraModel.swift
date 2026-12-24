@@ -32,6 +32,16 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
 
     let session = AVCaptureSession()
 
+    /// The heavy measurements of the test line (movement, depth, brightness) decide nothing. They run
+    /// only in TriPlate Dev with the testing tools open, so they don't slow the reading for players.
+    private static var measuring: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "devMode")
+        #else
+        return false
+        #endif
+    }
+
     /// The band of the picture that is searched, in Vision's coordinates (origin bottom-left).
     /// The on-screen guide box is drawn to match it.
     static let searchArea = CGRect(x: 0.04, y: 0.36, width: 0.92, height: 0.28)
@@ -59,6 +69,7 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private var depthStatus = "no depth output"
 
     func start() {
+        ScreenCheck.warmUp()
         AVCaptureDevice.requestAccess(for: .video) { granted in
             DispatchQueue.main.async { self.denied = !granted }
             guard granted else { return }
@@ -164,6 +175,38 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             connection.videoOrientation = .portrait
         }
 
+        if CameraModel.measuring { addDepth(from: camera) }
+
+        // Cameras that include the ultra-wide lens start zoomed out; find the factor of the normal lens.
+        var base: CGFloat = 1
+        if camera.deviceType == .builtInTripleCamera || camera.deviceType == .builtInDualWideCamera,
+           let first = camera.virtualDeviceSwitchOverVideoZoomFactors.first {
+            base = CGFloat(truncating: first)
+        }
+        let limit = max(2, min(10, camera.activeFormat.videoMaxZoomFactor / base))
+        do {
+            try camera.lockForConfiguration()
+            camera.videoZoomFactor = min(base, camera.activeFormat.videoMaxZoomFactor)
+            if camera.isFocusModeSupported(.continuousAutoFocus) { camera.focusMode = .continuousAutoFocus }
+            camera.unlockForConfiguration()
+        } catch {}
+
+        device = camera
+
+        let torch = camera.hasTorch
+
+        DispatchQueue.main.async { self.hasTorch = torch }
+        baseZoom = base
+        configured = true
+        DispatchQueue.main.async {
+            self.maxZoom = limit
+            self.zoom = 1
+            self.zoomNow = 1
+        }
+    }
+
+    /// Depth is only a measurement for the test line. Without it the camera also keeps its normal video format.
+    private func addDepth(from camera: AVCaptureDevice) {
         // Depth, to tell how far away a plate is (a screen in the hand is very close).
         // The 1080p preset's format has no depth, so pick the largest video format (up to 1920 wide) that has.
         let withDepth = camera.formats.filter {
@@ -200,51 +243,18 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 camera.unlockForConfiguration()
             }
         }
-
-        // Cameras that include the ultra-wide lens start zoomed out; find the factor of the normal lens.
-        var base: CGFloat = 1
-        if camera.deviceType == .builtInTripleCamera || camera.deviceType == .builtInDualWideCamera,
-           let first = camera.virtualDeviceSwitchOverVideoZoomFactors.first {
-            base = CGFloat(truncating: first)
-        }
-        let limit = max(2, min(10, camera.activeFormat.videoMaxZoomFactor / base))
-        do {
-            try camera.lockForConfiguration()
-            camera.videoZoomFactor = min(base, camera.activeFormat.videoMaxZoomFactor)
-            if camera.isFocusModeSupported(.continuousAutoFocus) { camera.focusMode = .continuousAutoFocus }
-            camera.unlockForConfiguration()
-        } catch {}
-
-        device = camera
-
-        let torch = camera.hasTorch
-
-        DispatchQueue.main.async { self.hasTorch = torch }
-        baseZoom = base
-        configured = true
-        DispatchQueue.main.async {
-            self.maxZoom = limit
-            self.zoom = 1
-            self.zoomNow = 1
-        }
     }
 
-    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        if paused { return }
-        let now = Date()
-        if now.timeIntervalSince(lastRun) < 0.1 { return }
-        lastRun = now
-        guard let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        remember(pixels, at: now)
-
+    /// Reads one picture: the plate's digits if there is one, where it is, and the text for the test line.
+    /// nil only when the text reader itself failed.
+    func readPlate(in pixels: CVPixelBuffer) -> (digits: String?, box: CGRect, seen: String)? {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
         request.recognitionLanguages = ["en-US"]
         request.regionOfInterest = CameraModel.searchArea
         let handler = VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up, options: [:])
-        do { try handler.perform([request]) } catch { return }
-        frameCount += 1
+        do { try handler.perform([request]) } catch { return nil }
 
         var seen = ""
         var accepted: String?
@@ -309,6 +319,23 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             acceptedBox = whole(found.box)
             seen = found.digits + "  (straightened)"
         }
+        return (accepted, acceptedBox, seen)
+    }
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        if paused { return }
+        let now = Date()
+        if now.timeIntervalSince(lastRun) < 0.1 { return }
+        lastRun = now
+        guard let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let measuring = CameraModel.measuring
+        if measuring { remember(pixels, at: now) }
+
+        guard let reading = readPlate(in: pixels) else { return }
+        frameCount += 1
+        var seen = reading.seen
+        let accepted = reading.digits
+        let acceptedBox = reading.box
         var ignoredAsScreen = false
         if accepted != nil {
             var averageAI: Double?
@@ -321,13 +348,15 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
                 seen += String(format: "  AI screen %.0f%% avg %.0f%%", chance * 100, average * 100)
                 averageAI = average
             }
-            let flat = flatnessLabel(now: now)
-            seen += "  " + flat
-            flatVerdicts.append((now, flat.hasPrefix("real") ? "R" : flat.hasPrefix("SCREEN") ? "S" : "?"))
-            flatVerdicts.removeAll { now.timeIntervalSince($0.time) > 2 }
-            func tally(_ c: Character) -> Int { flatVerdicts.filter { $0.verdict == c }.count }
-            seen += String(format: "  flat2s R%d S%d ?%d", tally("R"), tally("S"), tally("?"))
-            seen += "  " + extraMeasures(pixels, box: acceptedBox)
+            if measuring {
+                let flat = flatnessLabel(now: now)
+                seen += "  " + flat
+                flatVerdicts.append((now, flat.hasPrefix("real") ? "R" : flat.hasPrefix("SCREEN") ? "S" : "?"))
+                flatVerdicts.removeAll { now.timeIntervalSince($0.time) > 2 }
+                func tally(_ c: Character) -> Int { flatVerdicts.filter { $0.verdict == c }.count }
+                seen += String(format: "  flat2s R%d S%d ?%d", tally("R"), tally("S"), tally("?"))
+                seen += "  " + extraMeasures(pixels, box: acceptedBox)
+            }
             // TEMP (testing): the candidate screen rule, shown and logged only; nothing is blocked.
             // A plate would be blocked when the AI average over 2 s is high AND the camera agrees
             // it is close: focus set near, or (at 1x) a plate size that means under 2.5 m away.
@@ -367,15 +396,21 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         }
 
         let count = frameCount
-        DispatchQueue.main.async {
-            self.framesRead = count
-            if !seen.isEmpty { self.lastText = seen }
+        // Every change here redraws the whole screen, so only while the test line is showing.
+        if measuring {
+            let took = Date().timeIntervalSince(now) * 1000
+            DispatchQueue.main.async {
+                self.framesRead = count
+                if !seen.isEmpty { self.lastText = String(format: "%.0fms ", took) + seen }
+            }
         }
         guard let digits = accepted, !ignoredAsScreen else { return }
 
         // Confirm only when the last two readings agree back to back, and that number is the
         // clear majority of the last second (older reads are forgotten). One misread digit then can't slip through: a tilted
         // plate that flickers between 7737737 and 7737731 waits until it settles.
+        // Ask the registry already at the first reading; the answer is usually there by the second.
+        if recent[digits] == nil { Registry.prefetch(digits) }
         votes.append((digits, now))
         votes.removeAll { now.timeIntervalSince($0.time) > 1.0 }
         recent = recent.filter { now.timeIntervalSince($0.value) < 6 }

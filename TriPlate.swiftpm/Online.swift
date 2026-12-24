@@ -337,6 +337,16 @@ final class Online: ObservableObject {
     #endif
 
     /// The top 100, live.
+    /// Laps and the number being hunted first; between players at the same number, more points are higher.
+    nonisolated static func sorted(_ rows: [BoardRow]) -> [BoardRow] {
+        rows.sorted { a, b in
+            let x = a.laps * 1000 + a.target, y = b.laps * 1000 + b.target
+            if x != y { return x > y }
+            if (a.points ?? 0) != (b.points ?? 0) { return (a.points ?? 0) > (b.points ?? 0) }
+            return a.id < b.id
+        }
+    }
+
     private func listen() {
         #if canImport(FirebaseAuth)
         listener?.remove()
@@ -347,7 +357,7 @@ final class Online: ObservableObject {
                 Task { @MainActor in
                     if let error { self?.problem = error.localizedDescription; return }
                     guard self?.labCrowd != true else { return }
-                    self?.board = (snap?.documents ?? []).map { Online.row($0) }
+                    self?.board = Online.sorted((snap?.documents ?? []).map { Online.row($0) })
                 }
             }
         #endif

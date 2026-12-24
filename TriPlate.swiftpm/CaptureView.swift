@@ -31,6 +31,7 @@ struct CaptureView: View {
     /// Where the player last tapped to focus, shown briefly as a square.
     @State private var focusMark: CGPoint?
     @State private var factIndex = 0
+    @State private var factForward = true
     @State private var factShownAt = Date()
     private let factTick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -535,14 +536,22 @@ struct CaptureView: View {
     private var factBox: some View {
         // The first fact is about the number being hunted; then the general facts in turn.
         let facts = numberFacts + PlateLogic.facts
-        let fact = facts[factIndex % facts.count]
+        let fact = facts[((factIndex % facts.count) + facts.count) % facts.count]
         return HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lightbulb.fill")
                 .foregroundColor(Theme.plate)
             VStack(alignment: .leading, spacing: 3) {
-                Text(t("הידעתם?", "Did you know?"))
-                    .font(.caption.weight(.heavy))
-                    .foregroundColor(Theme.plate)
+                HStack(spacing: 14) {
+                    Text(t("הידעתם?", "Did you know?"))
+                        .font(.caption.weight(.heavy))
+                        .foregroundColor(Theme.plate)
+                    Spacer()
+                    // A hint that there is more on both sides; they turn with the language.
+                    Image(systemName: "chevron.backward")
+                    Image(systemName: "chevron.forward")
+                }
+                .font(.caption2.weight(.bold))
+                .foregroundColor(Theme.muted)
                 Text(lang == "he" ? fact.he : fact.en)
                     .font(.footnote)
                     .foregroundColor(Theme.chalk)
@@ -557,12 +566,24 @@ struct CaptureView: View {
         .background(Theme.panel, ignoresSafeAreaEdges: [])
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
         .id(factIndex)
-        .transition(.opacity)
-        .animation(.easeInOut(duration: 0.3), value: factIndex)
-        .onTapGesture { nextFact() }
-        // A new fact every 10 seconds; a tap moves on at once and restarts the wait.
+        .transition(factForward ? .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading))
+                                : .asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .trailing)))
+        // A tap on the far half goes on, on the near half goes back.
+        .overlay {
+            HStack(spacing: 0) {
+                Color.clear.contentShape(Rectangle()).onTapGesture { moveFact(-1) }
+                Color.clear.contentShape(Rectangle()).onTapGesture { moveFact(1) }
+            }
+        }
+        .clipped()
+        // Like turning a page: in Hebrew the next one comes from the left.
+        .simultaneousGesture(DragGesture(minimumDistance: 18).onEnded { drag in
+            guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
+            moveFact((drag.translation.width < 0) == (lang != "he") ? 1 : -1)
+        })
+        // A new fact every 10 seconds; moving by hand restarts the wait.
         .onReceive(factTick) { now in
-            if now.timeIntervalSince(factShownAt) >= 10 { nextFact() }
+            if now.timeIntervalSince(factShownAt) >= 10 { moveFact(1) }
         }
         // A new number to hunt starts again from its own facts.
         .onChange(of: store.target) { _ in
@@ -571,8 +592,9 @@ struct CaptureView: View {
         }
     }
 
-    private func nextFact() {
-        factIndex += 1
+    private func moveFact(_ step: Int) {
+        factForward = step > 0
+        withAnimation(.easeInOut(duration: 0.25)) { factIndex += step }
         factShownAt = Date()
     }
 

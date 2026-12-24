@@ -103,7 +103,8 @@ struct LeaderboardView: View {
                 // Joined, but below the 100 rows shown: your own row still closes the list.
                 if let uid = online.uid, !online.board.contains(where: { $0.id == uid }) {
                     boardRow("100+", BoardRow(id: uid, nickname: nickname, car: carStyle, target: store.target,
-                                                  laps: store.laps, tiers: RareTierCounts.online(store.cards)), mine: true)
+                                                  laps: store.laps, tiers: RareTierCounts.online(store.cards),
+                                                  points: store.points), mine: true)
                     .onTapGesture { section = 1 }
                 }
             }
@@ -158,13 +159,24 @@ struct LeaderboardView: View {
             LapMedals(laps: row.laps, shown: medal == row.id) {
                 withAnimation(.easeInOut(duration: 0.15)) { medal = medal == row.id ? nil : row.id }
             }
-            Text(GameStore.label(min(row.target, 999)))
-                .font(.system(size: 18, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .foregroundColor(Theme.ink)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 2)
-                .background(Theme.plate)
+            VStack(spacing: 3) {
+                Text(GameStore.label(min(row.target, 999)))
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundColor(Theme.ink)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Theme.plate)
+                // Decides the order between players at the same number.
+                if let points = row.points {
+                    Text(lang == "he" ? "\(points.formatted()) נק׳" : "\(points.formatted()) pts")
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .foregroundColor(Theme.muted)
+                }
+            }
+            .fixedSize()
         }
         .padding(10)
         .background(Theme.panel)

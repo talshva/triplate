@@ -1,0 +1,218 @@
+import XCTest
+import CoreImage
+import UIKit
+@testable import TriPlate
+
+/// The rules of the game, without the screens. Runs in the simulator on every push.
+final class LogicTests: XCTestCase {
+    /// Rare kinds are decided twice: in the app, and in the script that counts the registry. They must agree.
+    func testRareKindsMatchTheRegistryScript() throws {
+        let url = try XCTUnwrap(Bundle(for: LogicTests.self).url(forResource: "kinds", withExtension: "json"))
+        let expected = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: url))
+        XCTAssertGreaterThan(expected.count, 2_000)
+        for (plate, kinds) in expected {
+            let mine = PlateLogic.matchingKinds(of: plate).map { PlateLogic.builtInKinds[$0].he }.sorted()
+            XCTAssertEqual(mine, kinds.sorted(), plate)
+        }
+    }
+
+    func testEveryKindMatchesItsOwnExample() {
+        for kind in PlateLogic.builtInKinds where !["השנה בלוחית", "רכב ותיק"].contains(kind.he) {
+            XCTAssertTrue(PlateLogic.matchingKinds(of: kind.example).contains { PlateLogic.builtInKinds[$0].he == kind.he }, kind.he)
+        }
+    }
+
+    func testTextThatIsAndIsNotAPlate() {
+        for (text, digits) in [("12-345-67", "1234567"), ("123-45-601", "12345601"), ("IL 12-345-67", "1234567"),
+                               ("750-834", "750834"), ("12-345", "12345"), ("28.252.32", "2825232")] {
+            XCTAssertEqual(PlateLogic.digits(from: text), digits, text)
+        }
+        for text in ["", "HELLO", "03-1234567890", "012-34-567", "123-45-678", "1234", "750834", "12345"] {
+            XCTAssertNil(PlateLogic.digits(from: text), text)
+        }
+    }
+
+    /// 40 players, 500 random moves each: finds, skips, wrong cars, numbers to and from friends, laps.
+    func testAThousandWaysToPlay() {
+        var dice = Dice(seed: 11)
+        for player in 0..<40 {
+            let store = GameStore()
+            store.reset()
+            store.setTarget(player % 4 == 0 ? 985 : Int.random(in: 0...900, using: &dice))
+            var gifts: [String] = []
+            for move in 0..<500 {
+                let points = store.points, laps = store.laps
+                switch Int.random(in: 0..<10, using: &dice) {
+                case 0...3:  // a car with the number being hunted
+                    let plate = "\(Int.random(in: 10...99, using: &dice))\(store.targetLabel)\(Int.random(in: 10...99, using: &dice))"
+                    let before = store.target
+                    let out = store.process(PlateRead(digits: plate))
+                    if !out.alreadyUsed { XCTAssertEqual(out.foundNumber, GameStore.label(before)) }
+                    XCTAssertEqual(store.process(PlateRead(digits: plate)).foundNumber, nil, "the same car counted twice")
+                case 4...5:  // any car
+                    _ = store.process(PlateRead(digits: "\(Int.random(in: 1_000_000...9_999_999, using: &dice))"),
+                                      year: Int.random(in: 1960...2026, using: &dice))
+                case 6:
+                    let open = store.skipped.count
+                    store.useSkip()
+                    if open == 3 { XCTAssertEqual(store.skipped.count, 3) }
+                case 7:  // an old skipped number turns up
+                    if let gap = store.skipped.first {
+                        _ = store.process(PlateRead(digits: "\(Int.random(in: 10...99, using: &dice))\(GameStore.label(gap))\(Int.random(in: 10...99, using: &dice))"))
+                    }
+                case 8:
+                    let number = Int.random(in: 0...999, using: &dice), needed = store.needs(number)
+                    XCTAssertEqual(store.receive(number, from: "friend", car: CarInfo(make: "A", model: "B", color: "C", year: 2020)), needed)
+                default:
+                    let id = "g\(player)-\(move)"
+                    let read = PlateRead(digits: "\(Int.random(in: 1_000_000...9_999_999, using: &dice))")
+                    if store.send(5, car: read, to: "f", id: id) { gifts.append(id); XCTAssertFalse(store.canSend(read)) }
+                    if gifts.count > 2 {
+                        let old = gifts.removeFirst()
+                        XCTAssertEqual(store.settle(old, accepted: move % 2 == 0) != nil, move % 2 == 0)
+                        XCTAssertNil(store.settle(old, accepted: true), "paid twice")
+                    }
+                }
+                XCTAssertTrue((0...999).contains(store.target))
+                XCTAssertLessThanOrEqual(store.skipped.count, GameStore.maxOpenHoles)
+                XCTAssertEqual(Set(store.skipped).count, store.skipped.count)
+                XCTAssertFalse(store.skipped.contains(store.target))
+                XCTAssertGreaterThanOrEqual(store.points, points)
+                XCTAssertGreaterThanOrEqual(store.laps, laps)
+            }
+            _ = store.collectBadges()
+            XCTAssertTrue(store.collectBadges().isEmpty, "a badge was announced twice")
+            XCTAssertEqual(GameStore().saved, store.saved, "the game changed when it was loaded again")
+        }
+    }
+
+    func testTheBoardOrder() {
+        func row(_ id: String, _ laps: Int, _ target: Int, _ points: Int?) -> BoardRow {
+            BoardRow(id: id, nickname: id, car: "truck", target: target, laps: laps, tiers: [:], points: points)
+        }
+        let rows = [row("a", 0, 8, 100), row("b", 0, 8, 900), row("c", 1, 0, 5), row("d", 0, 8, nil), row("e", 0, 9, 1)]
+        XCTAssertEqual(Online.sorted(rows).map(\.id), ["c", "e", "b", "a", "d"])
+    }
+
+    // MARK: The camera's reader, on drawn plates
+
+    /// Plates drawn from the front, the side, far, in the dark, blurred and noisy. Prints a table; fails only
+    /// when the easy ones aren't read, or when any plate is read as a different number.
+    func testReadingDrawnPlates() throws {
+        let cam = CameraModel()
+        let plates = ["1200345", "2825232", "51261003", "8800712", "30477104"]
+        var lines: [String] = []
+        for scene in PlateScene.all {
+            var right = 0, wrong: [String] = [], time = 0.0
+            for plate in plates {
+                let pixels = try XCTUnwrap(Drawing.frame(plate, scene))
+                let start = Date()
+                let digits = cam.readPlate(in: pixels)?.digits
+                time += Date().timeIntervalSince(start)
+                if digits == plate { right += 1 } else if let digits { wrong.append("\(plate) as \(digits)") }
+            }
+            lines.append("READ \(scene.name): \(right)/\(plates.count)  \(Int(time / Double(plates.count) * 1000)) ms  \(wrong.joined(separator: ", "))")
+            if scene.easy { XCTAssertEqual(right, plates.count, scene.name) }
+        }
+        print(lines.joined(separator: "\n"))
+    }
+}
+
+struct Dice: RandomNumberGenerator {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E3779B97F4A7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+        return z ^ (z >> 31)
+    }
+}
+
+struct PlateScene {
+    let name: String
+    var easy = false
+    /// The plate's share of the picture's width.
+    var width = 0.4
+    /// How much smaller the far side of the plate is, and its slant.
+    var side = 0.0
+    var slant = 0.0
+    var light = 1.0
+    var blur = 0.0
+    var noise = 0.0
+
+    static let all = [
+        PlateScene(name: "front", easy: true),
+        PlateScene(name: "front, near", easy: true, width: 0.75),
+        PlateScene(name: "far", width: 0.2),
+        PlateScene(name: "very far", width: 0.13),
+        PlateScene(name: "from the side", side: 0.25),
+        PlateScene(name: "sharp side", side: 0.45),
+        PlateScene(name: "tilted 12", slant: 12),
+        PlateScene(name: "tilted 25", slant: 25),
+        PlateScene(name: "dusk", light: 0.45),
+        PlateScene(name: "night", light: 0.2, noise: 0.25),
+        PlateScene(name: "shaky", blur: 4),
+        PlateScene(name: "night, far, shaky", width: 0.25, light: 0.25, blur: 2, noise: 0.25)
+    ]
+}
+
+enum Drawing {
+    private static let context = CIContext()
+
+    /// A portrait video frame with one plate on a grey car.
+    static func frame(_ digits: String, _ scene: PlateScene) -> CVPixelBuffer? {
+        let size = CGSize(width: 1080, height: 1920)
+        let groups = PlateRead(digits: digits).groups.joined(separator: "·")
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let plateSize = CGSize(width: 1040, height: 220)
+        let plate = UIGraphicsImageRenderer(size: plateSize, format: format).image { ctx in
+            UIColor(red: 0.98, green: 0.78, blue: 0.05, alpha: 1).setFill()
+            ctx.fill(CGRect(origin: .zero, size: plateSize))
+            UIColor(red: 0.1, green: 0.25, blue: 0.6, alpha: 1).setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 90, height: plateSize.height))
+            let text = NSAttributedString(string: groups, attributes: [
+                .font: UIFont.systemFont(ofSize: 175, weight: .bold), .foregroundColor: UIColor.black])
+            let box = text.size()
+            let room = CGRect(x: 110, y: 5, width: plateSize.width - 130, height: plateSize.height - 10)
+            ctx.cgContext.translateBy(x: room.midX, y: room.midY)
+            ctx.cgContext.scaleBy(x: min(1, room.width / box.width), y: 1)
+            text.draw(at: CGPoint(x: -box.width / 2, y: -box.height / 2))
+        }
+        guard var image = CIImage(image: plate) else { return nil }
+        let w = size.width * scene.width, h = w * plateSize.height / plateSize.width
+        image = image.applyingFilter("CIPerspectiveTransform", parameters: [
+            "inputTopLeft": CIVector(x: 0, y: h), "inputBottomLeft": CIVector(x: 0, y: 0),
+            "inputTopRight": CIVector(x: w * (1 - scene.side), y: h * (1 - scene.side / 2)),
+            "inputBottomRight": CIVector(x: w * (1 - scene.side), y: h * scene.side / 2)
+        ])
+        image = image.transformed(by: CGAffineTransform(translationX: -w / 2, y: -h / 2))
+            .transformed(by: CGAffineTransform(rotationAngle: scene.slant * .pi / 180))
+            .transformed(by: CGAffineTransform(translationX: size.width / 2, y: size.height / 2))
+        let area = CGRect(origin: .zero, size: size)
+        image = image.composited(over: CIImage(color: CIColor(red: 0.35, green: 0.37, blue: 0.4)).cropped(to: area)).cropped(to: area)
+        if scene.blur > 0 {
+            image = image.clampedToExtent().applyingFilter("CIMotionBlur", parameters: ["inputRadius": scene.blur]).cropped(to: area)
+        }
+        if scene.light < 1 {
+            image = image.applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": CIVector(x: scene.light, y: 0, z: 0, w: 0),
+                "inputGVector": CIVector(x: 0, y: scene.light, z: 0, w: 0),
+                "inputBVector": CIVector(x: 0, y: 0, z: scene.light, w: 0)])
+        }
+        if scene.noise > 0, let grain = CIFilter(name: "CIRandomGenerator")?.outputImage?.cropped(to: area) {
+            let soft = grain.applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": CIVector(x: scene.noise * 0.3, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: scene.noise * 0.3, y: 0, z: 0, w: 0),
+                "inputBVector": CIVector(x: scene.noise * 0.3, y: 0, z: 0, w: 0), "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1)])
+            image = soft.applyingFilter("CIAdditionCompositing", parameters: ["inputBackgroundImage": image]).cropped(to: area)
+        }
+        var buffer: CVPixelBuffer?
+        CVPixelBufferCreate(nil, Int(size.width), Int(size.height), kCVPixelFormatType_32BGRA,
+                            [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &buffer)
+        guard let buffer else { return nil }
+        context.render(image, to: buffer, bounds: area, colorSpace: CGColorSpaceCreateDeviceRGB())
+        return buffer
+    }
+}

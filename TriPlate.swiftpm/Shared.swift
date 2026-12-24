@@ -269,6 +269,7 @@ struct TopBar<Title: View>: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var drive: DriveMonitor
     @State private var showSettings = false
+    @AppStorage("lang") private var lang = "he"
     /// Set only in the Collection: opens the player's map.
     private let map: (() -> Void)?
     private let title: Title
@@ -300,6 +301,7 @@ struct TopBar<Title: View>: View {
                 .frame(width: 34, height: 32)
                 .overlay(Rectangle().stroke(Theme.line, lineWidth: 1.5))
         }
+        .accessibilityLabel(icon == "map.fill" ? (lang == "he" ? "מפה" : "Map") : (lang == "he" ? "הגדרות" : "Settings"))
     }
 }
 
