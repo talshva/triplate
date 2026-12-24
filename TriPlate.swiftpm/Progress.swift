@@ -259,32 +259,29 @@ struct WallView: View {
     }
 }
 
-// MARK: Pace and activity
+// MARK: Activity
 
-struct PaceSection: View {
+/// The player's activity: finds per week, this week, the current run of days and the best day.
+struct ActivitySection: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
         let t = Wording(he: lang == "he")
-        let weeks = store.findsPerWeek(8)
+        // Up to 8 weeks, without the empty ones from before the player started.
+        let all = store.findsPerWeek(8)
+        let weeks = Array(all.suffix(max(4, all.drop { $0 == 0 }.count)))
         let top = max(weeks.max() ?? 0, 1)
         return VStack(alignment: .leading, spacing: 12) {
-            Text(t("הקצב שלכם", "Your pace"))
+            Text(t("הפעילות שלי", "My activity"))
                 .font(.headline)
                 .foregroundColor(Theme.chalk)
-            if let pace = store.pacePerWeek, let finish = store.projectedFinish {
-                Text(t("בערך \(paceText(pace)) מציאות בשבוע. בקצב הזה תגיעו ל-999 ב\(finish.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "he")))).",
-                       "About \(paceText(pace)) finds a week. At this pace you'll reach 999 in \(finish.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "en"))))."))
-                    .font(.subheadline)
-                    .foregroundColor(Theme.chalk)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text(t("אחרי 3 מציאות נראה כאן מתי תגיעו ל-999.", "After 3 finds, this shows when you'll reach 999."))
-                    .font(.subheadline)
-                    .foregroundColor(Theme.muted)
+            HStack(spacing: 10) {
+                StatBox(value: "\(store.weekFinds)", caption: t("מציאות השבוע", "This week"))
+                StatBox(value: "\(store.streak)", caption: t("ימים ברצף", "Day streak"))
+                StatBox(value: "\(store.bestDay)", caption: t("שיא ביום אחד", "Best day"))
             }
-            // Finds in each of the last 8 weeks, oldest on the left.
+            // Oldest on the left.
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(Array(weeks.enumerated()), id: \.offset) { index, count in
                     VStack(spacing: 3) {
@@ -300,22 +297,14 @@ struct PaceSection: View {
             }
             .frame(height: 92, alignment: .bottom)
             .environment(\.layoutDirection, .leftToRight)
-            Text(t("מציאות ב-8 השבועות האחרונים (השבוע בירוק)", "Finds in the last 8 weeks (this week in green)"))
+            Text(t("מציאות בכל שבוע (השבוע בירוק)", "Finds per week (this week in green)"))
                 .font(.caption)
                 .foregroundColor(Theme.muted)
-            HStack(spacing: 10) {
-                StatBox(value: "\(store.totalFinds)", caption: t("סך המציאות", "Total finds"))
-                StatBox(value: "\(store.bestDay)", caption: t("שיא ביום אחד", "Best day"))
-                StatBox(value: "\(store.bestStreak)", caption: t("שיא ימים ברצף", "Best streak"))
-            }
         }
         .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.panel)
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
-    }
-
-    private func paceText(_ pace: Double) -> String {
-        pace >= 10 ? String(Int(pace.rounded())) : String(format: "%.1f", pace)
     }
 }
 

@@ -448,25 +448,6 @@ final class GameStore: ObservableObject {
     /// Every find so far, across laps.
     var totalFinds: Int { findDates.count }
 
-    /// Finds per week, from the last 30 days (or since the first find, if that is more recent).
-    var pacePerWeek: Double? {
-        let dates = findDates
-        guard dates.count >= 3, let first = dates.min() else { return nil }
-        let now = Date()
-        let start = max(first, now.addingTimeInterval(-30 * 86_400))
-        let days = max(1, now.timeIntervalSince(start) / 86_400)
-        let recent = dates.filter { $0 >= start }.count
-        guard recent > 0 else { return nil }
-        return Double(recent) / days * 7
-    }
-
-    /// When the player reaches 999 at the current pace.
-    var projectedFinish: Date? {
-        guard let pace = pacePerWeek, pace > 0 else { return nil }
-        let remaining = Double(1000 - min(saved.target, 1000))
-        return Date().addingTimeInterval(remaining / pace * 7 * 86_400)
-    }
-
     /// Finds in each of the last `count` weeks, oldest first; the last entry is this week.
     func findsPerWeek(_ count: Int) -> [Int] {
         let calendar = Calendar.current

@@ -9,16 +9,14 @@ struct LeaderboardView: View {
     @AppStorage("carStyle") private var carStyle = "truck"
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
-    @State private var showProfile = false
     @State private var openPlayer: BoardRow?
-    /// 0: the online leaderboard, 1: the player's own stats, 2: friends.
+    /// 0: the online leaderboard, 1: the player's own page, 2: friends.
     @State private var section = 0
     /// The row whose medals were tapped: its text is showing.
     @State private var medal: String?
 
     var body: some View {
         let t = Wording(he: lang == "he")
-        let reached = store.target == 0 ? (store.laps > 0 ? "999" : "—") : GameStore.label(store.target - 1)
         return ZStack {
             Theme.asphalt.ignoresSafeArea()
             ScrollView {
@@ -28,7 +26,7 @@ struct LeaderboardView: View {
                     Picker("", selection: $section) {
                         Text(t("טבלת השיאים", "Leaderboard")).tag(0)
                         Text(friends.requests.isEmpty ? t("חברים", "Friends") : t("חברים (\(friends.requests.count))", "Friends (\(friends.requests.count))")).tag(2)
-                        Text(t("הנתונים שלי", "My stats")).tag(1)
+                        Text(t("הפרופיל שלי", "My profile")).tag(1)
                     }
                     .pickerStyle(.segmented)
 
@@ -58,51 +56,7 @@ struct LeaderboardView: View {
                     } else if section == 2 {
                         if online.signedIn { FriendsSection { openPlayer = $0 } } else { joinCard(t) }
                     } else {
-                    // Your row; tap it for your personal page.
-                    Button { showProfile = true } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "person.fill")
-                            .font(.title3.weight(.heavy))
-                            .foregroundColor(Theme.ink)
-                            .frame(width: 40, height: 40)
-                            .background(Theme.plate)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(nickname)
-                                .font(.headline)
-                                .foregroundColor(Theme.chalk)
-                            Text(store.laps > 0 ? t("\(store.laps) סיבובים · הגעתם עד \(reached)", "\(store.laps) laps · reached \(reached)")
-                                                : t("הגעתם עד \(reached)", "Reached \(reached)"))
-                                .font(.caption)
-                                .foregroundColor(Theme.muted)
-                            RareTierCounts(cards: store.cards)
-                                .padding(.top, 2)
-                        }
-                        Spacer()
-                        // The rank is the hunt itself: laps first, then the number being hunted.
-                        LapMedals(laps: store.laps, shown: false, tap: nil)
-                        Text(store.finished ? "999" : store.targetLabel)
-                            .font(.system(size: 22, weight: .heavy, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundColor(Theme.ink)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 3)
-                            .background(Theme.plate)
-                    }
-                    .padding(12)
-                    .background(Theme.panel)
-                    .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
-                    }
-                    .buttonStyle(.plain)
-
-                    Text(t("המרוץ השבועי", "Weekly race"))
-                        .font(.headline)
-                        .foregroundColor(Theme.chalk)
-                    HStack(spacing: 10) {
-                        StatBox(value: "\(store.weekFinds)", caption: t("מציאות", "Finds"))
-                        StatBox(value: "\(store.streak)", caption: t("ימים ברצף", "Day streak"))
-                    }
-
-                    PaceSection()
+                    MyProfileSection()
                     }
                 }
                 .padding(16)
@@ -112,7 +66,6 @@ struct LeaderboardView: View {
         .onReceive(NotificationCenter.default.publisher(for: .tabTapped)) { tap in
             if tap.object as? Int == 2 { section = 0 }
         }
-        .sheet(isPresented: $showProfile) { ProfileView() }
         .sheet(item: $openPlayer) { PublicProfileView(row: $0) }
     }
 
@@ -134,13 +87,13 @@ struct LeaderboardView: View {
                 // Far down the board, your own row also opens the list.
                 if let place = online.board.firstIndex(where: { $0.id == online.uid }), place >= 8 {
                     boardRow("\(place + 1)", online.board[place], mine: true)
-                        .onTapGesture { showProfile = true }
+                        .onTapGesture { section = 1 }
                         .padding(.bottom, 8)
                 }
                 ForEach(Array(online.board.enumerated()), id: \.element.id) { i, row in
                     if row.id == online.uid {
                         boardRow("\(i + 1)", row, mine: true)
-                            .onTapGesture { showProfile = true }
+                            .onTapGesture { section = 1 }
                     } else if !online.isHidden(player: row.id) {
                         // Profiles are open to players who joined the board themselves.
                         boardRow("\(i + 1)", row, mine: false)
@@ -151,7 +104,7 @@ struct LeaderboardView: View {
                 if let uid = online.uid, !online.board.contains(where: { $0.id == uid }) {
                     boardRow("100+", BoardRow(id: uid, nickname: nickname, car: carStyle, target: store.target,
                                                   laps: store.laps, tiers: RareTierCounts.online(store.cards)), mine: true)
-                    .onTapGesture { showProfile = true }
+                    .onTapGesture { section = 1 }
                 }
             }
         }

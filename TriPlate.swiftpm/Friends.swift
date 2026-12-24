@@ -266,8 +266,8 @@ final class Friends: ObservableObject {
         do {
             if let known = pairs.first(where: { $0.other == player }) {
                 guard known.removedBy == uid else { return Line(he: "אי אפשר להוסיף את השחקן הזה.", en: "This player can't be added.") }
-                try await db.collection("friends").document(known.id).updateData(["removedBy": ""])
-                return Line(he: "נוסף לחברים!", en: "Added to your friends!", good: true)
+                // This player ended the friendship: the old pair is dropped, and the other one is asked again.
+                try await db.collection("friends").document(known.id).delete()
             }
             try await db.collection("requests").document("\(uid)_\(player)").setData([
                 "from": uid, "to": player, "at": FieldValue.serverTimestamp()
@@ -438,6 +438,22 @@ final class Friends: ObservableObject {
             }) else { return nil }
             return (friend, number)
         }
+    }
+
+    /// Why a number a friend needs can't be sent right now, so the player isn't left wondering.
+    func whyNot(_ read: PlateRead) -> Line? {
+        guard let store else { return nil }
+        for friend in list {
+            guard let number = friend.needs.first(where: { read.countingNumbers.contains(GameStore.label($0)) }) else { continue }
+            let label = GameStore.label(number)
+            if store.outbox.contains(where: { $0.to == friend.id && $0.number == number }) {
+                return Line(he: "\(label) כבר נשלח ל\(friend.name.afterPrefix) ומחכה לאישור", en: "\(label) was already sent to \(friend.name) and is waiting")
+            }
+            if !store.canSend(read) {
+                return Line(he: "הרכב הזה כבר נספר, אז אי אפשר לשלוח אותו ל\(friend.name.afterPrefix)", en: "This car already counted, so it can't be sent to \(friend.name)")
+            }
+        }
+        return nil
     }
 
     func send(_ number: Int, from read: PlateRead, car: CarInfo, to friend: Friend) {

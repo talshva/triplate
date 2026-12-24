@@ -285,9 +285,9 @@ enum PlateLogic {
         RareKind(points: 23, he: "ג'קפוט", en: "Jackpot",
                  heRule: "777 בלוחית", enRule: "777 on the plate",
                  example: "1277734", oneIn: 229, count: 21_500),
-        RareKind(points: 100, he: "כן ולא", en: "On and off",
+        RareKind(points: 97, he: "כן ולא", en: "On and off",
                  heRule: "אותה ספרה בכל מקום שני, לכל אורך הלוחית, כמו 28-252-32", enRule: "The same digit in every other place, all along the plate, like 28-252-32",
-                 example: "2825232", oneIn: 1_000, count: 4_900),
+                 example: "2825232", oneIn: 966, count: 5_093),
         RareKind(points: 82, he: "לוחית אספנות", en: "Collector plate",
                  heRule: "לוחית ותיקה עם 6 ספרות בלבד, כמו של רכבי אספנות (750-834)", enRule: "An old plate with only 6 digits, like collector cars carry (750-834)",
                  example: "750834", oneIn: 816, count: 6_032),
@@ -412,6 +412,12 @@ enum PlateLogic {
         }
         let echo = (0..<(n - 1)).contains { d[$0] != d[$0 + 1] && pairTimes(d[$0], d[$0 + 1]) >= 3 }
 
+        // On and off: the same digit in every other place across the whole plate, like 28-252-32.
+        func alternates(from first: Int) -> Bool {
+            stride(from: first, to: n, by: 2).allSatisfy { d[$0] == d[first] }
+        }
+        let everyOther = same != n && (alternates(from: 0) || (n == 8 && alternates(from: 1)))
+
         // Same order as `kinds`.
         let matches: [Bool] = [
             straight == n,
@@ -456,7 +462,7 @@ enum PlateLogic {
             n == 7 && d[0] == d[6] && d[1] == d[5] && d[0] != d[1],
             n == 7 && d[0] == d[5] && d[1] == d[6] && d[0] != d[1],
             digits.contains("777"),
-            same != n && (n == 7 ? [0] : [0, 1]).contains { from in stride(from: from, to: n, by: 2).allSatisfy { d[$0] == d[from] } },
+            everyOther,
             false, // collector plate: 6 digits, handled above
             false  // historic plate: 5 digits, handled above
         ]

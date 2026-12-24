@@ -126,3 +126,8 @@ Grey test line, the "בדיקה: המספר הבא" field, the driving simulatio
 - (24 Dec) firestore.rules with feedback (and its photo) published in triplate-dev and triplate-307f6.
 - (24 Dec) Builds 5 and 6 are uploaded (Xcode raised the number itself); 6 should be the one with feedback. The next build is 7.
 - (24 Dec) Build 6 has the feedback form; Tal's first message with an image arrived in triplate-307f6.
+- (24 Dec) Rarity is ALWAYS counted in the registry, never estimated (Tal). The scan now runs every night (it was monthly). New kind "כן ולא" / "On and off": the same digit in every other place across the whole plate; 5,093 vehicles, 1 in 966, bronze. 8-digit plates end in 01-05, so there only places 2,4,6,8 can match.
+- (24 Dec) The opening screen runs through sentences (points first, then a changing order) and ends with the registry's total.
+- (24 Dec) Re-adding a friend you removed sends a new request (it used to bring the friendship back at once). A friend code still adds at once.
+- (24 Dec) "My stats" and the own profile page are one section, "הפרופיל שלי". The "you'll reach 999 in 2029" line is gone: it was discouraging.
+- (24 Dec) When a friend needs the number but the car already counted (or it was already sent), the camera says so. A car still counts once.

@@ -272,7 +272,10 @@ struct CaptureView: View {
         if let hint = PlateLogic.hint(for: read.digits) {
             text += "\n" + (lang == "he" ? hint.he : hint.en)
         }
-        show(text, good: good, seconds: info == nil ? 2.5 : 3.5, car: info)
+        // A friend needs this number, but this car can't be sent: say why.
+        let blocked = offer?.read.digits == read.digits ? nil : Friends.shared.whyNot(read)
+        if let blocked { text += "\n" + t(blocked.he, blocked.en) }
+        show(text, good: good, seconds: blocked != nil ? 5 : (info == nil ? 2.5 : 3.5), car: info)
     }
 
     /// A car that didn't move this player's own hunt may be just what a friend is missing.

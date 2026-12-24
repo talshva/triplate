@@ -12,6 +12,8 @@ struct SplashView: View {
     @State private var updated: Bool?
     /// Which sentence is shown while the numbers are being updated.
     @State private var step = 0
+    /// The first sentence is always the points; the others change from one opening to the next.
+    @State private var order = [0] + [1, 2, 3, 4].shuffled()
     /// The sentences are over: show how the update ended.
     @State private var told = false
     @State private var start = Date()
@@ -71,6 +73,7 @@ extension SplashView {
         // What the downloaded file brings: points, rare counts, difficulty and facts, all counted from the registry.
         let steps = [
             t("מעדכנים נקודות ופרסים לפי המאגר…", "Updating points and rewards from the registry…"),
+            t("מנרמלים את הנקודות…", "Normalizing points…"),
             t("סופרים לוחיות נדירות…", "Counting rare plates…"),
             t("בודקים כמה קשה כל מספר…", "Checking how hard each number is…"),
             t("אוספים עובדות חדשות…", "Collecting new facts…")
@@ -79,7 +82,7 @@ extension SplashView {
         case true? where told:
             let total = (RemoteStats.current?.total ?? 0).formatted()
             text = t("הכול מעודכן: \(total) רכבים במאגר", "All up to date: \(total) vehicles in the registry")
-        case nil, true?: text = steps[min(step, steps.count - 1)]
+        case nil, true?: text = steps[order[min(step, order.count - 1)]]
         case false?: text = t("לא ניתן לעדכן כרגע. משתמשים במידע השמור.", "Couldn't update right now. Using the saved data.")
         }
         return Text(text)

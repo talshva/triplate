@@ -169,3 +169,12 @@ New install: after the terms one screen explains camera and motion; one tap brin
 | Feedback | Settings → משוב: the questions change with the kind; empty can't be sent; signed out shows the Apple button. Sent ones appear in Firestore → feedback. With an image: click the pencil on `photo`, copy the whole text (the list shows only its start), Cancel, and paste it into a browser's address bar |
 | Offline | Airplane mode, send: after 8 seconds "תישלח כשיהיה אינטרנט", and it arrives once online |
 | Rating | TriPlate Dev only: set the next number to 009 and find it. Apple's window opens after the new-car animation, once. Nothing shows in TestFlight |
+
+## 18. Build 7
+| What | How to see it |
+|---|---|
+| On and off | 28-252-32: a card "כן ולא", bronze |
+| Opening | Sentences change while the car drives, then "הכול מעודכן" with the number of vehicles. Airplane mode: "לא ניתן לעדכן" |
+| Removed friend | Remove, then "שליחת בקשת חברות" on their page: "הבקשה נשלחה", and they must approve |
+| My profile | Leaderboard → "הפרופיל שלי", or tap your own row: car, figures, activity, rare plates. No finish date |
+| Can't send | A friend needs a number from a car that already counted for you: a line says why |
