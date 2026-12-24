@@ -43,8 +43,10 @@ final class ScreenTests: XCTestCase {
 
     @discardableResult
     private func press(_ name: String, _ message: String = "") -> Bool {
-        let button = app.buttons[name].firstMatch
-        guard button.waitForExistence(timeout: 6) else { XCTFail("no button \(name) \(message)"); return false }
+        let all = app.buttons.matching(identifier: name)
+        guard all.firstMatch.waitForExistence(timeout: 6) else { XCTFail("no button \(name) \(message)"); return false }
+        // A window over another one: the button on top is the one a finger would reach.
+        let button = all.allElementsBoundByIndex.last { $0.isHittable } ?? all.firstMatch
         for _ in 0..<6 where !button.isHittable { app.swipeUp() }
         button.tap()
         return true

@@ -38,7 +38,8 @@ struct SharedRare: Identifiable {
 }
 
 /// Answers once: with the server's reply, or when the wait is over.
-private final class FeedbackAnswer {
+/// Only ever touched on the main thread.
+private final class FeedbackAnswer: @unchecked Sendable {
     private var waiting: CheckedContinuation<Online.Sent, Never>?
     init(_ waiting: CheckedContinuation<Online.Sent, Never>) { self.waiting = waiting }
 

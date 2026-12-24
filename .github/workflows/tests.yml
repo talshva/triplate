@@ -55,16 +55,18 @@ jobs:
       - name: Rules and reader
         if: always() && steps.build.outcome == 'success'
         run: |
+          code=0
           xcodebuild test-without-building -project TriPlate.xcodeproj -scheme TriPlateTests -destination "id=$SIM" \
-            -derivedDataPath dd -clonedSourcePackagesDirPath packages -only-testing:TriPlateTests -resultBundlePath logic.xcresult > logic.log 2>&1; code=$?
-          grep -E "error:|READ |Test Case.*(passed|failed)|TEST" logic.log | sort -u | head -80; exit $code
+            -derivedDataPath dd -clonedSourcePackagesDirPath packages -only-testing:TriPlateTests -resultBundlePath logic.xcresult > logic.log 2>&1 || code=$?
+          grep -E "error:|READ |Test Case.*(passed|failed)|TEST" logic.log | sort -u | head -80 || true; exit $code
         shell: bash
       - name: Every screen
         if: always() && steps.build.outcome == 'success'
         run: |
+          code=0
           xcodebuild test-without-building -project TriPlate.xcodeproj -scheme TriPlateTests -destination "id=$SIM" \
-            -derivedDataPath dd -clonedSourcePackagesDirPath packages -only-testing:TriPlateUITests -resultBundlePath screens.xcresult > screens.log 2>&1; code=$?
-          grep -E "error:|Test Case.*(passed|failed)|TEST" screens.log | sort -u | head -60
+            -derivedDataPath dd -clonedSourcePackagesDirPath packages -only-testing:TriPlateUITests -resultBundlePath screens.xcresult > screens.log 2>&1 || code=$?
+          grep -E "error:|Test Case.*(passed|failed)|TEST" screens.log | sort -u | head -60 || true
           mkdir -p pictures && xcrun xcresulttool export attachments --path screens.xcresult --output-path pictures || true
           exit $code
         shell: bash
