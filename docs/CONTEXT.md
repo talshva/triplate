@@ -125,3 +125,4 @@ Grey test line, the "בדיקה: המספר הבא" field, the driving simulatio
 - (24 Dec) Feedback can carry one image (1280 px, JPEG up to 600 KB, no location) as a data: address in the `photo` field: copied into a browser it shows the picture. No Storage, so it stays on the free plan.
 - (24 Dec) firestore.rules with feedback (and its photo) published in triplate-dev and triplate-307f6.
 - (24 Dec) Builds 5 and 6 are uploaded (Xcode raised the number itself); 6 should be the one with feedback. The next build is 7.
+- (24 Dec) Build 6 has the feedback form; Tal's first message with an image arrived in triplate-307f6.
