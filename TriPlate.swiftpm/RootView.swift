@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// Opening animation, then sign-in (or not), nickname, terms, permissions, then the guide (first time only), then the three tabs.
@@ -18,6 +19,8 @@ struct RootView: View {
     /// A car just unlocked, shown with its own animation after the find card.
     @State private var newCar: CarStyle?
     @ObservedObject private var lab = DevLab.shared
+    @Environment(\.requestReview) private var requestReview
+    @AppStorage("ratingAsked") private var ratingAsked = false
     @ObservedObject private var online = Online.shared
 
     var body: some View {
@@ -75,6 +78,8 @@ struct RootView: View {
                             if let car {
                                 carStyle = car.id
                                 withAnimation(.easeInOut(duration: 0.3)) { newCar = car }
+                            } else {
+                                askForRating()
                             }
                         }
                         .id(id)
@@ -84,6 +89,7 @@ struct RootView: View {
                     if let car = newCar {
                         CarUnlockView(car: car) {
                             withAnimation(.easeInOut(duration: 0.3)) { newCar = nil }
+                            askForRating()
                         }
                         .transition(.opacity)
                     }
@@ -121,6 +127,20 @@ struct RootView: View {
                 tab = 0
                 coachStep = 0
             }
+        }
+    }
+
+    /// Once, after 009 was found (the hunt is at 010) and its animations are over: Apple's own rating window.
+    /// Apple allows no home-made one, and shows nothing in TestFlight, so there it isn't counted as asked.
+    private func askForRating() {
+        guard !ratingAsked, store.target >= 10 || store.laps > 0 else { return }
+        #if !DEBUG
+        guard Bundle.main.appStoreReceiptURL?.lastPathComponent != "sandboxReceipt" else { return }
+        #endif
+        ratingAsked = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            requestReview()
         }
     }
 

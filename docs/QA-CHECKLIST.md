@@ -162,3 +162,10 @@ New install: after the terms one screen explains camera and motion; one tap brin
 | Tiers closed | Collection → נדירות: every tier is closed at first |
 | Green dot | Find a rare plate: a dot on "נדירות", on its tier and on its kind. Open the kind: all three go |
 | No false news | After updating, or signing in on a new phone, older plates have no dots |
+
+## 17. Feedback and rating
+| What | How to see it |
+|---|---|
+| Feedback | Settings → משוב: the questions change with the kind; empty can't be sent; signed out shows the Apple button. Sent ones appear in Firestore → feedback |
+| Offline | Airplane mode, send: after 8 seconds "תישלח כשיהיה אינטרנט", and it arrives once online |
+| Rating | TriPlate Dev only: set the next number to 009 and find it. Apple's window opens after the new-car animation, once. Nothing shows in TestFlight |

@@ -145,5 +145,24 @@ service cloud.firestore {
         && id == request.auth.uid + '_' + request.resource.data.player + '_' + request.resource.data.card
         && request.resource.data.at == request.time;
     }
+
+    // Messages to the developer, at most 1,000 per player. A player can only reach their own,
+    // which are deleted with the account.
+    match /feedback/{id} {
+      allow read, delete: if request.auth != null && resource.data.by == request.auth.uid;
+      allow create: if request.auth != null
+        && id.matches(request.auth.uid + '_[0-9]{1,3}')
+        && request.resource.data.keys().hasOnly(['by', 'nickname', 'kind', 'text', 'more', 'app', 'ios', 'phone', 'lang', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() <= 24
+        && request.resource.data.kind in ['bug', 'improve', 'feature', 'complaint']
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000
+        && request.resource.data.more is string && request.resource.data.more.size() <= 4000
+        && request.resource.data.app is string && request.resource.data.app.size() <= 30
+        && request.resource.data.ios is string && request.resource.data.ios.size() <= 20
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 40
+        && request.resource.data.lang is string && request.resource.data.lang.size() <= 5
+        && request.resource.data.at == request.time;
+    }
   }
 }

@@ -37,6 +37,17 @@ struct SharedRare: Identifiable {
     var id: UUID { card.id }
 }
 
+/// Answers once: with the server's reply, or when the wait is over.
+private final class FeedbackAnswer {
+    private var waiting: CheckedContinuation<Online.Sent, Never>?
+    init(_ waiting: CheckedContinuation<Online.Sent, Never>) { self.waiting = waiting }
+
+    func give(_ result: Online.Sent) {
+        waiting?.resume(returning: result)
+        waiting = nil
+    }
+}
+
 /// The opt-in online board: Sign in with Apple, then the player's progress (lap medals, the number
 /// being hunted, rare plates per tier) is published to Firestore under players/{uid}.
 /// Built only in the Xcode project (it has Firebase); the old Playground package compiles without it.
@@ -267,6 +278,41 @@ final class Online: ObservableObject {
         #endif
     }
 
+    // MARK: Feedback
+
+    enum Sent { case sent, later, failed }
+
+    /// Writes a message to the developer under feedback/{uid_number}. It is read in the Firebase console.
+    func sendFeedback(kind: String, text: String, more: String, nickname: String, lang: String) async -> Sent {
+        #if canImport(FirebaseAuth)
+        guard let uid else { return .failed }
+        let info = Bundle.main.infoDictionary
+        let app = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        var system = utsname()
+        uname(&system)
+        let phone = withUnsafeBytes(of: &system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        let data: [String: Any] = [
+            "by": uid, "nickname": String(nickname.prefix(24)), "kind": kind, "text": text, "more": more,
+            "app": app, "ios": UIDevice.current.systemVersion, "phone": phone, "lang": lang,
+            "at": FieldValue.serverTimestamp()
+        ]
+        // The number is random, so one that was already used is refused: then another is tried.
+        for _ in 0..<3 {
+            let note = Firestore.firestore().collection("feedback").document("\(uid)_\(Int.random(in: 0..<1000))")
+            let result = await withCheckedContinuation { (waiting: CheckedContinuation<Sent, Never>) in
+                let answer = FeedbackAnswer(waiting)
+                note.setData(data) { error in
+                    DispatchQueue.main.async { answer.give(error == nil ? .sent : .failed) }
+                }
+                // Offline, Firestore keeps the message and sends it once there is a connection.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { answer.give(.later) }
+            }
+            if result != .failed { return result }
+        }
+        #endif
+        return .failed
+    }
+
     func unhideAll() {
         hidden = []
         UserDefaults.standard.removeObject(forKey: "hiddenOnline")
@@ -349,6 +395,10 @@ final class Online: ObservableObject {
                     try await row.collection("private").document("save").delete()
                     for rare in try await row.collection("rares").getDocuments().documents {
                         try await rare.reference.delete()
+                    }
+                    let notes = Firestore.firestore().collection("feedback").whereField("by", isEqualTo: user.uid)
+                    for note in try await notes.getDocuments().documents {
+                        try await note.reference.delete()
                     }
                     try await row.delete()
                     UserDefaults.standard.removeObject(forKey: "sharedRares." + user.uid)
