@@ -470,7 +470,7 @@ struct GearPicker: View {
                             if let badge = badges.first(where: { $0.id == item.badge }) {
                                 Text(t(badge.he, badge.en))
                                     .font(.caption2.weight(.semibold))
-                                    .foregroundColor(Theme.plate)
+                                    .foregroundColor(Theme.muted)
                                 Text(t(badge.heHow, badge.enHow))
                                     .font(.caption2)
                                     .foregroundColor(Theme.muted)
