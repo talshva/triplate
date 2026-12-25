@@ -40,6 +40,12 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(store.settle("3", accepted: true), 0)
         XCTAssertEqual(store.points, points)
         XCTAssertFalse(store.canSend(read), "sent again after it was accepted")
+        // Another car with the same number may go to another friend while the first one waits.
+        let one = PlateRead(digits: "2234533"), two = PlateRead(digits: "3334544")
+        XCTAssertTrue(store.send(345, car: one, to: "a", id: "5"))
+        XCTAssertTrue(store.canSend(two) && !store.canSend(one))
+        XCTAssertTrue(store.send(345, car: two, to: "b", id: "6"))
+        XCTAssertEqual(store.outbox.count, 2)
         // A car that didn't count here still pays.
         let fresh = PlateRead(digits: "9934511")
         XCTAssertTrue(store.send(345, car: fresh, to: "a", id: "4"))

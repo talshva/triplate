@@ -440,6 +440,12 @@ final class Friends: ObservableObject {
         }
     }
 
+    /// Friends who were already sent one of these numbers and haven't answered yet.
+    func alreadySent(_ numbers: [String]) -> [Friend] {
+        let waiting = store?.outbox ?? []
+        return list.filter { friend in waiting.contains { $0.to == friend.id && numbers.contains(GameStore.label($0.number)) } }
+    }
+
     /// Why a number a friend needs can't be sent right now, so the player isn't left wondering.
     func whyNot(_ read: PlateRead) -> Line? {
         guard let store else { return nil }

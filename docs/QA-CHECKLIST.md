@@ -178,4 +178,5 @@ New install: after the terms one screen explains camera and motion; one tap brin
 | Removed friend | Remove, then "שליחת בקשת חברות" on their page: "הבקשה נשלחה", and they must approve |
 | My profile | Leaderboard → "הפרופיל שלי", or tap your own row: car, figures, activity, rare plates. No finish date |
 | Send a used car | A friend needs a number from a car that already counted for you: the offer appears (after the celebration) and says it earns no points. Send it: they get the number, your points don't change. The same car again: a line says it was already sent |
+| Two cars, one number | Send 002 to a friend, then read another car with 002 while they haven't answered: it is offered to another friend who needs it, with a line that the first was already sent. If nobody else needs it, only the line |
 | Rare car | Test lab → "נדיר", then read 45-182-36: "רכב נדיר!", a card with "פרארי · רק N בישראל", +50. Collection → נדירות → ארד → רכב נדיר: the card and the list of makes with their numbers |

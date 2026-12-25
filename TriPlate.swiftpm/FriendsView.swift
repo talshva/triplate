@@ -237,6 +237,13 @@ struct NumberOffer: Equatable, Identifiable {
     let numbers: [Int]
     /// The car already counted for this player: sending it earns no points.
     var used = false
+    /// Friends who already got this number from another car and haven't answered yet.
+    var waiting: [Friend] = []
+    func waitingLine(_ t: Wording) -> String? {
+        guard !waiting.isEmpty else { return nil }
+        let names = waiting.prefix(3).map(\.name).joined(separator: ", ")
+        return t("כבר שלחתם ל\(names.afterPrefix), ומחכים לאישור.", "Already sent to \(names), waiting for an answer.")
+    }
     var id: String { read.digits }
 
     static func == (a: NumberOffer, b: NumberOffer) -> Bool { a.read.digits == b.read.digits && a.friends == b.friends }
@@ -279,6 +286,13 @@ struct OfferBox: View {
             } else {
                 Button(action: choose) { label(t("בחירת חבר", "Choose a friend")) }
                     .buttonStyle(.plain)
+            }
+            if let line = offer.waitingLine(t) {
+                Text(line)
+                    .font(.caption)
+                    .foregroundColor(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             if offer.used {
                 Text(t("הרכב כבר נספר אצלכם, אז השליחה היא בלי נקודות.", "This car already counted for you, so sending it earns no points."))
@@ -332,6 +346,11 @@ struct OfferPicker: View {
                     Text(t("ניתן לבחור רק חבר אחד", "You can choose only one friend"))
                         .font(.footnote)
                         .foregroundColor(Theme.muted)
+                    if let line = offer.waitingLine(t) {
+                        Text(line)
+                            .font(.footnote)
+                            .foregroundColor(Theme.muted)
+                    }
                     ForEach(Array(offer.friends.enumerated()), id: \.element.id) { i, friend in
                         Button {
                             send(friend, offer.numbers[i])

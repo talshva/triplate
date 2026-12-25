@@ -287,7 +287,8 @@ struct CaptureView: View {
         let matches = Friends.shared.wanting(read.countingNumbers)
         // An older offer stays up while other cars go by.
         guard !matches.isEmpty else { return }
-        withAnimation { offer = NumberOffer(read: read, car: car, friends: matches.map(\.friend), numbers: matches.map(\.number), used: store.alreadyCounted(read)) }
+        withAnimation { offer = NumberOffer(read: read, car: car, friends: matches.map(\.friend), numbers: matches.map(\.number), used: store.alreadyCounted(read),
+                                            waiting: Friends.shared.alreadySent(read.countingNumbers)) }
     }
 
     private func sendNumber(_ offer: NumberOffer, to friend: Friend, _ number: Int) {
