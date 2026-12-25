@@ -1,0 +1,30 @@
+name: Look at the registry
+
+# By hand only: writes a report of the registry's real fields and model counts to the branch registry-report.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read the registry
+        run: python3 tools/look_at_registry.py /tmp/report.json
+      - name: Keep the report
+        run: |
+          git config user.name "triplate-bot"
+          git config user.email "triplate-bot@users.noreply.github.com"
+          git checkout --orphan registry-report
+          git rm -rfq .
+          cp /tmp/report.json report.json
+          git add report.json
+          git commit -qm "Registry report $(date -u +%F)"
+          git push -f origin registry-report
