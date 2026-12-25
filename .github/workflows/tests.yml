@@ -91,7 +91,7 @@ jobs:
       - name: Publish the pictures
         if: always()
         run: |
-          mkdir -p out && cp *.log out/ 2>/dev/null || true
+          mkdir -p out && cp *.log /tmp/triplate-gear-*.jpg out/ 2>/dev/null || true
           if [ -f pictures/manifest.json ]; then
             python3 - <<'PY'
           import json,os,re,subprocess

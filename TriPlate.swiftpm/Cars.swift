@@ -738,6 +738,13 @@ struct GearUnlockView: View {
 
     private static let wait = 0.25
     private static let travel = 0.9
+    /// Nanoseconds to look at it. The automatic tests are slow to take a picture, so there it stays longer.
+    private static var hold: UInt64 {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["TRIPLATE_TEST"] != nil { return 6_000_000_000 }
+        #endif
+        return 950_000_000
+    }
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -785,7 +792,7 @@ struct GearUnlockView: View {
             guard !Task.isCancelled else { return }
             landed = true
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            try? await Task.sleep(nanoseconds: 950_000_000)
+            try? await Task.sleep(nanoseconds: GearUnlockView.hold)
             if !Task.isCancelled { finish() }
         }
     }

@@ -94,7 +94,7 @@ final class ScreenTests: XCTestCase {
         read("12-000-67"); sleep(2); shot("11 find card")
         app.tap(); sleep(1)
         read("28-252-32"); sleep(2); shot("12 rare card, on and off")
-        app.tap(); sleep(7)  // the duck joins the car
+        app.tap(); sleep(9)  // the duck joins the car
         read("45-990-12"); sleep(1); shot("13 not the number")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Skip'")).firstMatch.tap()
         press("Skip it"); sleep(2); shot("14 after a skip")
@@ -136,7 +136,10 @@ final class ScreenTests: XCTestCase {
             guard field.waitForExistence(timeout: 5) else { return XCTFail("no test field") }
             field.tap(); field.typeText("45-182-36")
             press(lang == "he" ? "קריאה" : "Read"); sleep(2); shot("60 rare car \(lang)")
-            app.tap(); sleep(1); shot("63 duck on its way \(lang)"); sleep(5)
+            app.tap()
+            let won = app.staticTexts[lang == "he" ? "הישג חדש: נדירה ראשונה" : "New badge: First rare"]
+            XCTAssertTrue(won.waitForExistence(timeout: 6), "the duck didn't come"); shot("63 duck \(lang)")
+            app.tap(); sleep(2)
             press(lang == "he" ? "אוסף" : "Collection"); press(rare); sleep(1)
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", tier)).firstMatch.tap(); sleep(1); shot("61 rare tier \(lang)")
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", pile)).firstMatch.tap(); sleep(1)

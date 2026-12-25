@@ -1,6 +1,7 @@
 import XCTest
 import CoreImage
 import UIKit
+import SwiftUI
 @testable import TriPlate
 
 /// The rules of the game, without the screens. Runs in the simulator on every push.
@@ -86,6 +87,30 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(see("4718236", try car("Bentley")).rarePoints, 50)
         XCTAssertEqual(see("4818236", try car("McLaren")).rarePoints, 200)
         XCTAssertNil(see("4918236", DevLab.fakeCar).cardID)
+    }
+
+    /// Draws every accessory on its way to the car, moment by moment, for the pictures branch.
+    @MainActor
+    func testDrawAccessoriesArriving() throws {
+        let moments: [Double] = [0.15, 0.4, 0.6, 0.8, 0.93]
+        for style in ["truck", "vespa", "rocket"] {
+            let car = CarStyle.named(style)
+            let sheet = VStack(spacing: 0) {
+                ForEach(Gear.all) { item in
+                    HStack(spacing: 0) {
+                        ForEach(moments, id: \.self) { at in
+                            SideCar(turn: 0, style: car, arriving: (item.id, at)).frame(width: 330, height: 270).clipped()
+                        }
+                        SideCar(turn: 0, style: car, gear: [item.id]).frame(width: 330, height: 270).clipped()
+                    }
+                }
+            }
+            .background(Color(white: 0.15))
+            let drawn = ImageRenderer(content: sheet)
+            drawn.scale = 0.6
+            let picture = try XCTUnwrap(drawn.uiImage?.jpegData(compressionQuality: 0.8))
+            try? picture.write(to: URL(fileURLWithPath: "/tmp/triplate-gear-\(style).jpg"))
+        }
     }
 
     func testTextThatIsAndIsNotAPlate() {
