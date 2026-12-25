@@ -532,6 +532,8 @@ final class Friends: ObservableObject {
         guard let store else { return }
         answer(gift, store.receive(gift.number, from: name, car: gift.car) ? "accepted" : "declined")
         recheck()
+        // Another gift jumps out right away; only the last one ends with its card. A full lap always celebrates.
+        if !inbox.isEmpty, let id = store.celebration, store.card(id)?.lap == nil { store.celebration = nil }
     }
 
     func decline(_ gift: Gift) {
@@ -608,16 +610,17 @@ final class Friends: ObservableObject {
     /// Automatic tests, which can't sign in.
     func testGifts(_ store: GameStore) {
         self.store = store
-        labGift()
-        labGift()
+        store.useSkip()
+        labGift(0)
+        labGift(1)
     }
     #endif
 
     /// A pretend friend sends the number being hunted.
-    func labGift() {
+    func labGift(_ number: Int? = nil) {
         guard let store else { return }
         labAddFriend(needs: 345)
-        inbox.append(Gift(id: UUID().uuidString, from: "lab", to: uid ?? "", number: store.target,
+        inbox.append(Gift(id: UUID().uuidString, from: "lab", to: uid ?? "", number: number ?? store.target,
                           make: DevLab.fakeCar.make, model: DevLab.fakeCar.model, color: DevLab.fakeCar.color,
                           year: DevLab.fakeCar.year, status: "sent"))
     }

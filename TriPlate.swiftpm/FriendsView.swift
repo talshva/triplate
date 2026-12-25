@@ -411,7 +411,6 @@ private struct GiftView: View {
         let name = friends.name(of: gift)
         let car = [MakeName.display(gift.make, model: gift.model), gift.model, gift.year.map(String.init) ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " ")
-        let more = friends.inbox.count - 1
         return ZStack {
             Color.black.opacity(0.85).ignoresSafeArea()
             if open && !calm { ConfettiView(count: 130).ignoresSafeArea().allowsHitTesting(false) }
@@ -456,11 +455,6 @@ private struct GiftView: View {
                             .padding(.vertical, 6)
                             .frame(maxWidth: .infinity)
                             .contentShape(Rectangle())
-                    }
-                    if more > 0 {
-                        Text(more == 1 ? t("עוד מתנה אחת מחכה", "One more gift is waiting") : t("עוד \(more) מתנות מחכות", "\(more) more gifts are waiting"))
-                            .font(.caption)
-                            .foregroundColor(.white.opacity(0.75))
                     }
                 }
                 .buttonStyle(.plain)
@@ -578,13 +572,16 @@ private struct InviteView: View {
 struct FriendHooks: ViewModifier {
     @ObservedObject var store: GameStore
     let playing: Bool
+    /// Another animation is on the screen.
+    let busy: Bool
     @ObservedObject private var friends = Friends.shared
     @ObservedObject private var cloud = CloudSave.shared
     @ObservedObject private var online = Online.shared
     @ObservedObject private var places = Places.shared
     @AppStorage("lang") private var lang = "he"
 
-    init(store: GameStore, playing: Bool) {
+    init(store: GameStore, playing: Bool, busy: Bool) {
+        self.busy = busy
         self.store = store
         self.playing = playing
     }
@@ -596,6 +593,14 @@ struct FriendHooks: ViewModifier {
                     InviteView(invite: invite).transition(.opacity)
                 } else if playing, store.celebration == nil, let gift = friends.inbox.first {
                     GiftView(gift: gift).id(gift.id).transition(.opacity)
+                } else if playing, !busy, store.celebration == nil, let win = store.newGear.first {
+                    // Not dressed yet in what is still waiting for its own turn.
+                    let waiting = store.newGear.map(\.id)
+                    GearUnlockView(win: win, wearing: store.gear.filter { !waiting.contains($0) }) {
+                        if store.newGear.first?.id == win.id { store.newGear.removeFirst() }
+                    }
+                    .id(win.id)
+                    .transition(.opacity)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -635,19 +640,24 @@ struct FriendHooks: ViewModifier {
                 guard ProcessInfo.processInfo.environment["TRIPLATE_TEST"] == "gift" else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 6) { friends.testGifts(store) }
             }
+            .onAppear {
+                guard ProcessInfo.processInfo.environment["TRIPLATE_TEST"] == "gear" else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6) { store.labGear() }
+            }
             #endif
     }
 
     /// New badges, in one line. The hunting ones already show with the find itself.
     private func announceBadges() {
-        let new = store.collectBadges().filter { $0.group != .finds }
-        guard let first = new.first else { return }
-        let gear = new.compactMap { Gear.from(badge: $0.id) }
-        let giftHe = gear.isEmpty ? "" : gear.count == 1 ? " · אביזר חדש במוסך: \(gear[0].he)" : " · \(gear.count) אביזרים חדשים במוסך"
-        let giftEn = gear.isEmpty ? "" : gear.count == 1 ? " · new accessory: \(gear[0].en)" : " · \(gear.count) new accessories"
-        friends.news = new.count == 1
-            ? Friends.Line(he: "הישג חדש: \(first.he)" + giftHe, en: "New badge: \(first.en)" + giftEn, good: true)
-            : Friends.Line(he: "\(new.count) הישגים חדשים" + giftHe, en: "\(new.count) new badges" + giftEn, good: true)
+        let new = store.collectBadges()
+        // A badge with an accessory gets a moment of its own; the others are told in a line.
+        let wins = new.compactMap { badge in Gear.from(badge: badge.id).map { GearWin(gear: $0, badge: badge) } }
+        store.win(wins)
+        let told = new.filter { badge in badge.group != .finds && !wins.contains { $0.badge.id == badge.id } }
+        guard let first = told.first else { return }
+        friends.news = told.count == 1
+            ? Friends.Line(he: "הישג חדש: \(first.he)", en: "New badge: \(first.en)", good: true)
+            : Friends.Line(he: "\(told.count) הישגים חדשים", en: "\(told.count) new badges", good: true)
     }
 
     private func follow(_ ready: Bool) {

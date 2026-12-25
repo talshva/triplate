@@ -112,6 +112,17 @@ struct DevLabSection: View {
                 }
             }
 
+            Text(t("אביזר חדש", "New accessory"))
+                .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
+                ForEach(Gear.all) { item in
+                    labButton(t(item.he, item.en)) {
+                        close()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { store.labGear(item.id) }
+                    }
+                }
+            }
+
             Text(t("חברים (צריך להיות מחוברים)", "Friends (signed in only)"))
                 .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
             HStack {

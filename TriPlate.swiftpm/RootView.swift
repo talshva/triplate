@@ -96,7 +96,8 @@ struct RootView: View {
                 }
             }
         }
-        .modifier(FriendHooks(store: store, playing: splashDone && termsAccepted && permissionsDone && introSeen && !nickname.isEmpty))
+        .modifier(FriendHooks(store: store, playing: splashDone && termsAccepted && permissionsDone && introSeen && !nickname.isEmpty,
+                              busy: newCar != nil))
         .modifier(CloudHooks(store: store, publish: publishOnline))
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))

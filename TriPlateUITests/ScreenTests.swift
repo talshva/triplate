@@ -94,7 +94,7 @@ final class ScreenTests: XCTestCase {
         read("12-000-67"); sleep(2); shot("11 find card")
         app.tap(); sleep(1)
         read("28-252-32"); sleep(2); shot("12 rare card, on and off")
-        app.tap(); sleep(1)
+        app.tap(); sleep(7)  // the duck joins the car
         read("45-990-12"); sleep(1); shot("13 not the number")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Skip'")).firstMatch.tap()
         press("Skip it"); sleep(2); shot("14 after a skip")
@@ -136,7 +136,7 @@ final class ScreenTests: XCTestCase {
             guard field.waitForExistence(timeout: 5) else { return XCTFail("no test field") }
             field.tap(); field.typeText("45-182-36")
             press(lang == "he" ? "קריאה" : "Read"); sleep(2); shot("60 rare car \(lang)")
-            app.tap(); sleep(2)
+            app.tap(); sleep(2); shot("63 duck on its way \(lang)"); sleep(5)
             press(lang == "he" ? "אוסף" : "Collection"); press(rare); sleep(1)
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", tier)).firstMatch.tap(); sleep(1); shot("61 rare tier \(lang)")
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", pile)).firstMatch.tap(); sleep(1)
@@ -144,7 +144,7 @@ final class ScreenTests: XCTestCase {
         }
     }
 
-    /// A gift waiting when the app opens: take the first; the second is for the same number, so it goes away.
+    /// Two gifts waiting when the app opens: taking the first brings the second at once.
     func test6_Gift() {
         open("gift", lang: "he")
         let accept = app.buttons["קבלה"]
@@ -154,11 +154,26 @@ final class ScreenTests: XCTestCase {
         }
         XCTAssertTrue(accept.exists, "the gift didn't open")
         sleep(1); shot("70 gift")
-        accept.tap(); sleep(1); shot("71 gift taken")
-        sleep(5)
-        XCTAssertFalse(accept.exists, "a gift for a number already received is still asked about")
-        XCTAssertTrue(app.staticTexts["001"].firstMatch.exists, "the hunt didn't move on")
-        shot("72 after the gift")
+        accept.tap(); usleep(700_000); shot("71 the second gift, right away")
+        XCTAssertTrue(accept.waitForExistence(timeout: 4), "the second gift didn't follow")
+        sleep(1); accept.tap(); sleep(1); shot("72 the last gift's card")
+        sleep(6)
+        XCTAssertFalse(accept.exists, "a gift is still asked about")
+        XCTAssertTrue(app.staticTexts["002"].firstMatch.exists, "the hunt didn't move on")
+        shot("73 after the gifts")
+    }
+
+    /// Every accessory joins the car, one after the other.
+    func test7_Gear() {
+        open("gear", lang: "he")
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'הישג חדש'")).firstMatch
+        for _ in 0..<15 where !title.waitForExistence(timeout: 1) {
+            if app.buttons["המשך"].exists { app.buttons["המשך"].tap() }
+            answerSystem(wait: 0.3)
+        }
+        XCTAssertTrue(title.exists, "no accessory came")
+        for i in 10..<60 where title.exists { shot("80 gear \(i)"); usleep(450_000) }
+        XCTAssertTrue(app.staticTexts["המספר הבא"].waitForExistence(timeout: 10))
     }
 
     func test3_Hebrew() {

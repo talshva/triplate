@@ -47,17 +47,21 @@ struct SideCar: View {
     let style: CarStyle
     /// Accessories, drawn at each car's own roof, bonnet and tail.
     var gear: [String] = []
+    /// An accessory on its way to its place: 0 is far away, 1 is just before it lands. Not in `gear` yet.
+    var arriving: (id: String, at: Double)? = nil
 
     var body: some View {
         // The canvas is bigger than the 220 x 130 box, so a hat or a balloon isn't cut off.
+        let room: CGFloat = arriving == nil ? 0 : 200
         Canvas { ctx, _ in
-            ctx.translateBy(x: 40, y: 60)
+            ctx.translateBy(x: 40 + room, y: 60 + room)
             if gear.contains("neon") { glow(&ctx) }
             draw(&ctx)
             // The duck before the crown it may be wearing.
             for item in Gear.all where gear.contains(item.id) { accessory(item.id, &ctx) }
+            if let arriving { arrive(arriving.id, CGFloat(arriving.at), ctx) }
         }
-        .frame(width: 300, height: 250)
+        .frame(width: 300 + 2 * room, height: 250 + 2 * room)
         .frame(width: 220, height: 130)
     }
 
@@ -293,8 +297,8 @@ extension SideCar {
     }
 
     /// Special wheels, turning with the car.
-    private func rims(_ id: String, _ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat) {
-        let spin = turn * 2 * .pi * 22 / Double(r)
+    private func rims(_ id: String, _ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat, rolled: Double = 0) {
+        let spin = turn * 2 * .pi * 22 / Double(r) + rolled
         switch id {
         case "donuts":
             dot(&ctx, c, r, Color(red: 0.80, green: 0.54, blue: 0.27))
@@ -367,6 +371,70 @@ extension SideCar {
                 fill(&ctx, [p(x, y - d), p(x + d * 0.25, y - d * 0.25), p(x + d, y), p(x + d * 0.25, y + d * 0.25), p(x, y + d), p(x - d * 0.25, y + d * 0.25), p(x - d, y), p(x - d * 0.25, y - d * 0.25)], gold)
             }
         }
+    }
+
+    private var wheelSpots: [(x: CGFloat, r: CGFloat)] {
+        switch style.kind {
+        case .truck: return [(40, 18), (82, 18), (182, 18)]
+        case .vespa: return [(64, 14), (164, 14)]
+        case .old: return [(58, 18), (162, 18)]
+        case .hatchback: return [(60, 22), (160, 22)]
+        case .sports: return [(52, 21), (172, 21)]
+        case .formula: return [(48, 26), (178, 22)]
+        case .rocket: return []
+        }
+    }
+
+    /// Every accessory gets to its place in its own way.
+    private func arrive(_ id: String, _ at: CGFloat, _ context: GraphicsContext) {
+        var ctx = context
+        let left = 1 - at
+        let soft = 1 - left * left * left
+        switch Gear.named(id)?.place {
+        case .roof:
+            // The duck hops along the road, then jumps onto the roof.
+            let road = 114 - spots.roof.y
+            if at < 0.5 {
+                let q = at * 2
+                ctx.translateBy(x: -230 + 100 * q, y: road - abs(CGFloat(sin(Double(q) * 2 * .pi))) * 26)
+            } else {
+                let q = (at - 0.5) * 2
+                ctx.translateBy(x: -130 * (1 - q), y: road * (1 - q) - 360 * q * (1 - q))
+            }
+        case .top:
+            // Falls from above and bounces once.
+            let y: CGFloat = at < 0.6 ? -260 * (1 - (at / 0.6) * (at / 0.6)) : -110 * (at - 0.6) * (1 - at) / 0.16 * 0.4
+            ctx.translateBy(x: 0, y: y)
+        case .wing:
+            // Slides in from behind, a little too far, and back.
+            let over: CGFloat = CGFloat(sin(Double(at) * .pi)) * 10 * at
+            ctx.translateBy(x: -260 * left * left * left + over, y: 0)
+        case .tail:
+            // Floats in on the wind.
+            ctx.translateBy(x: -230 * (1 - soft), y: -110 * (1 - soft) + CGFloat(sin(Double(at) * 3 * .pi)) * 12 * left)
+        case .under:
+            // Flickers a few times before it stays on.
+            let on = at > 0.85 || (at > 0.2 && sin(Double(at * at) * 60) > 0.1)
+            guard on else { return }
+            glow(&ctx)
+        case .wheels:
+            guard !wheelSpots.isEmpty else {
+                ctx.opacity = Double(at)
+                trail(id, &ctx, CGFloat(abs(sin(turn * 9))))
+                return
+            }
+            // Roll along the road into place, the front one first.
+            for (i, spot) in wheelSpots.reversed().enumerated() {
+                let own = min(max((at - CGFloat(i) * 0.15) / 0.7, 0), 1)
+                let away = 420 * (1 - own) * (1 - own)
+                let c = CGPoint(x: spot.x - away, y: 115 - spot.r)
+                dot(&ctx, c, spot.r, Color(white: 0.1))
+                rims(id, &ctx, c, spot.r, rolled: -Double(away / spot.r))
+            }
+            return
+        case nil: return
+        }
+        accessory(id, &ctx)
     }
 
     private func accessory(_ id: String, _ ctx: inout GraphicsContext) {
@@ -653,4 +721,85 @@ struct CarUnlockView: View {
         leaving = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { done() }
     }
+}
+
+/// An accessory won with a badge joins the player's car. The badge is named; what it gives is seen.
+struct GearUnlockView: View {
+    let win: GearWin
+    /// What the car already wears.
+    let wearing: [String]
+    let done: () -> Void
+    @AppStorage("lang") private var lang = "he"
+    @AppStorage("carStyle") private var carStyle = "truck"
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var start = Date()
+    @State private var leaving = false
+    @State private var landed = false
+
+    private static let wait = 0.6
+    private static let travel = 1.5
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        let car = CarStyle.named(carStyle)
+        let others = wearing.filter { Gear.named($0)?.place != win.gear.place }
+        return GeometryReader { geo in
+            ZStack {
+                Color.black.opacity(0.85)
+                if landed && !calm { ConfettiView(count: 70).allowsHitTesting(false) }
+                TimelineView(.animation) { timeline in
+                    let elapsed = timeline.date.timeIntervalSince(start)
+                    let at = calm ? 1 : min(max((elapsed - GearUnlockView.wait) / GearUnlockView.travel, 0), 1)
+                    // The car sinks a little under what lands on it, and springs back.
+                    let since = elapsed - GearUnlockView.wait - GearUnlockView.travel
+                    let press = calm || since < 0 || since > 0.6 ? 0 : sin(since / 0.6 * 2 * .pi) * (0.6 - since) * 0.16
+                    Group {
+                        if at < 1 {
+                            SideCar(turn: 0, style: car, gear: others, arriving: (win.gear.id, at))
+                        } else {
+                            SideCar(turn: 0, style: car, gear: others + [win.gear.id])
+                        }
+                    }
+                    .scaleEffect(x: 1.35 * (1 + press * 0.5), y: 1.35 * (1 - press), anchor: .bottom)
+                    .position(x: geo.size.width / 2, y: geo.size.height / 2 + 30)
+                }
+                Text(t("הישג חדש: \(win.badge.he)", "New badge: \(win.badge.en)"))
+                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .foregroundColor(Theme.plate)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 28)
+                    .position(x: geo.size.width / 2, y: geo.size.height * 0.24)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
+        }
+        .ignoresSafeArea()
+        .environment(\.layoutDirection, .leftToRight)
+        .opacity(leaving ? 0 : 1)
+        .contentShape(Rectangle())
+        .onTapGesture { finish() }
+        .task {
+            start = Date()
+            if !calm { try? await Task.sleep(nanoseconds: UInt64((GearUnlockView.wait + GearUnlockView.travel) * 1_000_000_000)) }
+            guard !Task.isCancelled else { return }
+            landed = true
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            if !Task.isCancelled { finish() }
+        }
+    }
+
+    private func finish() {
+        guard !leaving else { return }
+        withAnimation(.easeOut(duration: 0.2)) { leaving = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { done() }
+    }
+}
+
+/// An accessory just won, and the badge that gave it.
+struct GearWin: Identifiable {
+    let gear: Gear
+    let badge: Badge
+    var id: String { gear.id }
 }

@@ -305,6 +305,21 @@ final class GameStore: ObservableObject {
 
     var gear: [String] { saved.gear ?? [] }
 
+    /// Accessories just won, waiting for their moment on the screen.
+    @Published var newGear: [GearWin] = []
+
+    /// A new accessory goes straight onto the car, in place of whatever was there.
+    func win(_ wins: [GearWin]) {
+        guard !wins.isEmpty else { return }
+        var on = gear
+        for win in wins {
+            on = on.filter { Gear.named($0)?.place != win.gear.place } + [win.gear.id]
+        }
+        saved.gear = on
+        save()
+        newGear += wins
+    }
+
     /// Puts an accessory on or takes it off; a new one replaces whatever was in its place.
     func toggle(_ item: Gear) {
         if gear.contains(item.id) {
@@ -418,6 +433,14 @@ final class GameStore: ObservableObject {
         saved.lastCars = []
         saved.skipGivenForLast = false
         save()
+    }
+
+    /// Test lab: every accessory joins the car in turn, or one. Nothing is really won.
+    func labGear(_ id: String? = nil) {
+        let badges = Badges.all(for: self)
+        newGear += Gear.all.filter { id == nil || $0.id == id }.compactMap { item in
+            badges.first { $0.id == item.badge }.map { GearWin(gear: item, badge: $0) }
+        }
     }
 
     // TEMP (testing): jump straight to any target. Remove before release.
