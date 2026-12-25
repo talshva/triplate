@@ -491,7 +491,7 @@ private struct GiftView: View {
     }
 }
 
-/// The wrapped box. The lid flies off when it opens.
+/// The wrapped box. The lid falls to its side when it opens.
 private struct GiftBox: View {
     let open: Bool
 
@@ -510,8 +510,10 @@ private struct GiftBox: View {
                 }
                 .offset(y: -23)
             }
-            .rotationEffect(.degrees(open ? 38 : 0))
-            .offset(x: open ? 96 : 0, y: open ? -34 : 0)
+            // It lands leaning on the box, clear of the number above.
+            .rotationEffect(.degrees(open ? 75 : 0))
+            .scaleEffect(open ? 0.8 : 1)
+            .offset(x: open ? 99 : 0, y: open ? 45 : 0)
             .zIndex(1)
             ZStack {
                 Rectangle().fill(Theme.signBlue)
