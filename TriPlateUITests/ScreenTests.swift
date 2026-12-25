@@ -204,7 +204,7 @@ final class ScreenTests: XCTestCase {
             switch Int(random(0...10)) {
             case 0...7: from.tap()
             case 8: from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: random(0.1...0.9), dy: random(0.15...0.9))))
-            default: ["Collection", "Leaderboard", "Capture", "Close"].forEach { if app.buttons[$0].firstMatch.isHittable && random(0...1) > 0.6 { app.buttons[$0].firstMatch.tap() } }
+            default: ["Collection", "Leaderboard", "Capture", "Close"].forEach { if app.buttons[$0].firstMatch.isHittable && random(0...1) > 0.6 { app.buttons[$0].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() } }
             }
             if app.state == .notRunning { shot("90 crashed at \(step)"); return XCTFail("the app closed at step \(step)") }
             if app.state != .runningForeground { app.activate() }
