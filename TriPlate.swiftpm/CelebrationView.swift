@@ -22,7 +22,8 @@ struct CelebrationView: View {
         return GeometryReader { geo in
             ZStack {
                 Color.black.opacity(fade ? 0 : 0.8)
-                if !genie {
+                // A gift had its confetti when it was opened.
+                if !genie, card.from == nil || card.lap != nil {
                     ConfettiView(count: card.lap != nil ? 260 : 110)
                         .allowsHitTesting(false)
                 }

@@ -394,49 +394,141 @@ struct OfferPicker: View {
     }
 }
 
-/// A number a friend sent, waiting for an answer.
+/// A number a friend sent: a wrapped box drops in, shakes and opens, the number jumps out, and the
+/// player takes it or passes. The answer appears only once the box is open, so a tap meant for the
+/// screen underneath can't answer by mistake.
 private struct GiftView: View {
     let gift: Gift
     @ObservedObject private var friends = Friends.shared
+    @Environment(\.accessibilityReduceMotion) private var calm
     @AppStorage("lang") private var lang = "he"
+    @State private var landed = false
+    @State private var shake = false
+    @State private var open = false
 
     var body: some View {
         let t = Wording(he: lang == "he")
+        let name = friends.name(of: gift)
         let car = [MakeName.display(gift.make, model: gift.model), gift.model, gift.year.map(String.init) ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " ")
+        let more = friends.inbox.count - 1
         return ZStack {
-            Color.black.opacity(0.8).ignoresSafeArea()
+            Color.black.opacity(0.85).ignoresSafeArea()
+            if open && !calm { ConfettiView(count: 130).ignoresSafeArea().allowsHitTesting(false) }
             VStack(spacing: 14) {
-                Text(t("מספר מ\(friends.name(of: gift).afterPrefix)", "A number from \(friends.name(of: gift))"))
-                    .font(.title2.weight(.heavy))
-                    .foregroundColor(Theme.chalk)
+                Text(name.isEmpty ? t("קיבלתם מתנה!", "You got a gift!") : t("מתנה מ\(name.afterPrefix)!", "A gift from \(name)!"))
+                    .font(.system(size: 32, weight: .heavy, design: .rounded))
+                    .foregroundColor(Theme.plate)
                     .multilineTextAlignment(.center)
-                NumberPlate(text: GameStore.label(gift.number), size: 50)
-                    .environment(\.layoutDirection, .leftToRight)
-                if !car.isEmpty {
-                    Text(car).font(.subheadline.weight(.semibold)).foregroundColor(Theme.chalk)
+                    .minimumScaleFactor(0.6)
+                    .opacity(landed ? 1 : 0)
+                ZStack(alignment: .bottom) {
+                    NumberPlate(text: GameStore.label(gift.number), size: 58)
+                        .scaleEffect(open ? 1 : 0.2)
+                        .rotationEffect(.degrees(open ? -3 : 20))
+                        .offset(y: open ? -128 : -20)
+                        .opacity(open ? 1 : 0)
+                    GiftBox(open: open)
+                        .rotationEffect(.degrees(shake ? 5 : (landed && !open ? -5 : 0)), anchor: .bottom)
                 }
-                Text(t("המספר ייחשב לכם. הנקודות הולכות למי שמצא.", "The number counts for you. The points go to the finder."))
-                    .font(.footnote)
-                    .foregroundColor(Theme.muted)
-                    .multilineTextAlignment(.center)
-                Button { friends.accept(gift) } label: {
-                    Text(t("קבלה", "Accept"))
-                        .font(.headline)
-                        .foregroundColor(Theme.ink)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Theme.plate)
+                .frame(height: 230, alignment: .bottom)
+                .offset(y: landed ? 0 : -700)
+                VStack(spacing: 14) {
+                    if !car.isEmpty {
+                        Text(car).font(.headline).foregroundColor(.white).multilineTextAlignment(.center)
+                    }
+                    Text(t("המספר ייחשב לכם. הנקודות הולכות למי שמצא.", "The number counts for you. The points go to the finder."))
+                        .font(.footnote)
+                        .foregroundColor(.white.opacity(0.75))
+                        .multilineTextAlignment(.center)
+                    Button { friends.accept(gift) } label: {
+                        Text(t("קבלה", "Accept"))
+                            .font(.headline)
+                            .foregroundColor(Theme.ink)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Theme.plate)
+                    }
+                    Button { friends.decline(gift) } label: {
+                        Text(t("התעלמות", "Ignore"))
+                            .font(.headline)
+                            .foregroundColor(.white.opacity(0.8))
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                    }
+                    if more > 0 {
+                        Text(more == 1 ? t("עוד מתנה אחת מחכה", "One more gift is waiting") : t("עוד \(more) מתנות מחכות", "\(more) more gifts are waiting"))
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.75))
+                    }
                 }
-                Button(t("לא תודה", "No thanks")) { friends.decline(gift) }
-                    .font(.headline)
-                    .foregroundColor(Theme.muted)
+                .buttonStyle(.plain)
+                .opacity(open ? 1 : 0)
+                .allowsHitTesting(open)
+                .accessibilityHidden(!open)
             }
-            .padding(20)
-            .background(Theme.panel)
-            .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
             .padding(28)
         }
+        .contentShape(Rectangle())
+        .onTapGesture { if landed { unwrap() } }
+        .task {
+            if calm { landed = true; open = true; return }
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.6)) { landed = true }
+            try? await Task.sleep(nanoseconds: 750_000_000)
+            guard !Task.isCancelled, !open else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            withAnimation(.easeInOut(duration: 0.1).repeatCount(7, autoreverses: true)) { shake = true }
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            if !Task.isCancelled { unwrap() }
+        }
+    }
+
+    private func unwrap() {
+        guard !open else { return }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.55)) { shake = false; open = true }
+    }
+}
+
+/// The wrapped box. The lid flies off when it opens.
+private struct GiftBox: View {
+    let open: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Rectangle().fill(Theme.signBlue)
+                Rectangle().fill(Theme.plate).frame(width: 24)
+                Rectangle().stroke(Theme.ink, lineWidth: 3)
+            }
+            .frame(width: 154, height: 32)
+            .overlay(alignment: .top) {
+                HStack(spacing: -4) {
+                    loop.rotationEffect(.degrees(24))
+                    loop.rotationEffect(.degrees(-24))
+                }
+                .offset(y: -23)
+            }
+            .rotationEffect(.degrees(open ? 38 : 0))
+            .offset(x: open ? 96 : 0, y: open ? -34 : 0)
+            .zIndex(1)
+            ZStack {
+                Rectangle().fill(Theme.signBlue)
+                Rectangle().fill(Theme.plate).frame(width: 24)
+                Rectangle().stroke(Theme.ink, lineWidth: 3)
+            }
+            .frame(width: 138, height: 92)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+    }
+
+    private var loop: some View {
+        Ellipse()
+            .fill(Theme.plate)
+            .overlay(Ellipse().stroke(Theme.ink, lineWidth: 3))
+            .frame(width: 42, height: 24)
     }
 }
 
@@ -535,6 +627,13 @@ struct FriendHooks: ViewModifier {
             // A town's name arrives a moment after the find.
             .onChange(of: places.all) { _ in announceBadges() }
             .onAppear { announceBadges() }
+            #if DEBUG
+            .onAppear {
+                // Automatic tests: a gift that was waiting when the app opened.
+                guard ProcessInfo.processInfo.environment["TRIPLATE_TEST"] == "gift" else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6) { friends.testGifts(store) }
+            }
+            #endif
     }
 
     /// New badges, in one line. The hunting ones already show with the find itself.

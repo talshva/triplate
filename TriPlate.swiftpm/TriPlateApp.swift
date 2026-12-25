@@ -35,7 +35,7 @@ enum TestStart {
         let defaults = UserDefaults.standard
         if let id = Bundle.main.bundleIdentifier { defaults.removePersistentDomain(forName: id) }
         defaults.set(env["TRIPLATE_LANG"] ?? "en", forKey: "lang")
-        guard mode == "playing" || mode == "rare" else { return }
+        guard ["playing", "rare", "gift"].contains(mode) else { return }
         for key in ["welcomeDone", "termsAccepted", "introSeen", "devMode"] { defaults.set(true, forKey: key) }
         defaults.set("Tester", forKey: "nickname")
         // Every made-up plate is answered as a real car, without the network.

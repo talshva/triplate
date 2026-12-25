@@ -604,6 +604,15 @@ final class Friends: ObservableObject {
         news = Line(he: "נוסף חבר בדיקה. הקלידו 12-345-90 מתחת למצלמה", en: "Test friend added. Type 12-345-90 under the camera", good: true)
     }
 
+    #if DEBUG
+    /// Automatic tests, which can't sign in.
+    func testGifts(_ store: GameStore) {
+        self.store = store
+        labGift()
+        labGift()
+    }
+    #endif
+
     /// A pretend friend sends the number being hunted.
     func labGift() {
         guard let store else { return }

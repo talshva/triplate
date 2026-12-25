@@ -144,6 +144,23 @@ final class ScreenTests: XCTestCase {
         }
     }
 
+    /// A gift waiting when the app opens: take the first; the second is for the same number, so it goes away.
+    func test6_Gift() {
+        open("gift", lang: "he")
+        let accept = app.buttons["קבלה"]
+        for _ in 0..<15 where !accept.waitForExistence(timeout: 2) {
+            if app.buttons["המשך"].exists { app.buttons["המשך"].tap() }
+            answerSystem()
+        }
+        XCTAssertTrue(accept.exists, "the gift didn't open")
+        sleep(1); shot("70 gift")
+        accept.tap(); sleep(1); shot("71 gift taken")
+        sleep(5)
+        XCTAssertFalse(accept.exists, "a gift for a number already received is still asked about")
+        XCTAssertTrue(app.staticTexts["001"].firstMatch.exists, "the hunt didn't move on")
+        shot("72 after the gift")
+    }
+
     func test3_Hebrew() {
         open(lang: "he")
         for _ in 0..<12 where !app.staticTexts["המספר הבא"].waitForExistence(timeout: 2) {
