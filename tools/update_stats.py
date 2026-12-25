@@ -15,6 +15,8 @@ import time
 import urllib.parse
 import urllib.request
 
+from rare_cars import RareCars
+
 API = "https://data.gov.il/api/3/action/datastore_search"
 PAGE = 32000
 VETERAN_AGE = 30  # "רכב ותיק": made this many years ago or more
@@ -258,6 +260,7 @@ def main(out_path):
     counted = [0]
     cand = collections.Counter()  # what-if: candidate rare kinds, reported to the log only
     rare_count = [0] * len(RARE_NAMES)
+    rare_cars = RareCars()
 
     def count_number(r):
         s = str(r.get("mispar_rechev") or "")
@@ -294,6 +297,7 @@ def main(out_path):
 
     def main_row(r):
         count_number(r)
+        rare_cars.add(r.get("tozeret_nm"), r.get("kinuy_mishari"))
         make = (r.get("tozeret_nm") or "?").strip()
         brand = brand_of(make)
         m["brand"][brand] += 1
@@ -319,10 +323,11 @@ def main(out_path):
 
     def public_row(r):
         count_number(r)
+        rare_cars.add(r.get("tozeret_nm"), (r.get("kinuy_mishari") or "").strip() or r.get("degem_nm"), r.get("sug_rechev_nm") or "")
         public["type"][r.get("sug_rechev_nm") or "?"] += 1
         public["brand"][brand_of(r.get("tozeret_nm"))] += 1
 
-    scan(PUBLIC, "mispar_rechev,tozeret_nm,sug_rechev_nm", public_row)
+    scan(PUBLIC, "mispar_rechev,tozeret_nm,sug_rechev_nm,kinuy_mishari,degem_nm", public_row)
 
     oldest = [9999, "?"]
     # "רכב ותיק": vehicles made 30 or more years ago, in the tables that give a year.
@@ -338,17 +343,19 @@ def main(out_path):
 
     def import_row(r):
         count_number(r)
+        rare_cars.add(r.get("tozeret_nm"), r.get("degem_nm"), r.get("sug_rechev_nm") or "")
         count_old(r)
         y = r.get("shnat_yitzur") or 9999
         if 1880 < y < oldest[0]:
             oldest[0], oldest[1] = y, brand_of(r.get("tozeret_nm"))
 
-    scan(IMPORT, "mispar_rechev,tozeret_nm,shnat_yitzur", import_row)
+    scan(IMPORT, "mispar_rechev,tozeret_nm,shnat_yitzur,degem_nm,sug_rechev_nm", import_row)
     def heavy_row(r):
         count_number(r)
+        rare_cars.add(r.get("tozeret_nm"), r.get("degem_nm"), r.get("kvutzat_sug_rechev") or "")
         count_old(r)
 
-    scan(HEAVY, "mispar_rechev,tozeret_nm,shnat_yitzur", heavy_row)
+    scan(HEAVY, "mispar_rechev,tozeret_nm,shnat_yitzur,degem_nm,kvutzat_sug_rechev", heavy_row)
 
     moto = collections.Counter()
     def moto_row(r):
@@ -505,6 +512,11 @@ def main(out_path):
     if old_cars[0]:
         one_in = round(counted[0] / old_cars[0])
         rare.append({"he": "רכב ותיק", "count": old_cars[0], "oneIn": one_in, "points": nice_points(one_in)})
+    few = rare_cars.result()
+    for name, c in (("רכב נדיר", few["rare"]), ("רכב נדיר מאוד", few["veryRare"])):
+        if c:
+            one_in = round(counted[0] / c)
+            rare.append({"he": name, "count": c, "oneIn": one_in, "points": nice_points(one_in)})
     by = dict(zip(RARE_NAMES, rare_count))
     fact(f"רק {by['רצף מלא']} רכבים בארץ נושאים רצף מלא, כמו 12-345-67.",
          f"Only {by['רצף מלא']} cars in Israel carry a full straight, like 12-345-67.")
@@ -524,6 +536,7 @@ def main(out_path):
         "topBrand": top_brand,
         "facts": facts,
         "rare": rare,
+        "rareCars": {"groups": few["groups"], "cars": few["cars"]},
     }
     assert len(cars) == 1000 and counted[0] > int(os.environ.get("MIN_VEHICLES", "4000000")), "scan looks incomplete"
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
