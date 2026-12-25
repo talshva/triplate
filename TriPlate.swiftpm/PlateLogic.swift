@@ -159,7 +159,7 @@ enum PlateLogic {
         RareKind(points: 120_000, he: "כל הספרות זהות", en: "All the same",
                  heRule: "אותה ספרה בכל הלוחית", enRule: "The same digit everywhere",
                  example: "7777777", oneIn: 1_179_742, count: 4),
-        RareKind(points: 31_000, he: "מדרגות", en: "Staircase",
+        RareKind(points: 31_000, he: "סולם", en: "Ladder",
                  heRule: "כל ספרה גדולה מהקודמת (או כולן קטנות), גם בקפיצות", enRule: "Every digit is higher than the one before (or all lower), even with gaps",
                  example: "1346789", oneIn: 314_598, count: 15),
         RareKind(points: 43_000, he: "תאומים דו-ספרתיים", en: "Two-digit twins",
@@ -288,6 +288,9 @@ enum PlateLogic {
         RareKind(points: 97, he: "כן ולא", en: "On and off",
                  heRule: "אותה ספרה בכל מקום שני, לכל אורך הלוחית, כמו 28-252-32", enRule: "The same digit in every other place, all along the plate, like 28-252-32",
                  example: "2825232", oneIn: 966, count: 5_093),
+        RareKind(points: 4_400, he: "מדרגות", en: "Stairs",
+                 heRule: "שלוש הקבוצות עולות או יורדות ב-1, ב-10 או ב-11, כמו 31-032-33 או 50-040-30", enRule: "The three groups go up or down by 1, 10 or 11, like 31-032-33 or 50-040-30",
+                 example: "3103233", oneIn: 44_308, count: 111),
         RareKind(points: 82, he: "לוחית אספנות", en: "Collector plate",
                  heRule: "לוחית ותיקה עם 6 ספרות בלבד, כמו של רכבי אספנות (750-834)", enRule: "An old plate with only 6 digits, like collector cars carry (750-834)",
                  example: "750834", oneIn: 816, count: 6_032),
@@ -505,6 +508,8 @@ enum PlateLogic {
         add(uneven && first == last)
         add(digits.contains("777"))
         add(everyOther)
+        let rise = gb - ga
+        add(gc - gb == rise && [1, 10, 11].contains(abs(rise)))
         add(false)  // collector plate: 6 digits, handled above
         add(false)  // historic plate: 5 digits, handled above
         // Rarest first, by current points, so a plate scores its best match.
