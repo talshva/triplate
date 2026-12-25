@@ -60,4 +60,18 @@ for name, table in dict(main=MAIN, imports=IMPORT, moto=MOTO, heavy=HEAVY, publi
                     "one": step(pick(1, 1)), "to10": step(pick(2, 10)), "to50": step(pick(11, 50)),
                     "to200": step(pick(51, 200)), "top": [[*k, n] for k, n in c.most_common(25)]}
 out["counts"] = counts
+
+# Everything needed to group the messy names: every model name and brand with its count.
+full = {}
+for name, table, ask in (("main", MAIN, "tozeret_nm,kinuy_mishari,shnat_yitzur"), ("public", PUBLIC, "tozeret_nm,kinuy_mishari,sug_rechev_nm"),
+                         ("imports", IMPORT, "tozeret_nm,degem_nm,sug_rechev_nm"), ("heavy", HEAVY, "tozeret_nm,degem_nm,kvutzat_sug_rechev")):
+    c = collections.Counter()
+
+    def row(x):
+        c["|".join(str(x.get(f) or "").strip() for f in ask.split(",")[:2]) + "|" +
+          (str(x.get(ask.split(",")[2]) or "") if name != "main" else "")] += 1
+
+    scan(table, ask, row)
+    full[name] = c.most_common()
+json.dump(full, open(sys.argv[2], "w"), ensure_ascii=False)
 json.dump(out, open(sys.argv[1], "w"), ensure_ascii=False, indent=1)
