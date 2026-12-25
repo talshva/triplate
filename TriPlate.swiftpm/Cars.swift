@@ -723,7 +723,7 @@ struct CarUnlockView: View {
     }
 }
 
-/// An accessory won with a badge joins the player's car. The badge is named; what it gives is seen.
+/// About two seconds in all (Tal: short). An accessory won with a badge joins the player's car. The badge is named; what it gives is seen.
 struct GearUnlockView: View {
     let win: GearWin
     /// What the car already wears.
@@ -736,8 +736,8 @@ struct GearUnlockView: View {
     @State private var leaving = false
     @State private var landed = false
 
-    private static let wait = 0.6
-    private static let travel = 1.5
+    private static let wait = 0.25
+    private static let travel = 0.9
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -785,7 +785,7 @@ struct GearUnlockView: View {
             guard !Task.isCancelled else { return }
             landed = true
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            try? await Task.sleep(nanoseconds: 950_000_000)
             if !Task.isCancelled { finish() }
         }
     }

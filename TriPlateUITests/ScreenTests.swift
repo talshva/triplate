@@ -136,7 +136,7 @@ final class ScreenTests: XCTestCase {
             guard field.waitForExistence(timeout: 5) else { return XCTFail("no test field") }
             field.tap(); field.typeText("45-182-36")
             press(lang == "he" ? "קריאה" : "Read"); sleep(2); shot("60 rare car \(lang)")
-            app.tap(); sleep(2); shot("63 duck on its way \(lang)"); sleep(5)
+            app.tap(); sleep(1); shot("63 duck on its way \(lang)"); sleep(5)
             press(lang == "he" ? "אוסף" : "Collection"); press(rare); sleep(1)
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", tier)).firstMatch.tap(); sleep(1); shot("61 rare tier \(lang)")
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", pile)).firstMatch.tap(); sleep(1)
@@ -172,7 +172,7 @@ final class ScreenTests: XCTestCase {
             answerSystem(wait: 0.3)
         }
         XCTAssertTrue(title.exists, "no accessory came")
-        for i in 10..<60 where title.exists { shot("80 gear \(i)"); usleep(450_000) }
+        for i in 10..<60 where title.exists { shot("80 gear \(i)"); usleep(150_000) }
         XCTAssertTrue(app.staticTexts["המספר הבא"].waitForExistence(timeout: 10))
     }
 
