@@ -44,6 +44,8 @@ jobs:
           print(pro[0]['name'],p[-1][0],file=sys.stderr); print(pro[0]['udid'])")
           echo "SIM=$id" >> $GITHUB_ENV
           xcrun simctl boot $id
+      - name: The nightly file, for the tests
+        run: cp data/stats.json TriPlateTests/stats.json
       - name: Build (Dev and tests)
         id: build
         run: |

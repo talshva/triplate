@@ -235,6 +235,8 @@ struct NumberOffer: Equatable, Identifiable {
     let car: CarInfo
     let friends: [Friend]
     let numbers: [Int]
+    /// The car already counted for this player: sending it earns no points.
+    var used = false
     var id: String { read.digits }
 
     static func == (a: NumberOffer, b: NumberOffer) -> Bool { a.read.digits == b.read.digits && a.friends == b.friends }
@@ -277,6 +279,13 @@ struct OfferBox: View {
             } else {
                 Button(action: choose) { label(t("בחירת חבר", "Choose a friend")) }
                     .buttonStyle(.plain)
+            }
+            if offer.used {
+                Text(t("הרכב כבר נספר אצלכם, אז השליחה היא בלי נקודות.", "This car already counted for you, so sending it earns no points."))
+                    .font(.caption)
+                    .foregroundColor(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .padding(10)

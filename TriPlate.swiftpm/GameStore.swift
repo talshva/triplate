@@ -34,6 +34,8 @@ struct SentNumber: Codable, Equatable, Identifiable {
     let number: Int
     /// The car's fingerprint, to free the car again if the friend says no.
     let car: String
+    /// The car had already counted for the sender, so it earns no points.
+    var free: Bool?
 }
 
 /// What one scan did to the game.
@@ -76,6 +78,8 @@ final class GameStore: ObservableObject {
         var skipped: [Int]?
         /// Numbers sent to friends and not answered yet. Optional for older saves.
         var outbox: [SentNumber]?
+        /// Fingerprints of cars already sent to a friend this lap: each goes to one friend only.
+        var given: [String]?
         // All optional, so that older saves still load.
         /// Badges already earned: they stay earned, and only new ones are announced.
         var badges: [String]?
@@ -162,7 +166,7 @@ final class GameStore: ObservableObject {
     }
 
     /// Only for plates the registry knows; any other plate never gets here.
-    func process(_ read: PlateRead, year: Int? = nil) -> ScanOutcome {
+    func process(_ read: PlateRead, year: Int? = nil, info: CarInfo? = nil) -> ScanOutcome {
         var out = ScanOutcome()
         // The plate's own pattern, or a veteran car (30+ years, from the registry), whichever is rarer.
         var rarity = read.rarity
@@ -175,6 +179,11 @@ final class GameStore: ObservableObject {
         if let onPlate = PlateLogic.yearRarity(digits: read.digits, year: year),
            onPlate.points > (rarity?.points ?? 0) {
             rarity = onPlate
+        }
+        // One of few in Israel, like a Ferrari.
+        let few = info.flatMap { RemoteStats.rareCar(make: $0.make, model: $0.model) }
+        if let kind = PlateLogic.rareCarKinds(few).first, kind.points > (rarity?.points ?? 0) {
+            rarity = Rarity(points: kind.points, oneIn: kind.oneIn, he: kind.he, en: kind.en)
         }
         let car = fingerprint(read.digits)
         let numbers = read.countingNumbers
@@ -201,6 +210,7 @@ final class GameStore: ObservableObject {
                     saved.laps = lap
                     saved.target = 0
                     saved.findCars = []
+                    saved.given = nil
                     saved.skipped = []
                     saved.points += GameStore.lapBonus
                     card.points += GameStore.lapBonus
@@ -238,7 +248,11 @@ final class GameStore: ObservableObject {
             out.rarity = rare
             if !saved.scoredCars.contains(car) {
                 saved.scoredCars.append(car)
-                let first = !cards.contains { $0.rareHe == rare.he }
+                // For rare cars, the first of each make or model is a first.
+                let isCar = PlateLogic.isCarKind(rare.he)
+                let first = !cards.contains {
+                    $0.rareHe == rare.he && (!isCar || RemoteStats.rareCar(make: $0.make, model: $0.model)?.he == few?.he)
+                }
                 let worth = rare.award(first: first)
                 saved.points += worth
                 out.rarePoints = worth
@@ -303,15 +317,21 @@ final class GameStore: ObservableObject {
 
     func needs(_ number: Int) -> Bool { number == saved.target || skipped.contains(number) }
 
-    /// A car counts once: not after it moved this player's own hunt, or was sent to someone.
-    func canSend(_ read: PlateRead) -> Bool { !saved.findCars.contains(fingerprint(read.digits)) }
+    /// A car goes to one friend, once. It may have counted for this player too, but then it earns nothing.
+    func canSend(_ read: PlateRead) -> Bool {
+        let car = fingerprint(read.digits)
+        return !(saved.given ?? []).contains(car) && !outbox.contains { $0.car == car }
+    }
+    func alreadyCounted(_ read: PlateRead) -> Bool { saved.findCars.contains(fingerprint(read.digits)) }
 
     /// Uses the car up for a friend. The points come when the friend accepts.
     func send(_ number: Int, car read: PlateRead, to friend: String, id: String) -> Bool {
         guard canSend(read) else { return false }
         let car = fingerprint(read.digits)
-        saved.findCars.append(car)
-        saved.outbox = outbox + [SentNumber(id: id, to: friend, number: number, car: car)]
+        let used = saved.findCars.contains(car)
+        if !used { saved.findCars.append(car) }
+        saved.given = (saved.given ?? []) + [car]
+        saved.outbox = outbox + [SentNumber(id: id, to: friend, number: number, car: car, free: used ? true : nil)]
         save()
         return true
     }
@@ -323,12 +343,13 @@ final class GameStore: ObservableObject {
         saved.outbox = outbox.filter { $0.id != id }
         var paid: Int?
         if accepted {
-            let worth = GameStore.findPoints(sent.number)
+            let worth = sent.free == true ? 0 : GameStore.findPoints(sent.number)
             saved.points += worth
             saved.shared = sharedCount + 1
             paid = worth
         } else {
-            saved.findCars.removeAll { $0 == sent.car }
+            if sent.free != true { saved.findCars.removeAll { $0 == sent.car } }
+            saved.given?.removeAll { $0 == sent.car }
         }
         save()
         return paid
@@ -351,6 +372,7 @@ final class GameStore: ObservableObject {
                 saved.laps = lap
                 saved.target = 0
                 saved.findCars = []
+                saved.given = nil
                 saved.skipped = []
                 saved.points += GameStore.lapBonus
                 card.points = GameStore.lapBonus
@@ -387,6 +409,7 @@ final class GameStore: ObservableObject {
             saved.laps = laps + 1
             saved.target = 0
             saved.findCars = []
+            saved.given = nil
             saved.skipped = []
             saved.points += GameStore.lapBonus
         } else {

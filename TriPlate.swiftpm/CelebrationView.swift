@@ -14,10 +14,11 @@ struct CelebrationView: View {
 
     var body: some View {
         let t = Wording(he: lang == "he")
+        let rareTitle = PlateLogic.isCarKind(card.rareHe) ? t("רכב נדיר!", "Rare car!") : t("לוחית נדירה!", "Rare plate!")
         let title = card.lap != nil ? t("סיבוב שלם! 000 עד 999", "Full lap! 000 to 999")
             : card.recovered == true ? t("השלמתם את \(card.number ?? "")!", "You filled in \(card.number ?? "")!")
             : card.from != nil ? t("קיבלתם את \(card.number ?? "")!", "You received \(card.number ?? "")!")
-            : (card.number.map { t("מצאתם את \($0)!", "You found \($0)!") } ?? t("לוחית נדירה!", "Rare plate!"))
+            : (card.number.map { t("מצאתם את \($0)!", "You found \($0)!") } ?? rareTitle)
         return GeometryReader { geo in
             ZStack {
                 Color.black.opacity(fade ? 0 : 0.8)

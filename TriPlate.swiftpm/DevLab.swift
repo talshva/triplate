@@ -5,7 +5,7 @@ import SwiftUI
 final class DevLab: ObservableObject {
     static let shared = DevLab()
 
-    enum RegistryMode: String, CaseIterable { case auto, found, foundOld, notFound, offline }
+    enum RegistryMode: String, CaseIterable { case auto, found, foundOld, foundRare, notFound, offline }
     enum SplashStatus: String, CaseIterable { case auto, updating, updated, failed }
 
     /// What the registry answers. Not saved: every launch starts with real lookups.
@@ -22,6 +22,13 @@ final class DevLab: ObservableObject {
     /// A veteran car (30+ years old), for the "רכב ותיק" kind.
     static let fakeOldCar = CarInfo(make: "מיצובישי יפן", model: "LANCER", color: "כסף", year: 1993)
 
+    /// A rare car, in the registry's own words: a Ferrari when the nightly file has one.
+    static var fakeRareCar: CarInfo {
+        let names = (RemoteStats.current?.rareCars?.cars.keys).map { $0.filter { $0.hasPrefix("פרארי") }.sorted() } ?? []
+        let words = (names.first ?? "פרארי|ROMA").split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        return CarInfo(make: words[0], model: words.count > 1 ? words[1] : "", color: "אדום", year: 2021)
+    }
+
     /// The registry answer to use instead of a real lookup, if one is forced.
     static func forcedLookup() -> CarState? {
         guard UserDefaults.standard.bool(forKey: "devMode") else { return nil }
@@ -29,6 +36,7 @@ final class DevLab: ObservableObject {
         case .auto: return nil
         case .found: return .found(fakeCar)
         case .foundOld: return .found(fakeOldCar)
+        case .foundRare: return .found(fakeRareCar)
         case .notFound: return .notFound
         case .offline: return .failed
         }
@@ -57,6 +65,7 @@ struct DevLabSection: View {
                 Text(t("אמיתי", "Real")).tag(DevLab.RegistryMode.auto)
                 Text(t("נמצא", "Found")).tag(DevLab.RegistryMode.found)
                 Text(t("ותיק", "Old car")).tag(DevLab.RegistryMode.foundOld)
+                Text(t("נדיר", "Rare")).tag(DevLab.RegistryMode.foundRare)
                 Text(t("לא נמצא", "Not found")).tag(DevLab.RegistryMode.notFound)
                 Text(t("אין רשת", "Offline")).tag(DevLab.RegistryMode.offline)
             }

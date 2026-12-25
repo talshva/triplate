@@ -297,8 +297,23 @@ enum PlateLogic {
         // Judged by the registry's year of manufacture, not by the digits.
         RareKind(points: 3, he: "רכב ותיק", en: "Veteran car",
                  heRule: "רכב שיוצר לפני 30 שנה או יותר, לפי שנת הייצור במאגר", enRule: "A vehicle made 30 or more years ago, by its year in the registry",
-                 example: "4518236", oneIn: 147, count: 33_404)
+                 example: "4518236", oneIn: 147, count: 33_404),
+        // Judged by the registry's make and model: see tools/rare_cars.py.
+        RareKind(points: 88, he: "רכב נדיר", en: "Rare car",
+                 heRule: "דגם או מותג שיש ממנו בארץ 500 רכבים או פחות, לפי המאגר", enRule: "A make or model with 500 cars or fewer in Israel, by the registry",
+                 example: "4518236", oneIn: 883, count: 5_567),
+        RareKind(points: 460, he: "רכב נדיר מאוד", en: "Very rare car",
+                 heRule: "דגם או מותג שיש ממנו בארץ 50 רכבים או פחות, לפי המאגר", enRule: "A make or model with 50 cars or fewer in Israel, by the registry",
+                 example: "4518236", oneIn: 4_562, count: 1_078)
     ]
+
+    /// The kinds a car belongs to for being one of few, rarest first.
+    static func rareCarKinds(_ car: RemoteStats.RareCar?) -> [RareKind] {
+        guard let car else { return [] }
+        let names = car.count <= 50 ? ["רכב נדיר מאוד", "רכב נדיר"] : ["רכב נדיר"]
+        return names.compactMap { name in kinds.first { $0.he == name } }
+    }
+    static func isCarKind(_ he: String?) -> Bool { he == "רכב נדיר" || he == "רכב נדיר מאוד" }
 
     private static var cachedKinds: (version: String?, kinds: [RareKind])?
 

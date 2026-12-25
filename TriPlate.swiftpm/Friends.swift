@@ -450,7 +450,7 @@ final class Friends: ObservableObject {
                 return Line(he: "\(label) כבר נשלח ל\(friend.name.afterPrefix) ומחכה לאישור", en: "\(label) was already sent to \(friend.name) and is waiting")
             }
             if !store.canSend(read) {
-                return Line(he: "הרכב הזה כבר נספר, אז אי אפשר לשלוח אותו ל\(friend.name.afterPrefix)", en: "This car already counted, so it can't be sent to \(friend.name)")
+                return Line(he: "הרכב הזה כבר נשלח לחבר, אז אי אפשר לשלוח אותו ל\(friend.name.afterPrefix)", en: "This car was already sent to a friend, so it can't be sent to \(friend.name)")
             }
         }
         return nil
@@ -494,13 +494,15 @@ final class Friends: ObservableObject {
             #endif
         }
         let total = paid.reduce(0) { $0 + $1.points }
+        // Cars that had already counted for the sender pay nothing.
+        let he = total > 0 ? " · +\(total) נק׳" : "", en = total > 0 ? " · +\(total) pts" : ""
         if paid.count > 1 {
-            news = Line(he: "חברים קיבלו \(paid.count) מספרים ששלחתם · +\(total) נק׳",
-                        en: "Friends accepted \(paid.count) numbers you sent · +\(total) pts", good: true)
+            news = Line(he: "חברים קיבלו \(paid.count) מספרים ששלחתם\(he)",
+                        en: "Friends accepted \(paid.count) numbers you sent\(en)", good: true)
         } else if let gift = paid.first?.gift {
             let name = list.first { $0.id == gift.to }?.name ?? ""
             let number = GameStore.label(gift.number)
-            news = Line(he: "המספר \(number) התקבל אצל \u{2068}\(name)\u{2069} · +\(total) נק׳", en: "\(name) accepted \(number) · +\(total) pts", good: true)
+            news = Line(he: "המספר \(number) התקבל אצל \u{2068}\(name)\u{2069}\(he)", en: "\(name) accepted \(number)\(en)", good: true)
         }
     }
 

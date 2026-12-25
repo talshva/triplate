@@ -124,6 +124,26 @@ final class ScreenTests: XCTestCase {
         press("Feedback"); sleep(1); shot("45 feedback"); press("Close")
     }
 
+    /// A Ferrari: the card, the pile it lands in, and the list of rare cars.
+    func test5_RareCar() {
+        for (lang, next, rare, tier, pile) in [("en", "Next number", "Rare", "Bronze", "Rare car"), ("he", "המספר הבא", "נדירות", "ארד", "רכב נדיר")] {
+            open("rare", lang: lang)
+            for _ in 0..<12 where !app.staticTexts[next].waitForExistence(timeout: 2) {
+                for name in ["Continue", "המשך"] where app.buttons[name].exists { app.buttons[name].tap() }
+                answerSystem()
+            }
+            let field = app.textFields.firstMatch
+            guard field.waitForExistence(timeout: 5) else { return XCTFail("no test field") }
+            field.tap(); field.typeText("45-182-36")
+            press(lang == "he" ? "קריאה" : "Read"); sleep(2); shot("60 rare car \(lang)")
+            app.tap(); sleep(2)
+            press(lang == "he" ? "אוסף" : "Collection"); press(rare); sleep(1)
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", tier)).firstMatch.tap(); sleep(1); shot("61 rare tier \(lang)")
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", pile)).firstMatch.tap(); sleep(1)
+            app.swipeUp(); sleep(1); shot("62 rare cars list \(lang)")
+        }
+    }
+
     func test3_Hebrew() {
         open(lang: "he")
         for _ in 0..<12 where !app.staticTexts["המספר הבא"].waitForExistence(timeout: 2) {

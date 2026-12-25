@@ -17,9 +17,69 @@ final class LogicTests: XCTestCase {
     }
 
     func testEveryKindMatchesItsOwnExample() {
-        for kind in PlateLogic.builtInKinds where !["השנה בלוחית", "רכב ותיק"].contains(kind.he) {
+        for kind in PlateLogic.builtInKinds where !["השנה בלוחית", "רכב ותיק", "רכב נדיר", "רכב נדיר מאוד"].contains(kind.he) {
             XCTAssertTrue(PlateLogic.matchingKinds(of: kind.example).contains { PlateLogic.builtInKinds[$0].he == kind.he }, kind.he)
         }
+    }
+
+    /// A car that counted here can still go to one friend, once, and pays nothing.
+    func testAUsedCarGoesToOneFriendForFree() {
+        let store = GameStore()
+        store.reset()
+        store.setTarget(345)
+        let read = PlateRead(digits: "1234567")
+        XCTAssertEqual(store.process(read).foundNumber, "345")
+        XCTAssertTrue(store.alreadyCounted(read) && store.canSend(read))
+        let points = store.points
+        XCTAssertTrue(store.send(345, car: read, to: "a", id: "1"))
+        XCTAssertFalse(store.send(345, car: read, to: "b", id: "2"), "sent to two friends")
+        // Declined: it may go to someone else, but still doesn't count here again.
+        XCTAssertNil(store.settle("1", accepted: false))
+        XCTAssertTrue(store.alreadyCounted(read))
+        XCTAssertTrue(store.send(345, car: read, to: "b", id: "3"))
+        XCTAssertEqual(store.settle("3", accepted: true), 0)
+        XCTAssertEqual(store.points, points)
+        XCTAssertFalse(store.canSend(read), "sent again after it was accepted")
+        // A car that didn't count here still pays.
+        let fresh = PlateRead(digits: "9934511")
+        XCTAssertTrue(store.send(345, car: fresh, to: "a", id: "4"))
+        XCTAssertEqual(store.settle("4", accepted: true), GameStore.findPoints(345))
+    }
+
+    /// Rare cars, with the real nightly file: every entry has a group, and the points come once per model.
+    func testRareCars() throws {
+        let url = try XCTUnwrap(Bundle(for: LogicTests.self).url(forResource: "stats", withExtension: "json"))
+        let stats = try JSONDecoder().decode(RemoteStats.self, from: Data(contentsOf: url))
+        let before = RemoteStats.current
+        RemoteStats.current = stats
+        defer { RemoteStats.current = before }
+        let list = try XCTUnwrap(stats.rareCars)
+        XCTAssertGreaterThan(list.groups.count, 60)
+        for group in list.groups { XCTAssertTrue((1...500).contains(group.count), group.en) }
+        for (_, i) in list.cars { XCTAssertTrue(list.groups.indices.contains(i)) }
+        XCTAssertNil(RemoteStats.rareCar(make: "טויוטה יפן", model: "COROLLA"))
+
+        func car(_ en: String) throws -> CarInfo {
+            let i = try XCTUnwrap(list.groups.firstIndex { $0.en == en })
+            let words = try XCTUnwrap(list.cars.first { $0.value == i }).key.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+            return CarInfo(make: String(words[0]), model: String(words[1]), color: "", year: 2020)
+        }
+        let store = GameStore()
+        store.reset()
+        store.setTarget(500)
+        func see(_ plate: String, _ info: CarInfo) -> ScanOutcome {
+            let out = store.process(PlateRead(digits: plate), year: info.year, info: info)
+            if let id = out.cardID { store.attach(info, to: id) }
+            return out
+        }
+        let first = see("4518236", try car("Ferrari"))
+        XCTAssertEqual(first.rarity?.he, "רכב נדיר")
+        XCTAssertEqual(first.rarePoints, 50)
+        XCTAssertEqual(see("4518236", try car("Ferrari")).rarePoints, 0, "the same car paid twice")
+        XCTAssertEqual(see("4618236", try car("Ferrari")).rarePoints, 5)
+        XCTAssertEqual(see("4718236", try car("Bentley")).rarePoints, 50)
+        XCTAssertEqual(see("4818236", try car("McLaren")).rarePoints, 200)
+        XCTAssertNil(see("4918236", DevLab.fakeCar).cardID)
     }
 
     func testTextThatIsAndIsNotAPlate() {

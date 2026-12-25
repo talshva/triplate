@@ -186,7 +186,9 @@ struct RareShelf: View {
         for card in cards {
             var names = card.plate.map { PlateLogic.matchingKinds(of: $0).map { PlateLogic.kinds[$0] }.filter { $0.points >= 20 || $0.he == "רכב ותיק" }.map { $0.he } } ?? []
             if PlateLogic.isVeteran(year: card.year, at: card.date), !names.contains("רכב ותיק") { names.append("רכב ותיק") }
-            if names.isEmpty, let name = card.rareHe { names = [name] }
+            names += PlateLogic.rareCarKinds(RemoteStats.rareCar(make: card.make, model: card.model)).map { $0.he }
+            // Also a rare car whose model has become common since: it keeps its place.
+            if let name = card.rareHe, names.isEmpty || (PlateLogic.isCarKind(name) && !names.contains(name)) { names.append(name) }
             for name in names { byKind[name, default: []].append(card) }
         }
         return byKind
@@ -391,11 +393,49 @@ private struct RarePileDetail: View {
                             ForEach(pile.cards) { card in StickerCard(card: card) }
                         }
                     }
+                    if PlateLogic.isCarKind(pile.kind?.he) { RareCarList(veryRare: pile.kind?.he == "רכב נדיר מאוד", cards: pile.cards) }
                 }
                 .padding(16)
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// Every make and model that counts as a rare car, with how many there are in Israel today.
+private struct RareCarList: View {
+    let veryRare: Bool
+    let cards: [CarCard]
+    @AppStorage("lang") private var lang = "he"
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        let groups = (RemoteStats.current?.rareCars?.groups ?? [])
+            .filter { ($0.count <= 50) == veryRare }
+            .sorted { $0.count < $1.count }
+        let found = Set(cards.compactMap { RemoteStats.rareCar(make: $0.make, model: $0.model)?.he })
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(t("כמה יש בישראל", "How many in Israel"))
+                .font(.headline)
+                .foregroundColor(Theme.chalk)
+                .padding(.bottom, 6)
+            ForEach(groups, id: \.he) { group in
+                HStack(spacing: 8) {
+                    Image(systemName: found.contains(group.he) ? "checkmark.circle.fill" : "circle")
+                        .foregroundColor(found.contains(group.he) ? Theme.go : Theme.muted)
+                    Text(t(group.he, group.en))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(Theme.chalk)
+                    Spacer()
+                    Text(verbatim: String(group.count))
+                        .font(.subheadline.weight(.heavy))
+                        .monospacedDigit()
+                        .foregroundColor(Theme.accent)
+                }
+                .padding(.vertical, 7)
+                Divider().background(Theme.line)
+            }
+        }
     }
 }
 

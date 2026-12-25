@@ -257,8 +257,10 @@ struct CaptureView: View {
 
     private func count(_ read: PlateRead, info: CarInfo?) {
         let wanted = store.targetLabel
-        let outcome = store.process(read, year: info?.year)
-        if outcome.foundNumber == nil, let info { offerToFriends(read, info) } else { offer = nil }
+        let outcome = store.process(read, year: info?.year, info: info)
+        // A car that just counted here may help a friend too; the offer waits for the celebration to end.
+        if outcome.foundNumber != nil || info == nil { offer = nil }
+        if let info { offerToFriends(read, info) }
         // Rare cards keep a photo of the plate.
         if let id = outcome.cardID, store.card(id)?.rareHe != nil, let crop = cam.foundCrop {
             PlateCrops.save(crop, for: id)
@@ -279,20 +281,22 @@ struct CaptureView: View {
         show(text, good: good, seconds: blocked != nil ? 5 : (info == nil ? 2.5 : 3.5), car: info)
     }
 
-    /// A car that didn't move this player's own hunt may be just what a friend is missing.
+    /// Any car may be just what a friend is missing, once.
     private func offerToFriends(_ read: PlateRead, _ car: CarInfo) {
         guard store.canSend(read) else { return }
         let matches = Friends.shared.wanting(read.countingNumbers)
         // An older offer stays up while other cars go by.
         guard !matches.isEmpty else { return }
-        withAnimation { offer = NumberOffer(read: read, car: car, friends: matches.map(\.friend), numbers: matches.map(\.number)) }
+        withAnimation { offer = NumberOffer(read: read, car: car, friends: matches.map(\.friend), numbers: matches.map(\.number), used: store.alreadyCounted(read)) }
     }
 
     private func sendNumber(_ offer: NumberOffer, to friend: Friend, _ number: Int) {
         Friends.shared.send(number, from: offer.read, car: offer.car, to: friend)
         withAnimation { self.offer = nil }
-        show(t("\(GameStore.label(number)) נשלח ל\(friend.name.afterPrefix). הנקודות יגיעו אחרי האישור.",
-               "Sent \(GameStore.label(number)) to \(friend.name). The points come once it's accepted."), good: true, seconds: 3.5)
+        let label = GameStore.label(number)
+        show(offer.used ? t("\(label) נשלח ל\(friend.name.afterPrefix).", "Sent \(label) to \(friend.name).")
+                        : t("\(label) נשלח ל\(friend.name.afterPrefix). הנקודות יגיעו אחרי האישור.",
+                            "Sent \(label) to \(friend.name). The points come once it's accepted."), good: true, seconds: 3.5)
     }
 
     /// Shows a note on the camera and goes straight back to scanning; the note fades by itself.
@@ -324,6 +328,12 @@ struct CaptureView: View {
                         .font(.caption.weight(.semibold))
                         .foregroundColor(Theme.ink.opacity(0.7))
                         .lineLimit(1)
+                }
+                if let few = RemoteStats.rareCar(make: car.make, model: car.model) {
+                    Text(lang == "he" ? few.heLine : few.enLine)
+                        .font(.caption.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
             Image(systemName: "car.fill")

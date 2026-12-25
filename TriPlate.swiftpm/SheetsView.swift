@@ -70,11 +70,14 @@ struct RulesView: View {
                             text: t("אפשר לדלג על מספר שאתם תקועים עליו. עד 3 מספרים שדילגתם עליהם יכולים להיות פתוחים בכל רגע. מצאתם אחד מהם? הוא נספר, משלים את החור בקיר, והדילוג חוזר אליכם.",
                                     "Stuck on a number? Skip it. Up to 3 skipped numbers can be open at a time. Find one of them and it counts, fills the gap in the wall, and the skip comes back."))
                     InfoBox(title: t("חברים", "Friends"),
-                            text: t("מוסיפים חבר עם קוד, בלשונית הטבלה. כשאתם קוראים רכב עם מספר שחסר לחבר, אפשר לשלוח לו אותו. החבר מאשר ומקבל את המספר, ואתם מקבלים את הנקודות. כל רכב נספר פעם אחת, אצלכם או אצל חבר אחד.",
-                                    "Add a friend with a code, in the Leaderboard tab. When you read a car with a number a friend needs, you can send it. They accept and get the number, and you get the points. Each car counts once, for you or for one friend."))
+                            text: t("מוסיפים חבר עם קוד, בלשונית הטבלה. כשאתם קוראים רכב עם מספר שחסר לחבר, אפשר לשלוח לו אותו. החבר מאשר ומקבל את המספר, ואתם מקבלים את הנקודות. כל רכב אפשר לשלוח לחבר אחד. גם רכב שכבר נספר אצלכם, אבל בלי נקודות נוספות.",
+                                    "Add a friend with a code, in the Leaderboard tab. When you read a car with a number a friend needs, you can send it. They accept and get the number, and you get the points. Each car can go to one friend. A car that already counted for you can go too, but earns no more points."))
                     InfoBox(title: t("לוחיות נדירות", "Rare plates"),
                             text: t("לוחית עם דפוס מיוחד שווה בונוס, גם אם היא לא המספר שאתם מחפשים. הטבלה המלאה בלשונית אוסף.",
                                     "A plate with a special pattern earns a bonus, even if it isn't the number you're after. The full table is in the Collection tab."))
+                    InfoBox(title: t("רכבים נדירים", "Rare cars"),
+                            text: t("דגם שיש ממנו 500 או פחות בישראל נכנס לאוסף ושווה 50 נקודות בפעם הראשונה. 50 או פחות: 200 נקודות. הכמויות נספרות במאגר כל לילה.",
+                                    "A model with 500 cars or fewer in Israel joins your collection and is worth 50 points the first time. 50 or fewer: 200 points. The numbers are counted in the registry every night."))
                     InfoBox(title: t("המרוץ השבועי", "Weekly race"),
                             text: t("כל שבוע מתחיל מאפס. מציאה אחת ביום שומרת על הרצף.",
                                     "Each week starts from zero. One find a day keeps your streak going."))

@@ -229,6 +229,12 @@ struct StickerCard: View {
                     .font(large ? .body : .caption)
                     .foregroundColor(Theme.ink.opacity(0.75))
             }
+            if let few = RemoteStats.rareCar(make: card.make, model: card.model) {
+                Text(lang == "he" ? few.heLine : few.enLine)
+                    .font((large ? Font.headline : Font.caption).weight(.heavy))
+                    .foregroundColor(Theme.ink)
+                    .multilineTextAlignment(.center)
+            }
             if let rare = rare {
                 Text(rare)
                     .font((large ? Font.subheadline : Font.caption).weight(.bold))

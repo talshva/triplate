@@ -177,4 +177,5 @@ New install: after the terms one screen explains camera and motion; one tap brin
 | Opening | Sentences change while the car drives, then "הכול מעודכן" with the number of vehicles. Airplane mode: "לא ניתן לעדכן" |
 | Removed friend | Remove, then "שליחת בקשת חברות" on their page: "הבקשה נשלחה", and they must approve |
 | My profile | Leaderboard → "הפרופיל שלי", or tap your own row: car, figures, activity, rare plates. No finish date |
-| Can't send | A friend needs a number from a car that already counted for you: a line says why |
+| Send a used car | A friend needs a number from a car that already counted for you: the offer appears (after the celebration) and says it earns no points. Send it: they get the number, your points don't change. The same car again: a line says it was already sent |
+| Rare car | Test lab → "נדיר", then read 45-182-36: "רכב נדיר!", a card with "פרארי · רק N בישראל", +50. Collection → נדירות → ארד → רכב נדיר: the card and the list of makes with their numbers |

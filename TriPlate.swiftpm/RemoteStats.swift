@@ -9,6 +9,17 @@ struct RemoteStats: Codable {
     /// One rare-plate kind, by its Hebrew name: how many vehicles have it, and its points.
     struct Rare: Codable { let he: String; let count: Int; let oneIn: Int; let points: Int }
 
+    /// A make or model with few cars in Israel, like Ferrari: how many there are, counted in the registry.
+    struct RareCar: Codable, Equatable {
+        let he: String
+        let en: String
+        let count: Int
+        var heLine: String { count == 1 ? "\(he) · היחיד בישראל" : "\(he) · רק \(count) בישראל" }
+        var enLine: String { count == 1 ? "\(en) · the only one in Israel" : "\(en) · only \(count) in Israel" }
+    }
+    /// `cars` says which group a registry entry ("make|model", in the registry's own words) belongs to.
+    struct RareCars: Codable { let groups: [RareCar]; let cars: [String: Int] }
+
     let version: String
     let total: Int
     let cars: [Int]
@@ -17,6 +28,14 @@ struct RemoteStats: Codable {
     let facts: [Fact]
     /// Missing in files from before rare counts were added.
     let rare: [Rare]?
+    /// Missing in files from before rare cars were counted.
+    let rareCars: RareCars?
+
+    /// The rare group a car belongs to, if any.
+    static func rareCar(make: String, model: String) -> RareCar? {
+        guard let list = current?.rareCars, let i = list.cars[make + "|" + model], list.groups.indices.contains(i) else { return nil }
+        return list.groups[i]
+    }
 
     var isValid: Bool {
         cars.count == 1000 && topBrand.count == 1000 && total > 1_000_000
@@ -24,7 +43,7 @@ struct RemoteStats: Codable {
     }
 
     /// The copy in use, if one has been downloaded; nil means the built-in numbers.
-    private(set) static var current: RemoteStats? = loadSaved()
+    static var current: RemoteStats? = loadSaved()
 
     private static let url = URL(string: "https://raw.githubusercontent.com/talshva/triplate/main/data/stats.json")!
 
