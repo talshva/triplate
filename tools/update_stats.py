@@ -46,10 +46,10 @@ COUNTRY_EN = {"יפן": "Japan", "קוריאה": "Korea", "צ'כיה": "Czechia"
 
 # Rare-plate kinds, in the same order as PlateLogic.builtInKinds in the app (matched by Hebrew name).
 # Keep these rules in step with PlateLogic.matchingKinds.
-RARE_NAMES = ["רצף מלא", "פאי", "כל הספרות זהות", "מדרגות", "תאומים דו-ספרתיים", "זיגזג מלא", "רצף של 6",
+RARE_NAMES = ["רצף מלא", "פאי", "כל הספרות זהות", "סולם", "תאומים דו-ספרתיים", "זיגזג מלא", "רצף של 6",
               "6 זהות", "פלינדרום דו-ספרתי", "קבוצות אחידות", "קפיצות של 2", "רק שתי ספרות", "שתי שלישיות",
               "5 זהות", "רצף של 5", "פלינדרום", "תאומים", "פול האוס", "זיגזג", "4 זהות", "זוגות בקצוות",
-              "3 זהות", "שני זוגות", "כולן שונות", "דז׳ה וו", "דז׳ה וו כפול", "חיבור", "חיסור", "כפל", "חילוק", "פיבונאצ'י", "יחס הזהב", "המספר e", "בינארי", "חצאים", "קבוצות רצף", "השנה בלוחית", "זיגזג של 6", "אפסים", "מראה משולשת", "בלי ירידות", "קבוצות פלינדרום", "מראה", "קצוות זהים", "ג'קפוט", "כן ולא", "לוחית אספנות", "לוחית היסטורית"]
+              "3 זהות", "שני זוגות", "כולן שונות", "דז׳ה וו", "דז׳ה וו כפול", "חיבור", "חיסור", "כפל", "חילוק", "פיבונאצ'י", "יחס הזהב", "המספר e", "בינארי", "חצאים", "קבוצות רצף", "השנה בלוחית", "זיגזג של 6", "אפסים", "מראה משולשת", "בלי ירידות", "קבוצות פלינדרום", "מראה", "קצוות זהים", "ג'קפוט", "כן ולא", "מדרגות", "לוחית אספנות", "לוחית היסטורית"]
 
 
 def split_groups(s):
@@ -67,6 +67,12 @@ def every_other(s):
     """The same digit in every other place across the whole plate, like 28-252-32 (all-the-same is its own kind)."""
     starts = (0,) if len(s) == 7 else (0, 1)
     return len(set(s)) > 1 and any(len(set(s[i::2])) == 1 for i in starts)
+
+
+def stairs(s):
+    """The three groups, as numbers, go up or down by the same 1, 10 or 11, like 31-032-33 and 50-040-30."""
+    a, b, c = (int(g) for g in split_groups(s))
+    return b - a == c - b and abs(b - a) in (1, 10, 11)
 
 
 def pal_groups(d):
@@ -145,7 +151,7 @@ def rare_matches(s):
             zigzag >= 5, same >= 4, gpairs, same >= 3, two_pairs, len(set(d)) == n, echo, twins and s[3:5] == s[1:3],
             *math_kinds(s), "112358" in s, "161803" in s, "271828" in s, set(s) <= {"0", "1"},
             n == 8 and s[:4] == s[4:], straight_groups(d), False,
-            zigzag >= 6, d.count(0) >= 5, n == 8 and s[:3] == s[5:][::-1] and s[:3] != s[5:], sorted(d) == d or sorted(d, reverse=True) == d, pal_groups(d), n == 7 and s[:2] == s[5:][::-1] and s[0] != s[1], n == 7 and s[:2] == s[5:] and s[0] != s[1], "777" in s, every_other(s), False, False]
+            zigzag >= 6, d.count(0) >= 5, n == 8 and s[:3] == s[5:][::-1] and s[:3] != s[5:], sorted(d) == d or sorted(d, reverse=True) == d, pal_groups(d), n == 7 and s[:2] == s[5:][::-1] and s[0] != s[1], n == 7 and s[:2] == s[5:] and s[0] != s[1], "777" in s, every_other(s), stairs(s), False, False]
 
 
 def candidate_kinds(s, year=None):
