@@ -49,7 +49,7 @@ struct DevLabSection: View {
         return VStack(alignment: .leading, spacing: 12) {
             Text(t("מעבדת בדיקות", "Test lab"))
                 .font(.headline)
-                .foregroundColor(Theme.plate)
+                .foregroundColor(Theme.accent)
 
             Text(t("תשובת המאגר", "Registry answer"))
                 .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)

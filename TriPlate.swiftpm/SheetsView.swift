@@ -16,7 +16,7 @@ private struct SheetHeader: View {
             Spacer()
             Button(lang == "he" ? "סגירה" : "Close") { dismiss() }
                 .font(.headline)
-                .foregroundColor(Theme.plate)
+                .foregroundColor(Theme.accent)
         }
     }
 }
@@ -170,7 +170,7 @@ struct SettingsView: View {
                                 draft = nickname
                             }
                             .font(.headline)
-                            .foregroundColor(Theme.plate)
+                            .foregroundColor(Theme.accent)
                             .disabled(draft.trimmingCharacters(in: .whitespaces) == nickname)
                         }
                     }
@@ -205,7 +205,7 @@ struct SettingsView: View {
                                 }
                             }
                             .font(.headline)
-                            .foregroundColor(Theme.plate)
+                            .foregroundColor(Theme.accent)
                             .disabled(Int(testTarget).map { !(0...999).contains($0) } ?? true)
                         }
                         Text(t("עכשיו: \(store.targetLabel)", "Now: \(store.targetLabel)"))
@@ -249,7 +249,7 @@ struct SettingsView: View {
                             .disabled(sampleCounts.real + sampleCounts.screen == 0)
                         }
                         .font(.headline)
-                        .foregroundColor(Theme.plate)
+                        .foregroundColor(Theme.accent)
                     }
                     .onAppear(perform: refreshSamples)
                     }
@@ -354,7 +354,7 @@ struct SettingsView: View {
                 SignInWithAppleButton(.continue) { online.prepare($0) } onCompletion: { result in
                     online.deleteAccount(result) { deletingAccount = false }
                 }
-                .signInWithAppleButtonStyle(.white)
+                .modifier(AppleButtonLook())
                 .frame(height: 46)
                 .disabled(online.busy)
                 Button(t("ביטול", "Cancel")) { deletingAccount = false }

@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 import UIKit
 
@@ -15,6 +16,8 @@ enum Theme {
     static let line = dynamic((0.33, 0.36, 0.42), (0.78, 0.78, 0.80))
     static let chalk = dynamic((0.95, 0.94, 0.90), (0.10, 0.10, 0.12))
     static let muted = dynamic((0.68, 0.70, 0.75), (0.38, 0.40, 0.45))
+    /// The plate's yellow, for words and symbols: on a light background it turns to a dark amber that can be read.
+    static let accent = dynamic((0.98, 0.79, 0.02), (0.55, 0.40, 0.0))
     // These stay the same in both appearances.
     static let plate = Color(red: 0.98, green: 0.79, blue: 0.02)
     static let signBlue = Color(red: 0.11, green: 0.30, blue: 0.64)
@@ -326,5 +329,17 @@ struct TabTitle: View {
         Text(text)
             .font(.system(size: 26, weight: .heavy, design: .rounded))
             .foregroundColor(Theme.chalk)
+    }
+}
+
+/// Apple's sign-in button is white in the dark appearance and black in the light one, or it disappears.
+struct AppleButtonLook: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        // The style is only read when the button is made, so a new appearance makes a new button.
+        content
+            .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
+            .id(scheme)
     }
 }

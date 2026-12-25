@@ -59,7 +59,7 @@ struct PermissionsView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 20, weight: .bold))
-                .foregroundColor(Theme.plate)
+                .foregroundColor(Theme.accent)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.headline)

@@ -174,7 +174,7 @@ struct PlacesScreen: View {
                 }
                 Button(t("סגירה", "Close")) { dismiss() }
                     .font(.headline)
-                    .foregroundColor(Theme.plate)
+                    .foregroundColor(Theme.accent)
             }
             .padding(16)
             PlateMap(pins: pins, showsPlayer: places.allowed) { opened = OpenedCards(cards: $0) }
@@ -214,7 +214,7 @@ struct PlacesScreen: View {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
                 .font(.headline)
-                .foregroundColor(Theme.plate)
+                .foregroundColor(Theme.accent)
             }
             .modifier(NoticeBox())
         } else if empty {
@@ -309,7 +309,7 @@ private struct PlacesIntro: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 20, weight: .bold))
-                .foregroundColor(Theme.plate)
+                .foregroundColor(Theme.accent)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.headline)

@@ -137,7 +137,7 @@ struct RareTierWall: View {
                         if group.plates.count > 1 {
                             Text(verbatim: "×\(group.plates.count)")
                                 .font(.caption.weight(.heavy))
-                                .foregroundColor(Theme.plate)
+                                .foregroundColor(Theme.accent)
                         }
                     }
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {

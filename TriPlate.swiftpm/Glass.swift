@@ -197,7 +197,7 @@ struct IntroSheet: View {
                     ShareLink(item: Friends.inviteText(code, t)) {
                         Label(t("הזמנת חבר", "Invite a friend"), systemImage: "person.badge.plus")
                             .font(.headline)
-                            .foregroundColor(Theme.plate)
+                            .foregroundColor(Theme.accent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                     }
@@ -318,7 +318,7 @@ struct IntroSheet: View {
 
     private func chip(_ text: String, _ icon: String) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: icon).foregroundColor(Theme.plate)
+            Image(systemName: icon).foregroundColor(Theme.accent)
             Text(text).font(.footnote.weight(.bold)).foregroundColor(Theme.chalk)
         }
         .padding(.horizontal, 12)
@@ -364,7 +364,7 @@ struct RareTierCounts: View {
                 HStack(spacing: 4) {
                     Image(systemName: entry.1)
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(entry.0 == .legendary ? Theme.plate : Theme.muted)
+                        .foregroundColor(entry.0 == .legendary ? Theme.accent : Theme.muted)
                     // Three digits would push the number off a narrow row.
                     Text(verbatim: (counts[entry.0] ?? 0) > 99 ? "99+" : String(counts[entry.0] ?? 0))
                         .font(.caption.weight(.heavy))

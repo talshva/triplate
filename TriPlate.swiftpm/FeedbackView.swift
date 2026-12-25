@@ -76,7 +76,7 @@ struct FeedbackView: View {
                         Spacer()
                         Button(t("סגירה", "Close")) { dismiss() }
                             .font(.headline)
-                            .foregroundColor(Theme.plate)
+                            .foregroundColor(Theme.accent)
                     }
                     if result == .sent || result == .later {
                         thanks(t)
@@ -127,7 +127,7 @@ struct FeedbackView: View {
             SignInWithAppleButton(.continue) { online.prepare($0) } onCompletion: { answer in
                 online.finish(answer) {}
             }
-            .signInWithAppleButtonStyle(.white)
+            .modifier(AppleButtonLook())
             .frame(height: 46)
             .disabled(online.busy)
         }

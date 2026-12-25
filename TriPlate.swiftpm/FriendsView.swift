@@ -33,7 +33,7 @@ struct FriendsSection: View {
                         Image(systemName: adding ? "chevron.up" : "chevron.down")
                     }
                     .font(.subheadline.weight(.bold))
-                    .foregroundColor(Theme.plate)
+                    .foregroundColor(Theme.accent)
                     .padding(12)
                     .background(Theme.panel)
                     .contentShape(Rectangle())
@@ -103,7 +103,7 @@ struct FriendsSection: View {
                         Image(systemName: copied ? "checkmark" : "doc.on.doc")
                             .font(.system(size: 16, weight: .bold))
                     }
-                    .foregroundColor(Theme.plate)
+                    .foregroundColor(Theme.accent)
                     .environment(\.layoutDirection, .leftToRight)
                 }
                 .buttonStyle(.plain)
@@ -138,7 +138,7 @@ struct FriendsSection: View {
                     .onSubmit(add)
                 Button(t("הוספה", "Add"), action: add)
                     .font(.headline)
-                    .foregroundColor(Theme.plate)
+                    .foregroundColor(Theme.accent)
                     .disabled(typed.isEmpty || friends.adding)
             }
             if let answer {
@@ -168,7 +168,7 @@ struct FriendsSection: View {
                 }
             }
             .font(.subheadline.weight(.bold))
-            .foregroundColor(Theme.plate)
+            .foregroundColor(Theme.accent)
             Button(t("סרב", "Decline")) { friends.ignoreRequest(player.id) }
                 .font(.subheadline)
                 .foregroundColor(Theme.muted)
@@ -257,7 +257,7 @@ struct OfferBox: View {
                 Text(count == 1 ? t("אחד החברים שלכם מחפש את המספר הזה!", "One of your friends is after this number!")
                                 : t("\(count) חברים מחפשים את המספר הזה!", "\(count) friends are after this number!"))
                     .font(.subheadline.weight(.heavy))
-                    .foregroundColor(Theme.plate)
+                    .foregroundColor(Theme.accent)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer()
@@ -349,7 +349,7 @@ struct OfferPicker: View {
                                 NumberPlate(text: GameStore.label(min(friend.row?.target ?? offer.numbers[i], 999)), size: 20)
                                     .environment(\.layoutDirection, .leftToRight)
                                 Image(systemName: "paperplane.fill")
-                                    .foregroundColor(Theme.plate)
+                                    .foregroundColor(Theme.accent)
                             }
                             .padding(12)
                             .background(Theme.panel)

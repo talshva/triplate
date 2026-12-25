@@ -34,7 +34,7 @@ struct WelcomeView: View {
                 SignInWithAppleButton(.continue) { online.prepare($0) } onCompletion: { result in
                     online.finish(result) {}
                 }
-                .signInWithAppleButtonStyle(.white)
+                .modifier(AppleButtonLook())
                 .frame(height: 50)
                 .disabled(online.busy)
                 Text(t("הכינוי וההתקדמות שלכם יוצגו לכולם, ותמונות הלוחיות הנדירות לשחקנים מחוברים.",
@@ -51,7 +51,7 @@ struct WelcomeView: View {
                 Button(action: finish) {
                     Text(t("המשך בלי חשבון", "Continue without an account"))
                         .font(.headline)
-                        .foregroundColor(Theme.plate)
+                        .foregroundColor(Theme.accent)
                         .padding(.vertical, 10)
                 }
                 .disabled(online.busy)
@@ -95,7 +95,7 @@ struct NicknameView: View {
             }
             Spacer()
             LogoPlate(size: 54)
-            Text(t("איך יקראו לכם בטבלה?", "What should the leaderboard call you?"))
+            Text(t("איך יקראו לכם בטבלה?", "Your name on the board?"))
                 .font(.title2.weight(.heavy))
                 .foregroundColor(Theme.chalk)
                 .multilineTextAlignment(.center)
@@ -268,7 +268,7 @@ struct TermsView: View {
                         HStack(alignment: .top, spacing: 12) {
                             Image(systemName: points[i].icon)
                                 .font(.system(size: 18, weight: .bold))
-                                .foregroundColor(Theme.plate)
+                                .foregroundColor(Theme.accent)
                                 .frame(width: 26)
                             Text(lang == "he" ? points[i].he : points[i].en)
                                 .font(.subheadline)

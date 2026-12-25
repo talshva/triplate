@@ -57,7 +57,7 @@ enum Badges {
         // Only what the player found alone: numbers from friends don't count.
         let finds = store.cards.filter { $0.number != nil && $0.from == nil }
         for step in findSteps {
-            add("finds\(step.count)", .finds, step.icon, step.he, step.en, "\(step.count) מציאות", "\(step.count) finds",
+            add("finds\(step.count)", .finds, step.icon, step.he, step.en, "\(step.count) מציאות", step.count == 1 ? "1 find" : "\(step.count) finds",
                 step.count == 1000 && store.laps > 0 ? 1000 : min(finds.count, step.count == 1000 ? 999 : finds.count), step.count)
         }
 
@@ -185,7 +185,7 @@ struct BadgesView: View {
                 // Which accessory it is stays a surprise until it is earned.
                 Label(badge.earned ? t(gear.he, gear.en) : t("אביזר לרכב", "Car accessory"), systemImage: "gift.fill")
                     .font(.caption2.weight(.bold))
-                    .foregroundColor(badge.earned ? Theme.go : Theme.plate)
+                    .foregroundColor(badge.earned ? Theme.go : Theme.accent)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }

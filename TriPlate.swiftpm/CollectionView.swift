@@ -43,7 +43,7 @@ struct CollectionView: View {
 
                     if section == 0 {
                         Text(finds.isEmpty ? t("עוד אין כרטיסים. מצאו את 000 כדי להתחיל.", "No cards yet. Find 000 to begin.")
-                                           : t("\(finds.count) כרטיסים", "\(finds.count) cards"))
+                                           : t(finds.count == 1 ? "כרטיס אחד" : "\(finds.count) כרטיסים", "\(finds.count) \(finds.count == 1 ? "card" : "cards")"))
                             .font(.subheadline)
                             .foregroundColor(Theme.muted)
                         cardsByNumber(finds, t)
@@ -218,7 +218,7 @@ struct RareShelf: View {
         let found = all.filter { !$0.cards.isEmpty }.count
         let tiers = RareTier.allCases.map { tier in (tier, all.filter { RareTier.of($0.kind) == tier }) }.filter { !$0.1.isEmpty }
         return VStack(alignment: .leading, spacing: 12) {
-            Text(t("נאספו \(found) מתוך \(all.count) סוגים · \(cards.count) לוחיות", "\(found) of \(all.count) kinds collected · \(cards.count) plates"))
+            Text(t("נאספו \(found) מתוך \(all.count) סוגים · \(cards.count) לוחיות", "\(found) of \(all.count) kinds collected · \(cards.count) \(cards.count == 1 ? "plate" : "plates")"))
                 .font(.subheadline)
                 .foregroundColor(Theme.muted)
             ForEach(tiers, id: \.0.rawValue) { entry in
@@ -234,7 +234,7 @@ struct RareShelf: View {
                     HStack {
                         Text(t(tier.he, tier.en))
                             .font(.headline)
-                            .foregroundColor(tier == .legendary ? Theme.plate : Theme.chalk)
+                            .foregroundColor(tier == .legendary ? Theme.accent : Theme.chalk)
                         if hasNew { NewDot() }
                         Text(t(tier.pointsHe, tier.pointsEn))
                             .font(.caption)
@@ -330,7 +330,7 @@ private struct RarePile: View {
             if let kind = pile.kind {
                 Text(kind.award > 0 ? t("\(kind.award.formatted()) נק׳", "\(kind.award.formatted()) pts") : t("קלף", "Card"))
                     .font(.caption.weight(.semibold))
-                    .foregroundColor(found ? Theme.plate : Theme.muted)
+                    .foregroundColor(found ? Theme.accent : Theme.muted)
             }
         }
     }
@@ -368,7 +368,7 @@ private struct RarePileDetail: View {
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text(kind.award > 0 ? t("\(kind.award.formatted()) נק׳", "\(kind.award.formatted()) pts") : t("קלף", "Card"))
                                     .font(.system(size: 17, weight: .heavy, design: .rounded))
-                                    .foregroundColor(Theme.plate)
+                                    .foregroundColor(Theme.accent)
                                 Text(t("\(kind.count.formatted()) בארץ · 1 מכל \(kind.oneIn.formatted())",
                                        "\(kind.count.formatted()) in Israel · 1 in \(kind.oneIn.formatted())"))
                                     .font(.caption)
@@ -421,7 +421,7 @@ struct RareTable: View {
                 if i == 0 || RareTier.of(sorted[i - 1]) != RareTier.of(kind) {
                     Text(t(RareTier.of(kind).he, RareTier.of(kind).en))
                         .font(.title3.weight(.heavy))
-                        .foregroundColor(RareTier.of(kind) == .legendary ? Theme.plate : Theme.chalk)
+                        .foregroundColor(RareTier.of(kind) == .legendary ? Theme.accent : Theme.chalk)
                         .padding(.top, i == 0 ? 0 : 14)
                         .padding(.bottom, 6)
                 }
@@ -433,7 +433,7 @@ struct RareTable: View {
                         Spacer()
                         Text(kind.award > 0 ? t("\(kind.award.formatted()) נק׳", "\(kind.award.formatted()) pts") : t("קלף", "Card"))
                             .font(.system(size: 16, weight: .heavy, design: .rounded))
-                            .foregroundColor(kind.award >= 500 ? Theme.plate : Theme.chalk)
+                            .foregroundColor(kind.award >= 500 ? Theme.accent : Theme.chalk)
                     }
                     Text(lang == "he" ? kind.heRule : kind.enRule)
                         .font(.subheadline)

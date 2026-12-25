@@ -70,7 +70,8 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap(); name.typeText("Tester")
         shot("03 nickname")
-        press("Continue")
+        // A new simulator covers the keyboard with a tip that has a Continue button of its own.
+        for _ in 0..<3 where name.exists { press("Continue"); sleep(1) }
         sleep(1); shot("04 terms")
         let agree = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'agree'")).firstMatch
         XCTAssertTrue(agree.waitForExistence(timeout: 5)); agree.tap()

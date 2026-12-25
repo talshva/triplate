@@ -124,7 +124,7 @@ struct CaptureView: View {
                                 }
                             }
                             .font(.headline)
-                            .foregroundColor(Theme.plate)
+                            .foregroundColor(Theme.accent)
                             .disabled(fakePlate.isEmpty)
                         }
                         .environment(\.layoutDirection, .leftToRight)
@@ -539,12 +539,12 @@ struct CaptureView: View {
         let fact = facts[((factIndex % facts.count) + facts.count) % facts.count]
         return HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lightbulb.fill")
-                .foregroundColor(Theme.plate)
+                .foregroundColor(Theme.accent)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 14) {
                     Text(t("הידעתם?", "Did you know?"))
                         .font(.caption.weight(.heavy))
-                        .foregroundColor(Theme.plate)
+                        .foregroundColor(Theme.accent)
                     Spacer()
                     // A hint that there is more on both sides; they turn with the language.
                     Image(systemName: "chevron.backward")

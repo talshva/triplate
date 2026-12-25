@@ -38,7 +38,7 @@ struct LeaderboardView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Label(t("הטבלה המקוונת · בקרוב", "The online board · coming soon"), systemImage: "globe")
                             .font(.headline)
-                            .foregroundColor(Theme.plate)
+                            .foregroundColor(Theme.accent)
                         Text(t("המשחק עובד גם בלי טבלה. מי שירצה להתחרות מול שחקנים אחרים יתחבר עם אפל או גוגל ויאשר את התקנון. שיתוף מיקום יהיה לגמרי לבחירתכם.",
                                "The game works without the board. To compete with other players you'll sign in with Apple or Google and accept the terms. Sharing your location will be entirely your choice."))
                             .font(.footnote)
@@ -115,7 +115,7 @@ struct LeaderboardView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label(t("הטבלה המקוונת", "The online board"), systemImage: "globe")
                 .font(.headline)
-                .foregroundColor(Theme.plate)
+                .foregroundColor(Theme.accent)
             Text(t("התחברו כדי להצטרף לטבלת השיאים המקוונת.", "Sign in to join the online leaderboard."))
                 .font(.footnote)
                 .foregroundColor(Theme.chalk)
@@ -128,7 +128,7 @@ struct LeaderboardView: View {
             SignInWithAppleButton(.continue) { online.prepare($0) } onCompletion: { result in
                 online.finish(result) { publishNow() }
             }
-            .signInWithAppleButtonStyle(.white)
+            .modifier(AppleButtonLook())
             .frame(height: 46)
             .disabled(online.busy)
         }
@@ -211,7 +211,7 @@ private struct LapMedals: View {
             }
             .lineLimit(1)
             .fixedSize()
-            .foregroundColor(Theme.plate)
+            .foregroundColor(Theme.accent)
             .padding(.vertical, 6)
             .contentShape(Rectangle())
             .modifier(OptionalTap(action: tap))

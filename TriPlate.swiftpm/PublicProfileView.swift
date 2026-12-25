@@ -43,7 +43,7 @@ struct PublicProfileView: View {
                     } else if failed {
                         Button(t("הטעינה נכשלה. ניסיון נוסף", "Couldn't load. Try again")) { Task { await load() } }
                             .font(.footnote.weight(.semibold))
-                            .foregroundColor(Theme.plate)
+                            .foregroundColor(Theme.accent)
                     } else {
                         RareTierWall(plates: visible) { open = $0 }
                     }
