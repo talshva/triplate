@@ -141,3 +141,7 @@ private actor RegistryAnswers {
         return answer
     }
 }
+
+extension CarInfo {
+    var isYellow: Bool { color.contains("צהוב") }
+}

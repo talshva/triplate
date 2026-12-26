@@ -184,4 +184,7 @@ New install: after the terms one screen explains camera and motion; one tap brin
 | Two gifts | Accept the first: the second box drops in at once, with nothing said about it before |
 | New accessory | Test lab → "אביזר חדש" shows each one. For real: the first rare plate gives the duck: after the card, "הישג חדש: נדירה ראשונה" and the duck hops onto the roof of your car. It is on the car from then on; take it off in "עיצוב הרכב" |
 | Remove a friend | On a friend's page, beside "חברים": "הסרת חברות" asks first, then the page offers a friend request again |
+| First hundred | While hunting 000-099, a new plate with the number in its middle pair counts (123-07-801 for 007), and a line under the target says so. On a friend's request too |
+| Passing 099 | Test lab → target 99, then read 123-99-801: card, then "המאה הראשונה מאחוריכם!" with the middle pair fading, then the racing flag joins the car. From 100 the middle pair no longer counts, except for a skipped number up to 099 |
+| Yellow car | Test lab → "ותיק צהוב", find a number: the card says "מכונית צהובה · +50" |
 | Rare car | Test lab → "נדיר", then read 45-182-36: "רכב נדיר!", a card with "פרארי · רק N בישראל", +50. Collection → נדירות → ארד → רכב נדיר: the card and the list of makes with their numbers |

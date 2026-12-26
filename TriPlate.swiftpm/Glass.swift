@@ -250,6 +250,12 @@ struct IntroSheet: View {
                         .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
                 }
                 .offset(y: on ? 0 : 50).opacity(on ? 1 : 0)
+                VStack(spacing: 4) {
+                    PlateView(read: PlateRead(digits: "12307801"), size: 24, boxes: false, pair: 1)
+                    Text(t("עד 099 גם 2 האמצעיות: 07 הוא 007", "Up to 099 also the middle 2: 07 is 007"))
+                        .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
+                }
+                .offset(y: on ? 0 : 70).opacity(on ? 1 : 0)
             }
         case 1:
             ZStack {

@@ -593,6 +593,9 @@ struct FriendHooks: ViewModifier {
                     InviteView(invite: invite).transition(.opacity)
                 } else if playing, store.celebration == nil, let gift = friends.inbox.first {
                     GiftView(gift: gift).id(gift.id).transition(.opacity)
+                } else if playing, !busy, store.celebration == nil, store.hundredDue {
+                    HundredView { withAnimation(.easeOut(duration: 0.25)) { store.hundredSeen() } }
+                        .transition(.opacity)
                 } else if playing, !busy, store.celebration == nil, let win = store.newGear.first {
                     // Not dressed yet in what is still waiting for its own turn.
                     let waiting = store.newGear.map(\.id)
@@ -643,6 +646,9 @@ struct FriendHooks: ViewModifier {
             .onAppear {
                 guard ProcessInfo.processInfo.environment["TRIPLATE_TEST"] == "gear" else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 6) { store.labGear() }
+            }
+            .onAppear {
+                if ProcessInfo.processInfo.environment["TRIPLATE_TEST"] == "hundred" { store.setTarget(99) }
             }
             #endif
     }

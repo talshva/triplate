@@ -178,6 +178,26 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["המספר הבא"].waitForExistence(timeout: 10))
     }
 
+    /// From 099 to 100: found in the middle pair, on a yellow car; then the step up and its accessory.
+    func test8_Hundred() {
+        open("hundred", lang: "he")
+        for _ in 0..<12 where !app.staticTexts["המספר הבא"].waitForExistence(timeout: 2) {
+            if app.buttons["המשך"].exists { app.buttons["המשך"].tap() }
+            answerSystem()
+        }
+        shot("64 hunting 099")
+        let field = app.textFields.firstMatch
+        guard field.waitForExistence(timeout: 5) else { return XCTFail("no test field") }
+        field.tap(); field.typeText("123-99-801")
+        press("קריאה"); sleep(1); shot("65 found in the middle, yellow")
+        let on = app.buttons["קדימה, ל-100"]
+        XCTAssertTrue(on.waitForExistence(timeout: 15), "the hundred screen didn't come")
+        shot("66 hundred"); sleep(2); shot("67 hundred, pair gone")
+        on.tap()
+        XCTAssertTrue(app.staticTexts["הישג חדש: המאה הראשונה"].waitForExistence(timeout: 25), "no flag")
+        shot("68 flag"); sleep(8); shot("69 hunting 100")
+    }
+
     func test3_Hebrew() {
         open(lang: "he")
         for _ in 0..<12 where !app.staticTexts["המספר הבא"].waitForExistence(timeout: 2) {

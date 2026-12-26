@@ -113,6 +113,42 @@ final class LogicTests: XCTestCase {
         }
     }
 
+    /// Up to 099 the middle pair of a new plate counts too; from 100 on it doesn't.
+    func testTheFirstHundred() {
+        let store = GameStore()
+        store.reset()
+        store.setTarget(7)
+        XCTAssertEqual(store.process(PlateRead(digits: "12307801")).foundNumber, "007")
+        XCTAssertNil(store.process(PlateRead(digits: "1230801")).foundNumber, "an old plate has no middle pair")
+        XCTAssertEqual(store.target, 8)
+        XCTAssertFalse(store.hundredDue)
+        store.setTarget(98)
+        store.useSkip()
+        XCTAssertEqual(store.process(PlateRead(digits: "12399801")).foundNumber, "099")
+        XCTAssertTrue(store.hundredDue)
+        store.hundredSeen()
+        XCTAssertFalse(store.hundredDue)
+        XCTAssertNil(store.process(PlateRead(digits: "55500801")).foundNumber, "00 in the middle is not 100")
+        XCTAssertEqual(store.process(PlateRead(digits: "55598801")).foundNumber, "098", "a skipped number keeps the easy rule")
+        XCTAssertEqual(store.process(PlateRead(digits: "10055801")).foundNumber, "100")
+        XCTAssertEqual(PlateRead(digits: "12307801").flags(for: "007"), [false, true, false])
+        XCTAssertEqual(PlateRead(digits: "12307801").flags(for: "801"), [false, false, true])
+        for n in 5..<100 { XCTAssertEqual(NumberStats.difficulty(n), 1, "\(n)") }
+    }
+
+    func testAYellowCar() {
+        let store = GameStore()
+        store.reset()
+        store.setTarget(345)
+        let yellow = CarInfo(make: "A", model: "B", color: "צהוב מטלי", year: 2020)
+        _ = store.process(PlateRead(digits: "1234567"), info: yellow)
+        XCTAssertEqual(store.points, GameStore.findPoints(345) + 50)
+        XCTAssertEqual(store.cards.first?.yellow, true)
+        let before = store.points
+        _ = store.process(PlateRead(digits: "9934867"), info: yellow)
+        XCTAssertEqual(store.points, before, "a yellow car with another number pays nothing")
+    }
+
     func testTextThatIsAndIsNotAPlate() {
         for (text, digits) in [("12-345-67", "1234567"), ("123-45-601", "12345601"), ("IL 12-345-67", "1234567"),
                                ("750-834", "750834"), ("12-345", "12345"), ("28.252.32", "2825232")] {

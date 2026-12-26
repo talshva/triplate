@@ -78,6 +78,14 @@ struct CaptureView: View {
                                "\(NumberStats.carsWith(store.target).formatted()) plates have this number · 1:\(NumberStats.oneIn(store.target).formatted())"))
                             .font(.caption2)
                             .foregroundColor(Theme.muted)
+                        if store.target < 100 {
+                            // The easy start: the middle pair of a new plate counts too.
+                            let pair = String(store.targetLabel.suffix(2))
+                            Text(t("נחשב גם \(pair) באמצע לוחית חדשה: \u{2066}123-\(pair)-801\u{2069}",
+                                   "\(pair) in the middle of a new plate counts too: 123-\(pair)-801"))
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(Theme.accent)
+                        }
                         if !store.finished {
                             HStack(spacing: 10) {
                                 difficultyMeter(t)
@@ -284,11 +292,11 @@ struct CaptureView: View {
     /// Any car may be just what a friend is missing, once.
     private func offerToFriends(_ read: PlateRead, _ car: CarInfo) {
         guard store.canSend(read) else { return }
-        let matches = Friends.shared.wanting(read.countingNumbers)
+        let matches = Friends.shared.wanting(read.allNumbers)
         // An older offer stays up while other cars go by.
         guard !matches.isEmpty else { return }
         withAnimation { offer = NumberOffer(read: read, car: car, friends: matches.map(\.friend), numbers: matches.map(\.number), used: store.alreadyCounted(read),
-                                            waiting: Friends.shared.alreadySent(read.countingNumbers)) }
+                                            waiting: Friends.shared.alreadySent(read.allNumbers)) }
     }
 
     private func sendNumber(_ offer: NumberOffer, to friend: Friend, _ number: Int) {
@@ -366,7 +374,7 @@ struct CaptureView: View {
                 ? (t(rare.he, rare.en), true)
                 : (t("\(rare.he) · כבר קיבלתם עליה נקודות", "\(rare.en) · already scored"), false)
         }
-        let seen = read.shownNumbers
+        let seen = store.target < 100 || store.skipped.contains { $0 < 100 } ? read.shownAllNumbers : read.shownNumbers
         return store.finished ? (t("נקרא: \(seen)", "Read: \(seen)"), false)
                               : (t("\(seen) · לא \(wanted)", "\(seen) · not \(wanted)"), false)
     }

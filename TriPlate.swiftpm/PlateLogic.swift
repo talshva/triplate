@@ -33,9 +33,23 @@ struct PlateRead: Identifiable, Equatable {
         zip(groups, countingFlags).filter { $0.1 }.map { $0.0 }
     }
 
+    /// The easy start: up to 099 the middle pair of a new plate counts too, so 123-07-801 is also 007.
+    var pairNumber: String? { digits.count == 8 ? "0" + groups[1] : nil }
+
+    /// Everything this plate can count for.
+    var allNumbers: [String] { countingNumbers + [pairNumber].compactMap { $0 } }
+
+    /// The groups that carry this number.
+    func flags(for number: String) -> [Bool] {
+        zip(groups, countingFlags).map { ($1 && $0 == number) || (digits.count == 8 && $0.count == 2 && "0" + $0 == number) }
+    }
+
     /// The counting numbers for display, kept left to right ("123 / 434") even inside Hebrew text.
-    var shownNumbers: String {
-        "\u{2066}" + countingNumbers.joined(separator: " / ") + "\u{2069}"
+    var shownNumbers: String { shown(countingNumbers) }
+    /// With the middle pair, while it matters.
+    var shownAllNumbers: String { shown(pairNumber.map { [countingNumbers[0], $0, countingNumbers[1]] } ?? countingNumbers) }
+    private func shown(_ numbers: [String]) -> String {
+        "\u{2066}" + numbers.joined(separator: " / ") + "\u{2069}"
     }
 
     var rarity: Rarity? { PlateLogic.rarity(of: digits) }

@@ -259,6 +259,7 @@ struct Gear: Identifiable {
         Gear(id: "duck", he: "ברווז גומי", en: "Rubber duck", place: .roof, badge: "rare1"),
         Gear(id: "neon", he: "פסי ניאון", en: "Neon strips", place: .under, badge: "streak7"),
         Gear(id: "balloons", he: "בלונים", en: "Balloons", place: .tail, badge: "friends5"),
+        Gear(id: "flag", he: "דגל מרוצים", en: "Racing flag", place: .tail, badge: "hundred"),
         Gear(id: "spoiler", he: "ספוילר", en: "Spoiler", place: .wing, badge: "points10000"),
         Gear(id: "crown", he: "כתר", en: "Crown", place: .top, badge: "gold1"),
         Gear(id: "donuts", he: "גלגלי דונאט", en: "Donut wheels", place: .wheels, badge: "day5"),
@@ -482,6 +483,25 @@ extension SideCar {
                 fill(&ctx, [p(b.x + dx - 3, b.y + dy + 15), p(b.x + dx, b.y + dy + 10), p(b.x + dx + 3, b.y + dy + 15)], color)
                 oval(&ctx, CGRect(x: b.x + dx - 11, y: b.y + dy - 15, width: 22, height: 27), color)
                 oval(&ctx, CGRect(x: b.x + dx - 6, y: b.y + dy - 10, width: 5, height: 8), Color.white.opacity(0.45))
+            }
+        case "flag":
+            // A tall pole with a chequered flag blowing back.
+            let top = p(b.x - 4, b.y - 82)
+            var pole = Path()
+            pole.move(to: p(b.x + 2, b.y))
+            pole.addLine(to: top)
+            ctx.stroke(pole, with: .color(Color(white: 0.55)), lineWidth: 3)
+            dot(&ctx, top, 3, gold)
+            let cell: CGFloat = 8
+            func wave(_ column: Int) -> CGFloat { CGFloat(sin(Double(column) * 1.3)) * 3 }
+            for column in 0..<4 {
+                let x1 = top.x - CGFloat(column) * cell, x2 = x1 - cell
+                let y1 = top.y + 3 + wave(column), y2 = top.y + 3 + wave(column + 1)
+                for line in 0..<3 {
+                    let a = CGFloat(line) * cell, c = a + cell
+                    fill(&ctx, [p(x1, y1 + a), p(x2, y2 + a), p(x2, y2 + c), p(x1, y1 + c)],
+                         (column + line) % 2 == 0 ? Color(white: 0.08) : Color.white)
+                }
             }
         case "neon":
             let light = Color(red: 0.15, green: 0.85, blue: 1.0)

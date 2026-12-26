@@ -450,7 +450,7 @@ final class Friends: ObservableObject {
     func whyNot(_ read: PlateRead) -> Line? {
         guard let store else { return nil }
         for friend in list {
-            guard let number = friend.needs.first(where: { read.countingNumbers.contains(GameStore.label($0)) }) else { continue }
+            guard let number = friend.needs.first(where: { read.allNumbers.contains(GameStore.label($0)) }) else { continue }
             let label = GameStore.label(number)
             if store.outbox.contains(where: { $0.to == friend.id && $0.number == number }) {
                 return Line(he: "\(label) כבר נשלח ל\(friend.name.afterPrefix) ומחכה לאישור", en: "\(label) was already sent to \(friend.name) and is waiting")

@@ -17,6 +17,8 @@ struct CarCard: Codable, Identifiable, Equatable {
     var year: Int?
     /// The full plate, kept only on rare cards.
     var plate: String?
+    /// Found on a yellow car, with its bonus.
+    var yellow: Bool?
     /// Set on the card that completed a lap (999), to the lap number.
     var lap: Int?
     /// True when the plate was not in the registry and the player confirmed it by hand.
@@ -54,10 +56,15 @@ struct ScanOutcome: Equatable {
 final class GameStore: ObservableObject {
     /// A full lap's finds come to about 110,000; finishing it adds this. The real prize is the medal.
     static let lapBonus = 9_999
+    /// A number found on a yellow car.
+    static let yellowBonus = 50
+
     static func findPoints(_ number: Int) -> Int { NumberStats.points(number) }
 
     struct Saved: Codable, Equatable {
         var target = 0
+        /// The screen between the first hundred and the rest was shown.
+        var hundred: Bool?
         /// Completed laps of 000 to 999. Optional so that older saves still load.
         var laps: Int?
         /// Skips bought with points this lap; each one costs more. Optional for older saves.
@@ -186,7 +193,8 @@ final class GameStore: ObservableObject {
             rarity = Rarity(points: kind.points, oneIn: kind.oneIn, he: kind.he, en: kind.en)
         }
         let car = fingerprint(read.digits)
-        let numbers = read.countingNumbers
+        let numbers = read.allNumbers
+        let yellow = info?.isYellow == true
         var card = CarCard()
         var keepCard = false
 
@@ -199,7 +207,8 @@ final class GameStore: ObservableObject {
                 saved.findCars.append(car)
                 saved.lastCars = [car]
                 saved.skipGivenForLast = false
-                let worth = GameStore.findPoints(saved.target)
+                let worth = GameStore.findPoints(saved.target) + (yellow ? GameStore.yellowBonus : 0)
+                card.yellow = yellow ? true : nil
                 saved.points += worth
                 card.number = out.foundNumber
                 card.points += worth
@@ -228,7 +237,8 @@ final class GameStore: ObservableObject {
                 out.foundNumber = GameStore.label(gap)
                 saved.findCars.append(car)
                 saved.skipped = (saved.skipped ?? []).filter { $0 != gap }
-                let worth = GameStore.findPoints(gap)
+                let worth = GameStore.findPoints(gap) + (yellow ? GameStore.yellowBonus : 0)
+                card.yellow = yellow ? true : nil
                 saved.points += worth
                 card.number = out.foundNumber
                 card.points += worth
@@ -273,6 +283,15 @@ final class GameStore: ObservableObject {
         }
         save()
         return out
+    }
+
+    // MARK: The first hundred
+
+    /// The hunt has just passed 099: from here the middle pair of a new plate no longer counts.
+    var hundredDue: Bool { saved.target >= 100 && laps == 0 && saved.hundred != true }
+    func hundredSeen() {
+        saved.hundred = true
+        save()
     }
 
     // MARK: Numbers between friends

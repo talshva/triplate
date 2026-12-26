@@ -20,7 +20,7 @@ final class DevLab: ObservableObject {
     /// The fake car the registry returns in "found" mode.
     static let fakeCar = CarInfo(make: "טויוטה יפן", model: "COROLLA", color: "לבן שנהב", year: 2021)
     /// A veteran car (30+ years old), for the "רכב ותיק" kind.
-    static let fakeOldCar = CarInfo(make: "מיצובישי יפן", model: "LANCER", color: "כסף", year: 1993)
+    static let fakeOldCar = CarInfo(make: "מיצובישי יפן", model: "LANCER", color: "צהוב", year: 1993)
 
     /// A rare car, in the registry's own words: a Ferrari when the nightly file has one.
     static var fakeRareCar: CarInfo {
@@ -64,7 +64,7 @@ struct DevLabSection: View {
             Picker("", selection: $lab.registry) {
                 Text(t("אמיתי", "Real")).tag(DevLab.RegistryMode.auto)
                 Text(t("נמצא", "Found")).tag(DevLab.RegistryMode.found)
-                Text(t("ותיק", "Old car")).tag(DevLab.RegistryMode.foundOld)
+                Text(t("ותיק צהוב", "Old, yellow")).tag(DevLab.RegistryMode.foundOld)
                 Text(t("נדיר", "Rare")).tag(DevLab.RegistryMode.foundRare)
                 Text(t("לא נמצא", "Not found")).tag(DevLab.RegistryMode.notFound)
                 Text(t("אין רשת", "Offline")).tag(DevLab.RegistryMode.offline)

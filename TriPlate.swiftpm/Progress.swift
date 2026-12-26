@@ -119,6 +119,7 @@ enum Badges {
         add("world8", .special, "globe", "מסביב לעולם", "Around the world", "רכבים מ-8 מדינות", "Cars from 8 countries", Set(cars.compactMap { $0.country }).count, 8)
         add("colors10", .special, "paintpalette.fill", "קשת בענן", "Rainbow", "10 צבעי רכב", "10 car colours", Set(finds.map(\.color).filter { !$0.isEmpty }).count, 10)
         add("hard10", .special, "mountain.2.fill", "אגוז קשה", "Tough nut", "10 מספרים קשים מאוד", "10 very hard numbers", numbers.filter { NumberStats.difficulty($0) == 5 }.count, 10)
+        add("hundred", .special, "flag.checkered", "המאה הראשונה", "First hundred", "הגעה ל-100", "Reach 100", store.laps > 0 ? 100 : store.target, 100)
         add("gaps10", .special, "puzzlepiece.fill", "סוגר פינות", "No loose ends", "השלמת 10 מספרים שדילגתם עליהם", "Fill in 10 skipped numbers", finds.filter { $0.recovered == true }.count, 10)
         add("new", .special, "key.fill", "חדש מהניילון", "Fresh off the lot", "רכב משנת הייצור הנוכחית", "A car made this year", finds.contains { ($0.year ?? 0) >= year } ? 1 : 0, 1)
         add("agent", .special, "eyeglasses", "הסוכן", "The agent", "מציאת 007", "Find 007", numbers.contains(7) ? 1 : 0, 1)

@@ -23,6 +23,8 @@ struct RemoteStats: Codable {
     let version: String
     let total: Int
     let cars: [Int]
+    /// 000 to 099 with the middle pair of new plates. `cars` keeps the older rule. Missing in older files.
+    let early: [Int]?
     let brands: [Brand]
     let topBrand: [Int]
     let facts: [Fact]
@@ -38,7 +40,7 @@ struct RemoteStats: Codable {
     }
 
     var isValid: Bool {
-        cars.count == 1000 && topBrand.count == 1000 && total > 1_000_000
+        cars.count == 1000 && (early?.count ?? 100) == 100 && topBrand.count == 1000 && total > 1_000_000
             && topBrand.allSatisfy { $0 >= 0 && $0 < brands.count }
     }
 

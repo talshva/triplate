@@ -45,9 +45,18 @@ struct PlateView: View {
     var highlight = false
     /// Draws a box around the counting groups.
     var boxes = true
+    /// The number found on it: only its own group is boxed.
+    var number: String? = nil
+    /// How strongly the middle pair of a new plate is marked as counting, 0 to 1.
+    var pair: Double = 0
 
     var body: some View {
         let band = size * 0.62
+        let found = number.map { read.flags(for: $0) }
+        let flags = found?.contains(true) == true ? found! : read.countingFlags
+        let middle = read.digits.count == 8 ? pair : 0
+        func green(_ i: Int) -> Double { highlight && flags[i] ? 1 : (i == 1 ? middle : 0) }
+        func frame(_ i: Int) -> Double { boxes && flags[i] ? 1 : (i == 1 ? middle : 0) }
         return HStack(spacing: size * 0.08) {
             ForEach(Array(read.groups.enumerated()), id: \.offset) { index, group in
                 if index > 0 {
@@ -60,11 +69,11 @@ struct PlateView: View {
                     .monospacedDigit()
                     .foregroundColor(Theme.ink)
                     .padding(.horizontal, size * 0.08)
-                    .background(highlight && read.countingFlags[index] ? Theme.go.opacity(0.75) : Color.clear)
+                    .background(Theme.go.opacity(0.75 * green(index)))
                     .overlay(
                         Rectangle()
                             .stroke(Theme.ink, lineWidth: max(1.5, size * 0.06))
-                            .opacity(boxes && read.countingFlags[index] ? 1 : 0)
+                            .opacity(frame(index))
                     )
             }
         }
@@ -206,7 +215,7 @@ struct StickerCard: View {
                     .overlay(Rectangle().stroke(Theme.ink, lineWidth: large ? 2 : 1))
             }
             if let plate = card.plate {
-                PlateView(read: PlateRead(digits: plate), size: large ? 30 : 14, boxes: card.number != nil)
+                PlateView(read: PlateRead(digits: plate), size: large ? 30 : 14, boxes: card.number != nil, number: card.number)
             } else if let number = card.number {
                 NumberPlate(text: number, size: large ? 52 : 28)
             } else {
@@ -228,6 +237,14 @@ struct StickerCard: View {
                 Text(details.joined(separator: " · "))
                     .font(large ? .body : .caption)
                     .foregroundColor(Theme.ink.opacity(0.75))
+            }
+            if card.yellow == true {
+                Text(t("מכונית צהובה · +\(GameStore.yellowBonus) נק׳", "Yellow car · +\(GameStore.yellowBonus) pts"))
+                    .font((large ? Font.subheadline : Font.caption).weight(.bold))
+                    .foregroundColor(Theme.ink)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Theme.plate)
             }
             if let few = RemoteStats.rareCar(make: card.make, model: card.model) {
                 Text(lang == "he" ? few.heLine : few.enLine)
