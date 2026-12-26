@@ -5,10 +5,11 @@ import collections
 import json
 import threading
 
-from update_stats import HEAVY, IMPORT, MAIN, MOTO, PUBLIC, scan
+from update_stats import MAIN, PUBLIC, scan
 
 lock = threading.Lock()
-for name, table in dict(main=MAIN, public=PUBLIC, imports=IMPORT, heavy=HEAVY, moto=MOTO).items():
+# Only these two tables have a colour field.
+for name, table in dict(main=MAIN, public=PUBLIC).items():
     c, makes = collections.Counter(), collections.Counter()
 
     def row(r):

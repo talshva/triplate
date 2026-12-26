@@ -263,6 +263,10 @@ def scan(resource, fields, handle):
 def main(out_path):
     cars = [0] * 1000
     num_brand = [collections.Counter() for _ in range(1000)]
+    # 000-099 as the game counts them: also the middle pair of an 8-digit plate (123-07-801 is 007).
+    early = [0] * 100
+    eight = [0]
+    yellow, coloured = [0], [0]
     counted = [0]
     cand = collections.Counter()  # what-if: candidate rare kinds, reported to the log only
     rare_count = [0] * len(RARE_NAMES)
@@ -294,6 +298,22 @@ def main(out_path):
         for n in nums:
             cars[int(n)] += 1
             num_brand[int(n)][brand] += 1
+        # `cars` keeps the old rule, for app versions before build 8.
+        small = {int(n) for n in nums if int(n) < 100}
+        if len(s) == 8:
+            eight[0] += 1
+            pair = int(s[3:5])
+            if pair not in small:
+                small.add(pair)
+                num_brand[pair][brand] += 1
+        for n in small:
+            early[n] += 1
+
+    def count_colour(r):
+        colour = (r.get("tzeva_rechev") or "").strip()
+        coloured[0] += 1
+        if "צהוב" in colour:
+            yellow[0] += 1
 
     # Main table: numbers and most of the facts.
     m = dict(brand=collections.Counter(), model=collections.Counter(), color=collections.Counter(),
@@ -303,6 +323,7 @@ def main(out_path):
 
     def main_row(r):
         count_number(r)
+        count_colour(r)
         rare_cars.add(r.get("tozeret_nm"), r.get("kinuy_mishari"))
         make = (r.get("tozeret_nm") or "?").strip()
         brand = brand_of(make)
@@ -329,11 +350,12 @@ def main(out_path):
 
     def public_row(r):
         count_number(r)
+        count_colour(r)
         rare_cars.add(r.get("tozeret_nm"), (r.get("kinuy_mishari") or "").strip() or r.get("degem_nm"), r.get("sug_rechev_nm") or "")
         public["type"][r.get("sug_rechev_nm") or "?"] += 1
         public["brand"][brand_of(r.get("tozeret_nm"))] += 1
 
-    scan(PUBLIC, "mispar_rechev,tozeret_nm,sug_rechev_nm,kinuy_mishari,degem_nm", public_row)
+    scan(PUBLIC, "mispar_rechev,tozeret_nm,sug_rechev_nm,kinuy_mishari,degem_nm,tzeva_rechev", public_row)
 
     oldest = [9999, "?"]
     # "רכב ותיק": vehicles made 30 or more years ago, in the tables that give a year.
@@ -529,15 +551,23 @@ def main(out_path):
     fact(f"בכל הארץ יש רק {by['כל הספרות זהות']} רכבים שכל הספרות בלוחית שלהם זהות.",
          f"In all of Israel only {by['כל הספרות זהות']} cars have a plate with every digit the same.")
 
-    hard = min(range(1000), key=lambda n: cars[n])
-    easy = max(range(1000), key=lambda n: cars[n])
-    fact(f"המספר הכי קשה לציד הוא {hard:03d}: רק {cars[hard]:,} רכבים נושאים אותו. הכי קל הוא {easy:03d}, עם {cars[easy]:,}.",
-         f"The hardest number to hunt is {hard:03d}: only {cars[hard]:,} cars carry it. The easiest is {easy:03d}, with {cars[easy]:,}.")
+    share8 = round(100 * eight[0] / counted[0])
+    fact(f"{share8}% מכלי הרכב בארץ נושאים לוחית של 8 ספרות.", f"{share8}% of the vehicles in Israel have an 8-digit plate.")
+    if yellow[0]:
+        fact(f"יש בארץ רק {yellow[0]:,} מכוניות צהובות: אחת מכל {round(coloured[0] / yellow[0])}.",
+             f"Israel has only {yellow[0]:,} yellow cars: one in {round(coloured[0] / yellow[0])}.")
+
+    now = early + cars[100:]
+    hard = min(range(1000), key=lambda n: now[n])
+    easy = max(range(1000), key=lambda n: now[n])
+    fact(f"המספר הכי קשה לציד הוא {hard:03d}: רק {now[hard]:,} רכבים נושאים אותו. הכי קל הוא {easy:03d}, עם {now[easy]:,}.",
+         f"The hardest number to hunt is {hard:03d}: only {now[hard]:,} cars carry it. The easiest is {easy:03d}, with {now[easy]:,}.")
 
     out = {
         "version": datetime.date.today().isoformat(),
         "total": counted[0],
         "cars": cars,
+        "early": early,
         "brands": brands,
         "topBrand": top_brand,
         "facts": facts,
