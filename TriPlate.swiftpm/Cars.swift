@@ -786,7 +786,8 @@ struct GearUnlockView: View {
         .environment(\.layoutDirection, .leftToRight)
         .opacity(leaving ? 0 : 1)
         .contentShape(Rectangle())
-        .onTapGesture { finish() }
+        // A tap meant for the card that just closed doesn't skip this.
+        .onTapGesture { if Date().timeIntervalSince(start) > 0.6 { finish() } }
         .task {
             start = Date()
             if !calm { try? await Task.sleep(nanoseconds: UInt64((GearUnlockView.wait + GearUnlockView.travel) * 1_000_000_000)) }
