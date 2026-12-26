@@ -493,8 +493,8 @@ extension SideCar {
     }
 }
 
-/// A window over settings, like the guide, from the garage's "Customize" button: the car as it looks
-/// now, and every accessory: tap an earned one to put it on or take it off; the rest are question marks.
+/// Opened from the car on the player's own page: the car as it looks now, every car of the garage, and
+/// every accessory: tap an earned one to put it on or take it off; the rest are question marks.
 struct GearWindow: View {
     let close: () -> Void
     @EnvironmentObject private var store: GameStore
@@ -509,11 +509,8 @@ struct GearWindow: View {
         let locked = Gear.all.filter { !earned.contains($0.badge) }
             .compactMap { item in badges.first { $0.id == item.badge } }
         let car = CarStyle.named(carStyle)
-        return ZStack(alignment: .bottom) {
-            Color.black.opacity(0.35)
-                .background(.ultraThinMaterial)
-                .ignoresSafeArea()
-                .onTapGesture(perform: close)
+        return ZStack(alignment: .top) {
+            Theme.panel.ignoresSafeArea()
             VStack(spacing: 14) {
                 HStack {
                     Button(action: close) {
@@ -534,7 +531,7 @@ struct GearWindow: View {
                         .foregroundColor(Theme.chalk)
                 }
 
-                // The car as it looks now stays in view while the accessories scroll.
+                // The car as it looks now stays in view while the rest scrolls.
                 SideCar(turn: 0, style: car, gear: store.gear)
                     .scaleEffect(0.8)
                     .frame(width: 176, height: 104)
@@ -544,6 +541,9 @@ struct GearWindow: View {
                     .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.plate.opacity(0.16)))
 
                 ScrollView {
+                    heading(t("הרכבים", "Cars"))
+                    CarPicker().padding(2)
+                    heading(t("האביזרים", "Accessories"))
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 10) {
                         ForEach(mine) { item in
                             earnedCell(item, badges.first { $0.id == item.badge }, car, t)
@@ -555,18 +555,19 @@ struct GearWindow: View {
                     }
                     .padding(2)  // room for the frame of a chosen one
                 }
-                .frame(maxHeight: 370)
             }
             .padding(.horizontal, 22)
             .padding(.top, 18)
-            .padding(.bottom, 24)
-            .frame(maxWidth: .infinity)
-            .background(
-                UnevenRoundedCorners(radius: 34)
-                    .fill(Theme.panel)
-                    .ignoresSafeArea(edges: .bottom)
-            )
         }
+        .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text)
+            .font(.headline)
+            .foregroundColor(Theme.chalk)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 6)
     }
 
     private func earnedCell(_ item: Gear, _ badge: Badge?, _ car: CarStyle, _ t: Wording) -> some View {
@@ -618,7 +619,7 @@ struct GearWindow: View {
     }
 }
 
-/// The garage in settings: every car, the earned ones in colour and the rest locked.
+/// The garage: every car, the earned ones in colour and the rest locked.
 /// Tap an earned car to put it on the opening screen; a newly earned car is chosen automatically.
 struct CarPicker: View {
     @EnvironmentObject private var store: GameStore

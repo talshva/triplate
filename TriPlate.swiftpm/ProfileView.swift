@@ -9,19 +9,21 @@ struct MyProfileSection: View {
     @AppStorage("carStyle") private var carStyle = "truck"
     @State private var open: CarCard?
     @State private var plates: [SharedRare] = []
+    @State private var garage = false
 
     var body: some View {
         let t = Wording(he: lang == "he")
         return VStack(spacing: 18) {
             ProfileHeader(car: carStyle, gear: store.gear, name: nickname.isEmpty ? t("שחקן", "Player") : nickname,
                           target: store.target, laps: store.laps, points: store.points, finds: store.totalFinds,
-                          rares: plates.count, streak: store.bestStreak, badges: store.badgesEarned.count)
+                          rares: plates.count, streak: store.bestStreak, badges: store.badgesEarned.count, customize: { garage = true })
             ActivitySection()
             RareTierWall(plates: plates) { open = $0.card }
         }
         .frame(maxWidth: .infinity)
         .onAppear(perform: loadPlates)
         .onChange(of: store.cards.count) { _ in loadPlates() }
+        .sheet(isPresented: $garage) { GearWindow { garage = false } }
         .sheet(item: $open) { card in
             ZStack {
                 Theme.asphalt.ignoresSafeArea()

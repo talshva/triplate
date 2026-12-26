@@ -140,8 +140,8 @@ struct BadgesView: View {
         let badges = Badges.all(for: store)
         let t = Wording(he: lang == "he")
         return VStack(alignment: .leading, spacing: 12) {
-            Text(t("\(badges.filter { $0.earned }.count) מתוך \(badges.count) הישגים · אביזרים שהרווחתם מחכים במוסך, בהגדרות",
-                   "\(badges.filter { $0.earned }.count) of \(badges.count) badges · accessories you earn wait in the garage, in Settings"))
+            Text(t("\(badges.filter { $0.earned }.count) מתוך \(badges.count) הישגים · אביזרים שהרווחתם נמצאים ב״עיצוב הרכב״, בפרופיל שלי",
+                   "\(badges.filter { $0.earned }.count) of \(badges.count) badges · accessories you earn are under Customize, in My profile"))
                 .font(.subheadline)
                 .foregroundColor(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)

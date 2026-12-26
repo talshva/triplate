@@ -82,7 +82,7 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 |---|---|
 | New car after a find | Bring finds to 9, 49, 99, 249 or 499 with "+1"/"+10", then fake-read the target |
 | Each new-car animation | Test lab → each car button |
-| Garage: earned cars in colour, current one framed, locked ones show what's needed | Settings → "המוסך שלכם". "עיצוב הרכב" beside the title opens the accessories in a window over settings; the x or a tap outside closes it; tapping a car only chooses it |
+| Garage: earned cars in colour, current one framed, locked ones show what's needed | טבלה → הפרופיל שלי → "עיצוב הרכב" (or tap the car): cars and accessories in one window; the x closes it; tapping a car only chooses it |
 | Badges at 1, 5, 10, 25, 50, 100… finds | Add finds, then find one more; check the badge line on the card and the badges screen |
 | Streak badge and streak count | Test lab → "רצף 7 ימים" |
 
@@ -143,7 +143,7 @@ New install: after the terms one screen explains camera and motion; one tap brin
 |---|---|
 | Long lists | Test lab → "הרבה שחקנים": scroll the board and the friends list, search a friend, open a player, switch the four tiers. Fake-read `12-345-90` → "בחירת חבר". Restart the app to clear |
 | Request | On a player who isn't a friend: "שליחת בקשת חברות" → the other phone gets a red dot on the board tab → accept → friends on both |
-| Accessories | Settings → garage → "עיצוב הרכב": put on a duck; it shows on the opening screen, on your page and, on another phone, on your public page |
+| Accessories | הפרופיל שלי → "עיצוב הרכב": put on a duck; it shows on the opening screen, on your page and, on another phone, on your public page |
 
 ## 15. The private map
 | What | How to see it |
@@ -183,4 +183,5 @@ New install: after the terms one screen explains camera and motion; one tap brin
 | Gift | Friend sends a number while your app is closed. Open it: after the opening screen a wrapped box drops in, shakes and opens, the number jumps out with confetti; "קבלה" or "התעלמות" (the friend can then use the car again). Test lab → "מספר מחבר" shows it with one phone |
 | Two gifts | Accept the first: the second box drops in at once, with nothing said about it before |
 | New accessory | Test lab → "אביזר חדש" shows each one. For real: the first rare plate gives the duck: after the card, "הישג חדש: נדירה ראשונה" and the duck hops onto the roof of your car. It is on the car from then on; take it off in "עיצוב הרכב" |
+| Remove a friend | On a friend's page, beside "חברים": "הסרת חברות" asks first, then the page offers a friend request again |
 | Rare car | Test lab → "נדיר", then read 45-182-36: "רכב נדיר!", a card with "פרארי · רק N בישראל", +50. Collection → נדירות → ארד → רכב נדיר: the card and the list of makes with their numbers |

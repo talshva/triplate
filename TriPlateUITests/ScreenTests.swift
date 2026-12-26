@@ -110,13 +110,12 @@ final class ScreenTests: XCTestCase {
         press("Leaderboard"); sleep(3); shot("30 board")
         press("Friends"); sleep(1); shot("31 friends")
         press("My profile"); sleep(1); shot("32 my profile")
+        press("Customize"); sleep(1); shot("41 customize")
+        press("Close"); sleep(1)
         app.swipeUp(); sleep(1); shot("33 my profile, lower")
         app.swipeDown(); app.swipeDown()
 
         press("Settings"); sleep(1); shot("40 settings")
-        press("Customize"); sleep(1); shot("41 customize")
-        if app.buttons["Close"].firstMatch.exists { press("Close") }
-        sleep(1)
         press("Light mode"); sleep(1); shot("42 light")
         press("Dark mode")
         press("Rules"); sleep(1); shot("43 rules"); press("Close"); sleep(1)
@@ -188,6 +187,8 @@ final class ScreenTests: XCTestCase {
         shot("50 capture he")
         for name in ["אוסף", "טבלה"] { press(name); sleep(2); shot("51 \(name)") }
         press("הפרופיל שלי"); sleep(1); shot("52 profile he")
+        press("עיצוב הרכב"); sleep(1); shot("54 customize he")
+        press("סגירה"); sleep(1)
         press("הגדרות"); sleep(1); shot("53 settings he")
     }
 

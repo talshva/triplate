@@ -102,7 +102,6 @@ struct SettingsView: View {
     @AppStorage("welcomeDone") private var welcomeDone = false
     @State private var draft = ""
     @State private var confirmReset = false
-    @State private var gearOpen = false
     @State private var aboutOpen = false
     @State private var showRules = false
     @State private var showFeedback = false
@@ -139,25 +138,6 @@ struct SettingsView: View {
                     SheetHeader(title: t("הגדרות", "Settings"))
 
                     displayGroup(t)
-
-                    box {
-                        HStack {
-                            Text(t("המוסך שלכם", "Your garage"))
-                                .font(.headline)
-                                .foregroundColor(Theme.chalk)
-                            Spacer()
-                            Button { withAnimation(.easeInOut(duration: 0.2)) { gearOpen = true } } label: {
-                                Label(t("עיצוב הרכב", "Customize"), systemImage: "paintbrush.fill")
-                                    .font(.subheadline.weight(.bold))
-                                    .foregroundColor(Theme.ink)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 7)
-                                    .background(Theme.plate)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        CarPicker()
-                    }
 
                     group(t("כינוי", "Nickname")) {
                         HStack {
@@ -280,14 +260,6 @@ struct SettingsView: View {
                 .padding(16)
             }
         }
-        .overlay {
-            if gearOpen {
-                GearWindow { withAnimation(.easeInOut(duration: 0.2)) { gearOpen = false } }
-                    .transition(.opacity)
-            }
-        }
-        // While the window is open, pulling down doesn't close settings behind it.
-        .interactiveDismissDisabled(gearOpen)
         .onAppear { draft = nickname }
         .confirmationDialog(t("למחוק את כל ההתקדמות, הנקודות והאוסף?", "Delete all progress, points and the collection?"),
                             isPresented: $confirmReset, titleVisibility: .visible) {

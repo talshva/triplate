@@ -14,6 +14,8 @@ struct ProfileHeader: View {
     let rares: Int
     let streak: Int?
     let badges: Int?
+    /// Only on your own page: opens the garage.
+    var customize: (() -> Void)? = nil
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
@@ -28,6 +30,21 @@ struct ProfileHeader: View {
                 .background(Theme.panel)
                 .clipped()
                 .overlay(Rectangle().stroke(Theme.plate, lineWidth: 3))
+                .contentShape(Rectangle())
+                .onTapGesture { customize?() }
+
+            if let customize {
+                Button(action: customize) {
+                    Label(t("עיצוב הרכב", "Customize"), systemImage: "paintbrush.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(Theme.ink)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Theme.plate)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, -8)
+            }
 
             Text(name)
                 .font(.system(size: 30, weight: .heavy, design: .rounded))
@@ -179,6 +196,7 @@ struct FriendButton: View {
     @AppStorage("lang") private var lang = "he"
     @State private var answer: Friends.Line?
     @State private var busy = false
+    @State private var removing = false
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -187,7 +205,15 @@ struct FriendButton: View {
             case .me:
                 EmptyView()
             case .friend:
-                label(t("חברים", "Friends"), "checkmark", filled: false)
+                HStack(spacing: 8) {
+                    label(t("חברים", "Friends"), "checkmark", filled: false)
+                    Button { removing = true } label: {
+                        label(t("הסרת חברות", "Remove friend"), "person.badge.minus", filled: false)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             case .asked:
                 label(t("הבקשה נשלחה", "Request sent"), "clock", filled: false)
             case .asking:
@@ -208,6 +234,15 @@ struct FriendButton: View {
             }
         }
         .disabled(busy)
+        .confirmationDialog(t("להסיר את החברות?", "Remove this friend?"), isPresented: $removing, titleVisibility: .visible) {
+            Button(t("הסרה", "Remove"), role: .destructive) {
+                if let friend = friends.list.first(where: { $0.id == player }) { friends.remove(friend) }
+            }
+            Button(t("ביטול", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(t("לא תופיעו יותר זה אצל זה, ורק אתם תוכלו להוסיף שוב.",
+                   "You'll disappear from each other's lists, and only you can add them again."))
+        }
     }
 
     private func run(_ action: @escaping @MainActor () async -> Friends.Line) {
