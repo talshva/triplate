@@ -1,0 +1,184 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project TriPlate.xcodeproj -scheme TriPlateTests -destination id=364BE462-64FB-4DF8-8207-68405537E436 -derivedDataPath dd -clonedSourcePackagesDirPath packages "-only-testing:TriPlateTests" -resultBundlePath logic.xcresult
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  leveldb: https://github.com/firebase/leveldb.git @ 1.22.5
+  nanopb: https://github.com/firebase/nanopb.git @ 2.30910.1
+  Firebase: https://github.com/firebase/firebase-ios-sdk @ 13.3.0
+  InteropForGoogle: https://github.com/google/interop-ios-for-google-sdks.git @ 101.0.0
+  GoogleDataTransport: https://github.com/google/GoogleDataTransport.git @ 10.1.1
+  GoogleAdsOnDeviceConversion: https://github.com/googleads/google-ads-on-device-conversion-ios-sdk @ 3.8.0
+  GoogleUtilities: https://github.com/google/GoogleUtilities.git @ 8.1.6
+  gRPC: https://github.com/google/grpc-binary.git @ 1.83.1
+  GTMSessionFetcher: https://github.com/google/gtm-session-fetcher.git @ 5.3.1
+  abseil: https://github.com/google/abseil-cpp-binary.git @ 1.2025051202.0
+  Promises: https://github.com/google/promises.git @ 2.4.1
+  AppCheck: https://github.com/google/app-check.git @ 12.1.0
+  GoogleAppMeasurement: https://github.com/google/GoogleAppMeasurement.git @ 13.2.0
+
+Writing result bundle at path:
+	/Users/runner/work/triplate/triplate/logic.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:364BE462-64FB-4DF8-8207-68405537E436, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:364BE462-64FB-4DF8-8207-68405537E436, OS:26.2, name:iPhone 17 Pro }
+2026-12-26 08:13:35.746160+0000 TriPlate[22349:64610] <Warning> [AppCheckCore][I-GAC004001] App Check debug token: 'E3871EB1-7339-427D-95D3-0B5E79D767B9'.
+2026-12-26 08:13:36.044140+0000 TriPlate[22349:65621] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-26 08:13:36.310357+0000 TriPlate[22349:65629] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-26 08:13:36.701943+0000 TriPlate[22349:64610] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-26 08:13:36.702108+0000 TriPlate[22349:64610] Errors found! Invalidating cache...
+2026-12-26 08:13:37.874374+0000 TriPlate[22349:64610] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-26 08:13:37.874619+0000 TriPlate[22349:64610] Errors found! Invalidating cache...
+2026-12-26 08:13:37.905577+0000 TriPlate[22349:64610] [error] building pipeline primitive_gradient-gea15feba4 took 1.203862 seconds
+2026-12-26 08:13:38.922930+0000 TriPlate[22349:65764] [connection] nw_connection_get_connected_socket_block_invoke [C2] Client called nw_connection_get_connected_socket on unconnected nw_connection
+2026-12-26 08:13:38.922783+0000 TriPlate[22349:65631] [connection] nw_endpoint_flow_failed_with_error [C2 2607:f8b0:4005:818::200a.443 failed parent-flow (unsatisfied (No network route))] already failing, returning
+2026-12-26 08:13:38.923420+0000 TriPlate[22349:65764] [Default] TCP Conn 0x600003305900 Failed : error 0:50 [50]
+2026-12-26 08:13:39.075734+0000 TriPlate[22349:65637] [connection] nw_socket_set_connection_idle [C3.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-26 08:13:39.220358+0000 TriPlate[22349:65631] [connection] nw_socket_set_connection_idle [C3.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-26 08:13:49.049844+0000 TriPlate[22349:65756] [Client] XPC connection interrupted
+Test Suite 'All tests' started at 2026-12-26 08:13:49.445.
+Test Suite 'TriPlateTests.xctest' started at 2026-12-26 08:13:49.448.
+Test Suite 'LogicTests' started at 2026-12-26 08:13:49.449.
+Test Case '-[TriPlateTests.LogicTests testAThousandWaysToPlay]' started.
+2026-12-26 08:14:08.879882+0000 TriPlate[22349:65756] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+2026-12-26 08:14:09.018000+0000 TriPlate[22349:65630] [connection] nw_socket_set_connection_idle [C1.1.1.1:3] setsockopt SO_CONNECTION_IDLE failed [42: Protocol not available]
+Test Case '-[TriPlateTests.LogicTests testAThousandWaysToPlay]' passed (33.494 seconds).
+Test Case '-[TriPlateTests.LogicTests testAUsedCarGoesToOneFriendForFree]' started.
+Test Case '-[TriPlateTests.LogicTests testAUsedCarGoesToOneFriendForFree]' passed (0.012 seconds).
+Test Case '-[TriPlateTests.LogicTests testDrawAccessoriesArriving]' started.
+2026-12-26 08:14:23.351862+0000 TriPlate[22349:64610] [TriPlate] writeImageAtIndex:1094: ⭕️ ERROR: 'TriPlate' is trying to save an opaque image (1188x1296) with 'AlphaPremulLast'. This would unnecessarily increase the file size and will double (!!!) the required memory when decoding the image --> ignoring alpha.
+2026-12-26 08:14:23.474997+0000 TriPlate[22349:64610] [TriPlate] writeImageAtIndex:1094: ⭕️ ERROR: 'TriPlate' is trying to save an opaque image (1188x1296) with 'AlphaPremulLast'. This would unnecessarily increase the file size and will double (!!!) the required memory when decoding the image --> ignoring alpha.
+2026-12-26 08:14:23.563959+0000 TriPlate[22349:64610] [TriPlate] writeImageAtIndex:1094: ⭕️ ERROR: 'TriPlate' is trying to save an opaque image (1188x1296) with 'AlphaPremulLast'. This would unnecessarily increase the file size and will double (!!!) the required memory when decoding the image --> ignoring alpha.
+Test Case '-[TriPlateTests.LogicTests testDrawAccessoriesArriving]' passed (0.605 seconds).
+Test Case '-[TriPlateTests.LogicTests testEveryKindMatchesItsOwnExample]' started.
+Test Case '-[TriPlateTests.LogicTests testEveryKindMatchesItsOwnExample]' passed (0.003 seconds).
+Test Case '-[TriPlateTests.LogicTests testRareCars]' started.
+Test Case '-[TriPlateTests.LogicTests testRareCars]' passed (0.016 seconds).
+Test Case '-[TriPlateTests.LogicTests testRareKindsMatchTheRegistryScript]' started.
+Test Case '-[TriPlateTests.LogicTests testRareKindsMatchTheRegistryScript]' passed (0.207 seconds).
+Test Case '-[TriPlateTests.LogicTests testReadingDrawnPlates]' started.
+2026-12-26 08:14:17.179810+0000 TriPlate[22349:65627] [[FirebaseCore]] 13.3.0 - [FirebaseCore][I-COR000003] The default Firebase app has not yet been configured. Add `FirebaseApp.configure()` to your application initialization. This can be done in in the App Delegate's application(_:didFinishLaunchingWithOptions:)` (or the `@main` struct's initializer in SwiftUI). Read more: https://firebase.google.com/docs/ios/setup#initialize_firebase_in_your_app
+2026-12-26 08:14:23.929646+0000 TriPlate[22349:65627] [[FirebaseAppCheck]] 13.3.0 - [FirebaseAppCheck][I-FAA005001] To use this token for app debugging, register it with your project.
+
+Firebase App Check debug token: E3871EB1-7339-427D-95D3-0B5E79D767B9
+
+You can do so in the Firebase Console: 
+https://console.firebase.google.com/project/triplate-dev/appcheck/apps?selectedAppId=1:53830206284:ios:f3083cc717a3ef782b85e9 
+
+Or using the Firebase CLI: 
+firebase appcheck:debugtokens:create E3871EB1-7339-427D-95D3-0B5E79D767B9 --project triplate-dev --app 1:53830206284:ios:f3083cc717a3ef782b85e9
+
+Note: To keep your project secure, please revoke and delete this token using the 
+Firebase Console or the CLI (`firebase appcheck:debugtokens:delete`) when you finish debugging.
+
+Warning: This debug token is a secret and should not be shared or uploaded to source code.
+
+Debug Token Guide: https://firebase.google.com/docs/app-check/ios/debug-provider
+Firebase CLI install instructions: https://firebase.google.com/docs/cli
+2026-12-26 08:14:24.928938+0000 TriPlate[22349:65627] [[FirebaseAuth]] 13.3.0 - [FirebaseAuth][I-AUT000001] Error loading saved user when starting up: Error Domain=FIRAuthErrorDomain Code=17995 "An error occurred when accessing the keychain. The NSLocalizedFailureReasonErrorKey field in the NSError.userInfo dictionary will contain more information about the error encountered" UserInfo={NSLocalizedFailureReason=SecItemCopyMatching (-34018) A required entitlement isn't present., NSLocalizedDescription=An error occurred when accessing the keychain. The NSLocalizedFailureReasonErrorKey field in the NSError.userInfo dictionary will contain more information about the error encountered, FIRAuthErrorUserInfoNameKey=ERROR_KEYCHAIN_ERROR}
+2026-12-26 08:14:26.083941+0000 TriPlate[22349:65627] [[FirebaseAppCheck]] 13.3.0 - [FirebaseAppCheck][I-FAA004002] Failed to exchange debug token. To use this token for app debugging, register it with your project.
+
+Firebase App Check debug token: E3871EB1-7339-427D-95D3-0B5E79D767B9
+
+You can do so in the Firebase Console: 
+https://console.firebase.google.com/project/triplate-dev/appcheck/apps?selectedAppId=1:53830206284:ios:f3083cc717a3ef782b85e9 
+
+Or using the Firebase CLI: 
+firebase appcheck:debugtokens:create E3871EB1-7339-427D-95D3-0B5E79D767B9 --project triplate-dev --app 1:53830206284:ios:f3083cc717a3ef782b85e9
+
+Note: To keep your project secure, please revoke and delete this token using the 
+Firebase Console or the CLI (`firebase appcheck:debugtokens:delete`) when you finish debugging.
+
+Warning: This debug token is a secret and should not be shared or uploaded to source code.
+
+Debug Token Guide: https://firebase.google.com/docs/app-check/ios/debug-provider
+Firebase CLI install instructions: https://firebase.google.com/docs/cli
+2026-12-26 08:14:26.829936+0000 TriPlate[22349:65627] [[FirebaseFirestore]] 13.3.0 - [FirebaseFirestore][I-FST000001] AppCheck failed: 'The operation couldn’t be completed. The server responded with an error:
+ - URL: https://firebaseappcheck.googleapis.com/v1/projects/triplate-dev/apps/1:53830206284:ios:f3083cc717a3ef782b85e9:exchangeDebugToken
+ - HTTP status code: 403
+ - Response body: {
+  "error": {
+    "code": 403,
+    "message": "Permission denied on the service.",
+    "status": "PERMISSION_DENIED",
+    "details": [
+      {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        "reason": "ACCESS_DENIED",
+        "domain": "googleapis.com",
+        "metadata": {
+          "service": "firebaseappcheck.googleapis.com"
+        }
+      },
+      {
+        "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+        "locale": "en-US",
+        "message": "Permission denied on the service."
+      }
+    ]
+  }
+}
+'
+2026-12-26 08:14:27.198257+0000 TriPlate[22349:65627] [[FirebaseFirestore]] 13.3.0 - [FirebaseFirestore][I-FST000001] AppCheck failed: 'The operation couldn’t be completed. The server responded with an error:
+ - URL: https://firebaseappcheck.googleapis.com/v1/projects/triplate-dev/apps/1:53830206284:ios:f3083cc717a3ef782b85e9:exchangeDebugToken
+ - HTTP status code: 403
+ - Response body: {
+  "error": {
+    "code": 403,
+    "message": "Permission denied on the service.",
+    "status": "PERMISSION_DENIED",
+    "details": [
+      {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        "reason": "ACCESS_DENIED",
+        "domain": "googleapis.com",
+        "metadata": {
+          "service": "firebaseappcheck.googleapis.com"
+        }
+      },
+      {
+        "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+        "locale": "en-US",
+        "message": "Permission denied on the service."
+      }
+    ]
+  }
+}
+'
+READ front: 5/5  1742 ms  
+READ front, near: 5/5  1623 ms  
+READ far: 5/5  1587 ms  
+READ very far: 5/5  1606 ms  
+READ from the side: 5/5  1652 ms  
+READ sharp side: 5/5  1511 ms  
+READ tilted 12: 5/5  1539 ms  
+READ tilted 25: 5/5  1600 ms  
+READ dusk: 5/5  1611 ms  
+READ night: 5/5  1566 ms  
+READ shaky: 5/5  1700 ms  
+READ night, far, shaky: 5/5  1712 ms  
+Test Case '-[TriPlateTests.LogicTests testReadingDrawnPlates]' passed (99.307 seconds).
+Test Case '-[TriPlateTests.LogicTests testTextThatIsAndIsNotAPlate]' started.
+Test Case '-[TriPlateTests.LogicTests testTextThatIsAndIsNotAPlate]' passed (0.001 seconds).
+Test Case '-[TriPlateTests.LogicTests testTheBoardOrder]' started.
+Test Case '-[TriPlateTests.LogicTests testTheBoardOrder]' passed (0.002 seconds).
+Test Suite 'LogicTests' passed at 2026-12-26 08:16:03.108.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 133.646 (133.658) seconds
+Test Suite 'TriPlateTests.xctest' passed at 2026-12-26 08:16:03.112.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 133.646 (133.663) seconds
+Test Suite 'All tests' passed at 2026-12-26 08:16:03.145.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 133.646 (133.700) seconds
+2026-12-26 08:16:17.003 xcodebuild[13768:42173] [MT] IDETestOperationsObserverDebug: 335.742 elapsed -- Testing started completed.
+2026-12-26 08:16:17.005 xcodebuild[13768:42173] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 08:16:17.005 xcodebuild[13768:42173] [MT] IDETestOperationsObserverDebug: 335.742 sec, +335.742 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/triplate/triplate/logic.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
