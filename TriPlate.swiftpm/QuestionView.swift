@@ -1,8 +1,14 @@
 import SwiftUI
 
-/// A yes-or-no question over the whole screen.
+/// A yes-or-no question over the whole screen: its text follows the language's side, and a tap outside is a no.
 struct Question: Identifiable {
+    /// Windows that open over the tabs show their own questions; the page under them doesn't.
+    enum Place { case tabs, settings, player, map }
+
     let id = UUID()
+    var place = Place.tabs
+    /// Something is lost: the yes is red.
+    var destructive = false
     let title: String
     let text: String
     let yes: String
@@ -17,11 +23,12 @@ final class Asking: ObservableObject {
 
 /// The box in the middle. A tap outside it is a no.
 struct QuestionView: View {
+    var place = Question.Place.tabs
     @ObservedObject private var asking = Asking.shared
 
     var body: some View {
         ZStack {
-            if let question = asking.question {
+            if let question = asking.question, question.place == place {
                 Color.black.opacity(0.6)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
@@ -31,11 +38,15 @@ struct QuestionView: View {
                     Text(question.title)
                         .font(.title3.weight(.heavy))
                         .foregroundColor(Theme.chalk)
-                    Text(question.text)
-                        .font(.subheadline)
-                        .foregroundColor(Theme.chalk.opacity(0.8))
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
+                    if !question.text.isEmpty {
+                        Text(question.text)
+                            .font(.subheadline)
+                            .foregroundColor(Theme.chalk.opacity(0.8))
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     HStack(spacing: 10) {
                         Button {
                             asking.question = nil
@@ -43,10 +54,12 @@ struct QuestionView: View {
                         } label: {
                             Text(question.yes)
                                 .font(.headline)
-                                .foregroundColor(Theme.ink)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .foregroundColor(question.destructive ? .white : Theme.ink)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(Theme.plate)
+                                .background(question.destructive ? Color.red : Theme.plate)
                         }
                         Button { asking.question = nil } label: {
                             Text(question.no)
@@ -72,5 +85,7 @@ struct QuestionView: View {
             }
         }
         .animation(.easeOut(duration: 0.16), value: asking.question?.id)
+        // A window closed with its question still open takes the question with it.
+        .onDisappear { if asking.question?.place == place { asking.question = nil } }
     }
 }

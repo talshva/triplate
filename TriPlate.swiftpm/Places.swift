@@ -130,7 +130,6 @@ struct PlacesScreen: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("lang") private var lang = "he"
     @State private var opened: OpenedCards?
-    @State private var confirmDelete = false
 
     /// The cards behind a tapped pin; several when they were found in the same spot.
     private struct OpenedCards: Identifiable {
@@ -177,7 +176,12 @@ struct PlacesScreen: View {
                     VStack(alignment: .leading, spacing: 0) {
                         // Down here, far from Close, so it isn't pressed by mistake.
                         if !pins.isEmpty {
-                            Button { confirmDelete = true } label: {
+                            Button {
+                                Asking.shared.question = Question(
+                                    place: .map, destructive: true, title: t("למחוק את כל המקומות מהמפה?", "Delete every place on the map?"),
+                                    text: t("הכרטיסים והנקודות נשארים.", "Your cards and points stay."),
+                                    yes: t("מחיקה", "Delete"), no: t("ביטול", "Cancel")) { places.deleteAll() }
+                            } label: {
                                 Image(systemName: "trash")
                                     .font(.system(size: 17, weight: .semibold))
                                     .foregroundColor(Theme.chalk)
@@ -208,12 +212,7 @@ struct PlacesScreen: View {
             .presentationDetents([.medium, .large])
             .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         }
-        .alert(t("למחוק את כל המקומות מהמפה?", "Delete every place on the map?"), isPresented: $confirmDelete) {
-            Button(t("מחיקה", "Delete"), role: .destructive) { places.deleteAll() }
-            Button(t("ביטול", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(t("הכרטיסים והנקודות נשארים.", "Your cards and points stay."))
-        }
+        .overlay { QuestionView(place: .map) }
     }
 
     @ViewBuilder

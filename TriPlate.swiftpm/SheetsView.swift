@@ -101,13 +101,11 @@ struct SettingsView: View {
     @AppStorage("introSeen") private var introSeen = false
     @AppStorage("welcomeDone") private var welcomeDone = false
     @State private var draft = ""
-    @State private var confirmReset = false
     @State private var aboutOpen = false
     @State private var showRules = false
     @State private var showFeedback = false
     @ObservedObject private var online = Online.shared
     @ObservedObject private var cloud = CloudSave.shared
-    @State private var confirmSignOut = false
     @State private var deletingAccount = false
     @State private var testTarget = ""  // TEMP (testing)
     /// Hidden developer mode: open About and tap its text 7 times to show or hide the testing tools.
@@ -253,7 +251,13 @@ struct SettingsView: View {
                         }
                     }
 
-                    Button(action: { confirmReset = true }) {
+                    Button {
+                        Asking.shared.question = Question(
+                            place: .settings, destructive: true,
+                            title: t("למחוק את כל ההתקדמות, הנקודות והאוסף?", "Delete all progress, points and the collection?"),
+                            text: online.signedIn ? t("גם הגיבוי בחשבון יימחק.", "The backup in your account is deleted too.") : "",
+                            yes: t("מחקו הכול", "Delete everything"), no: t("ביטול", "Cancel")) { store.reset() }
+                    } label: {
                         row(t("מחיקת ההתקדמות", "Clear progress"), icon: "trash", tint: .red)
                     }
                     if online.signedIn { deleteAccount(t) }
@@ -262,15 +266,7 @@ struct SettingsView: View {
             }
         }
         .onAppear { draft = nickname }
-        .confirmationDialog(t("למחוק את כל ההתקדמות, הנקודות והאוסף?", "Delete all progress, points and the collection?"),
-                            isPresented: $confirmReset, titleVisibility: .visible) {
-            Button(t("מחקו הכול", "Delete everything"), role: .destructive) { store.reset() }
-            Button(t("ביטול", "Cancel"), role: .cancel) {}
-        } message: {
-            if online.signedIn {
-                Text(t("גם הגיבוי בחשבון יימחק.", "The backup in your account is deleted too."))
-            }
-        }
+        .overlay { QuestionView(place: .settings) }
         .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         .preferredColorScheme(appearanceScheme(appearance))
     }
@@ -298,23 +294,22 @@ struct SettingsView: View {
                     .foregroundColor(.red)
             }
         }
-        Button { confirmSignOut = true } label: {
-            row(t("התנתקות מהחשבון", "Sign out"), icon: "rectangle.portrait.and.arrow.right")
-        }
-        .disabled(online.busy)
-        .confirmationDialog(t("להתנתק מהחשבון?", "Sign out?"), isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button(t("התנתקות", "Sign out")) {
+        Button {
+            Asking.shared.question = Question(
+                place: .settings, title: t("להתנתק מהחשבון?", "Sign out?"),
+                text: t("השורה שלכם תישאר בטבלה ולא תתעדכן עד שתתחברו שוב. ההתקדמות נשארת בטלפון.",
+                        "Your row stays on the leaderboard and won't update until you sign in again. Your progress stays on the phone."),
+                yes: t("התנתקות", "Sign out"), no: t("ביטול", "Cancel")) {
                 online.signOut()
                 deletingAccount = false
                 // Back to the first screen, where signing in again is one tap.
                 welcomeDone = false
                 dismiss()
             }
-            Button(t("ביטול", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(t("השורה שלכם תישאר בטבלה ולא תתעדכן עד שתתחברו שוב. ההתקדמות נשארת בטלפון.",
-                   "Your row stays on the leaderboard and won't update until you sign in again. Your progress stays on the phone."))
+        } label: {
+            row(t("התנתקות מהחשבון", "Sign out"), icon: "rectangle.portrait.and.arrow.right")
         }
+        .disabled(online.busy)
 
         if let problem = online.problem {
             Text(problem)

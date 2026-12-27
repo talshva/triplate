@@ -9,7 +9,6 @@ struct FriendsSection: View {
     @State private var typed = ""
     @State private var copied = false
     @State private var answer: Friends.Line?
-    @State private var removing: Friend?
     @State private var search = ""
     @State private var adding = false
 
@@ -58,15 +57,13 @@ struct FriendsSection: View {
                 ForEach(friends.list.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }) { friend in row(friend, t) }
             }
         }
-        .confirmationDialog(t("להסיר את \(removing?.name ?? "")?", "Remove \(removing?.name ?? "")?"),
-                            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-                            titleVisibility: .visible, presenting: removing) { friend in
-            Button(t("הסרה", "Remove"), role: .destructive) { friends.remove(friend) }
-            Button(t("ביטול", "Cancel"), role: .cancel) {}
-        } message: { _ in
-            Text(t("לא תופיעו יותר זה אצל זה, ורק אתם תוכלו להוסיף שוב.",
-                   "You'll disappear from each other's lists, and only you can add them again."))
-        }
+    }
+
+    private func askToRemove(_ friend: Friend, _ t: Wording) {
+        Asking.shared.question = Question(
+            destructive: true, title: t("להסיר את \(friend.name)?", "Remove \(friend.name)?"),
+            text: t("לא תופיעו יותר זה אצל זה, ורק אתם תוכלו להוסיף שוב.", "You'll disappear from each other's lists, and only you can add them again."),
+            yes: t("הסרה", "Remove"), no: t("ביטול", "Cancel")) { friends.remove(friend) }
     }
 
     private func add() {
@@ -208,7 +205,7 @@ struct FriendsSection: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            Button { removing = friend } label: {
+            Button { askToRemove(friend, t) } label: {
                 Image(systemName: "person.badge.minus")
                     .foregroundColor(Theme.muted)
                     .padding(6)

@@ -196,7 +196,6 @@ struct FriendButton: View {
     @AppStorage("lang") private var lang = "he"
     @State private var answer: Friends.Line?
     @State private var busy = false
-    @State private var removing = false
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -207,7 +206,7 @@ struct FriendButton: View {
             case .friend:
                 HStack(spacing: 8) {
                     label(t("חברים", "Friends"), "checkmark", filled: false)
-                    Button { removing = true } label: {
+                    Button { askToRemove(t) } label: {
                         label(t("הסרת חברות", "Remove friend"), "person.badge.minus", filled: false)
                     }
                     .buttonStyle(.plain)
@@ -234,14 +233,14 @@ struct FriendButton: View {
             }
         }
         .disabled(busy)
-        .confirmationDialog(t("להסיר את החברות?", "Remove this friend?"), isPresented: $removing, titleVisibility: .visible) {
-            Button(t("הסרה", "Remove"), role: .destructive) {
-                if let friend = friends.list.first(where: { $0.id == player }) { friends.remove(friend) }
-            }
-            Button(t("ביטול", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(t("לא תופיעו יותר זה אצל זה, ורק אתם תוכלו להוסיף שוב.",
-                   "You'll disappear from each other's lists, and only you can add them again."))
+    }
+
+    private func askToRemove(_ t: Wording) {
+        Asking.shared.question = Question(
+            place: .player, destructive: true, title: t("להסיר את החברות?", "Remove this friend?"),
+            text: t("לא תופיעו יותר זה אצל זה, ורק אתם תוכלו להוסיף שוב.", "You'll disappear from each other's lists, and only you can add them again."),
+            yes: t("הסרה", "Remove"), no: t("ביטול", "Cancel")) {
+            if let friend = friends.list.first(where: { $0.id == player }) { friends.remove(friend) }
         }
     }
 

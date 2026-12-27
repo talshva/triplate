@@ -11,7 +11,6 @@ struct PublicProfileView: View {
     @State private var loading = true
     @State private var failed = false
     @State private var open: SharedRare?
-    @State private var confirmPlayer = false
 
     private var visible: [SharedRare] { rares.filter { !online.isHidden(player: row.id, card: $0.id.uuidString) } }
 
@@ -22,7 +21,15 @@ struct PublicProfileView: View {
             ScrollView {
                 VStack(spacing: 18) {
                     HStack {
-                        Button { confirmPlayer = true } label: {
+                        Button {
+                            Asking.shared.question = Question(
+                                place: .player, destructive: true, title: t("לדווח על \(row.nickname)?", "Report \(row.nickname)?"),
+                                text: t("השחקן לא יופיע אצלכם יותר, ואנחנו נבדוק את הדיווח.", "You won't see this player any more, and we'll look into the report."),
+                                yes: t("דיווח והסתרה", "Report and hide"), no: t("ביטול", "Cancel")) {
+                                online.report(player: row.id, card: nil)
+                                dismiss()
+                            }
+                        } label: {
                             Label(t("דיווח", "Report"), systemImage: "flag")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundColor(Theme.muted)
@@ -52,17 +59,7 @@ struct PublicProfileView: View {
             }
         }
         .task { await load() }
-        .confirmationDialog(t("לדווח על \(row.nickname)?", "Report \(row.nickname)?"),
-                            isPresented: $confirmPlayer, titleVisibility: .visible) {
-            Button(t("דיווח והסתרה", "Report and hide"), role: .destructive) {
-                online.report(player: row.id, card: nil)
-                dismiss()
-            }
-            Button(t("ביטול", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(t("השחקן לא יופיע אצלכם יותר, ואנחנו נבדוק את הדיווח.",
-                   "You won't see this player any more, and we'll look into the report."))
-        }
+        .overlay { QuestionView(place: .player) }
         .sheet(item: $open) { rare in
             ZStack {
                 Theme.asphalt.ignoresSafeArea()
