@@ -103,10 +103,32 @@ struct IntroSheet: View {
     /// The first page's panel has two parts: how plates count, then the easy start.
     @State private var easySlide = 0
     @State private var easySeen = false
+    /// How far the finger has pulled, in points; back to nothing when it lifts.
+    @GestureState(resetTransaction: Transaction(animation: .easeOut(duration: 0.3))) private var pull: CGFloat = 0
+
+    /// Inside the first page a swipe moves the panel first, and only then the page.
+    private func pullsPanel(_ forward: Bool) -> Bool { page == 0 && easySlide == (forward ? 0 : 1) }
+
+    private func swipe(_ pages: Int) -> some Gesture {
+        DragGesture(minimumDistance: 10)
+            .updating($pull) { drag, pull, _ in
+                guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
+                let forward = (drag.translation.width > 0) == (lang == "he")
+                let end = !pullsPanel(forward) && (forward ? page == pages - 1 : page == 0)
+                pull = drag.translation.width / (end ? 4 : 1)
+            }
+            .onEnded { drag in
+                let x = drag.translation.width
+                guard abs(x) > abs(drag.translation.height), max(abs(x), abs(drag.predictedEndTranslation.width) / 2) > 50 else { return }
+                let forward = (x > 0) == (lang == "he")
+                if pullsPanel(forward) { slideEasy(forward ? 1 : 0) }
+                else { withAnimation(.easeOut(duration: 0.3)) { page = min(max(page + (forward ? 1 : -1), 0), pages - 1) } }
+            }
+    }
 
     private func slideEasy(_ to: Int) {
         easySeen = true
-        withAnimation(.easeInOut(duration: 0.45)) { easySlide = to }
+        withAnimation(.easeOut(duration: 0.3)) { easySlide = to }
     }
 
     var body: some View {
@@ -150,32 +172,36 @@ struct IntroSheet: View {
                 }
                 .padding(.bottom, 12)
 
-                TabView(selection: $page) {
-                    ForEach(0..<pages.count, id: \.self) { i in
-                        VStack(alignment: .leading, spacing: 14) {
-                            illustration(i, t)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 230)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                                        .fill(Theme.plate.opacity(0.16))
-                                )
-                                .overlay(decor.clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)))
-                            Text(pages[i].title)
-                                .font(.system(size: 26, weight: .heavy))
-                                .foregroundColor(Theme.chalk)
-                            Text(pages[i].text)
-                                .font(.body)
-                                .foregroundColor(Theme.chalk.opacity(0.85))
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
-                        }
-                        .tag(i)
-                        .onAppear { withAnimation(.spring(response: 0.5, dampingFraction: 0.7).delay(0.15)) { _ = shown.insert(i) } }
+                // Our own pages and not a TabView: its swipe took over the panel's.
+                SlideRow(index: page, count: pages.count, pull: pullsPanel((pull > 0) == (lang == "he")) ? 0 : pull) { i in
+                    VStack(alignment: .leading, spacing: 14) {
+                        illustration(i, t)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 230)
+                            .background(
+                                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                                    .fill(Theme.plate.opacity(0.16))
+                            )
+                            .overlay(decor)
+                            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                        Text(pages[i].title)
+                            .font(.system(size: 26, weight: .heavy))
+                            .foregroundColor(Theme.chalk)
+                        Text(pages[i].text)
+                            .font(.body)
+                            .foregroundColor(Theme.chalk.opacity(0.85))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .tabViewStyle(.page(indexDisplayMode: .never))
+                .contentShape(Rectangle())
+                .gesture(swipe(pages.count))
+                // The finger's left and right, never mirrored.
+                .environment(\.layoutDirection, .leftToRight)
                 .frame(height: 400)
+                .onAppear { show(page) }
+                .onChange(of: page) { show($0) }
 
                 HStack(spacing: 8) {
                     ForEach(0..<pages.count, id: \.self) { i in
@@ -190,7 +216,7 @@ struct IntroSheet: View {
                 Button {
                     // Whoever hurries sees the easy start first.
                     if page == 0 && !easySeen { slideEasy(1) }
-                    else if page < pages.count - 1 { withAnimation { page += 1 } }
+                    else if page < pages.count - 1 { withAnimation(.easeOut(duration: 0.3)) { page += 1 } }
                     else { done() }
                 } label: {
                     Text(page < pages.count - 1 ? t("הבא", "Next") : t("יאללה, מתחילים", "Let's go"))
@@ -233,6 +259,10 @@ struct IntroSheet: View {
         }
     }
 
+    private func show(_ page: Int) {
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.7).delay(0.15)) { _ = shown.insert(page) }
+    }
+
     /// Soft plate-yellow shapes in the corners, like road markings.
     private var decor: some View {
         GeometryReader { g in
@@ -253,7 +283,7 @@ struct IntroSheet: View {
         let on = shown.contains(i)
         switch i {
         case 0:
-            EasyStartPanel(slide: easySlide, on: on) { slideEasy($0) } onward: { withAnimation { page = 1 } }
+            EasyStartPanel(slide: easySlide, on: on, pull: pullsPanel((pull > 0) == (lang == "he")) ? pull : 0)
         case 1:
             ZStack {
                 PlateView(read: PlateRead(digits: "1234321"), size: 26, boxes: false)
@@ -384,67 +414,81 @@ struct RareTierCounts: View {
     }
 }
 
+/// Pages side by side, one in view. The places are fixed left to right (Hebrew starts at the right end),
+/// so nothing depends on how the system mirrors an offset; each page still reads in its own direction.
+private struct SlideRow<Page: View>: View {
+    let index: Int
+    let count: Int
+    let pull: CGFloat
+    @ViewBuilder let page: (Int) -> Page
+    @AppStorage("lang") private var lang = "he"
+
+    var body: some View {
+        let he = lang == "he"
+        return GeometryReader { geo in
+            HStack(spacing: 0) {
+                ForEach(0..<count, id: \.self) { place in
+                    let i = he ? count - 1 - place : place
+                    page(i)
+                        .environment(\.layoutDirection, he ? .rightToLeft : .leftToRight)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .accessibilityHidden(i != index)
+                }
+            }
+            .frame(width: geo.size.width, alignment: .leading)
+            .offset(x: -CGFloat(he ? count - 1 - index : index) * geo.size.width + pull)
+        }
+        .clipped()
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
 /// The guide's first panel: which digits count, and beside it the easy start. Slides once by itself
-/// after three seconds, or by a swipe inside the panel; the rest of the page stays still.
+/// after three seconds, or by a swipe; the rest of the page stays still.
 private struct EasyStartPanel: View {
     let slide: Int
     let on: Bool
-    let move: (Int) -> Void
-    /// A swipe forward from the second part turns the page.
-    let onward: () -> Void
+    let pull: CGFloat
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
         let t = Wording(he: lang == "he")
-        return GeometryReader { geo in
-            let width = geo.size.width
-            HStack(spacing: 0) {
-                VStack(spacing: 16) {
-                    example("1234567", t("לוחית ישנה: 3 האמצעיות", "Old plate: the middle 3"))
-                        .offset(y: on ? 0 : 30).opacity(on ? 1 : 0)
-                    example("12345601", t("לוחית חדשה: 3 הראשונות או האחרונות", "New plate: the first or last 3"))
-                        .offset(y: on ? 0 : 50).opacity(on ? 1 : 0)
-                }
-                .frame(width: width, height: geo.size.height)
-                .accessibilityHidden(slide != 0)
-                VStack(spacing: 10) {
-                    VStack(spacing: 2) {
-                        Text(t("להתחלה קלה, עד 099", "For an easy start, up to 099"))
-                            .font(.headline)
-                            .foregroundColor(Theme.chalk)
-                        Text(t("אפשר למצוא גם 15 במקום 015", "you can find 15 instead of 015"))
-                            .font(.subheadline)
-                            .foregroundColor(Theme.chalk.opacity(0.85))
+        return SlideRow(index: slide, count: 2, pull: pull) { i in
+            Group {
+                if i == 0 {
+                    VStack(spacing: 16) {
+                        example("1234567", t("לוחית ישנה: 3 האמצעיות", "Old plate: the middle 3"))
+                            .offset(y: on ? 0 : 30).opacity(on ? 1 : 0)
+                        example("12345601", t("לוחית חדשה: 3 הראשונות או האחרונות", "New plate: the first or last 3"))
+                            .offset(y: on ? 0 : 50).opacity(on ? 1 : 0)
                     }
-                    PlateView(read: PlateRead(digits: "1548237"), size: 26, highlight: true, number: "015")
-                    PlateView(read: PlateRead(digits: "12315801"), size: 26, highlight: true, number: "015")
+                } else {
+                    VStack(spacing: 10) {
+                        VStack(spacing: 2) {
+                            Text(t("להתחלה קלה, עד 099", "For an easy start, up to 099"))
+                                .font(.headline)
+                                .foregroundColor(Theme.chalk)
+                            Text(t("אפשר למצוא גם 15 במקום 015", "you can find 15 instead of 015"))
+                                .font(.subheadline)
+                                .foregroundColor(Theme.chalk.opacity(0.85))
+                        }
+                        PlateView(read: PlateRead(digits: "1548237"), size: 26, highlight: true, number: "015")
+                        PlateView(read: PlateRead(digits: "12315801"), size: 26, highlight: true, number: "015")
+                    }
                 }
-                .frame(width: width, height: geo.size.height)
-                .accessibilityHidden(slide != 1)
             }
             .padding(.bottom, 8)
-            .frame(width: width, alignment: .leading)
-            .offset(x: slide == 0 ? 0 : (lang == "he" ? width : -width))
-            .overlay(alignment: .bottom) {
-                HStack(spacing: 5) {
-                    ForEach(0..<2, id: \.self) { i in
-                        Capsule()
-                            .fill(i == slide ? Theme.plate : Theme.muted.opacity(0.35))
-                            .frame(width: i == slide ? 16 : 6, height: 6)
-                    }
-                }
-                .padding(.bottom, 10)
-            }
-            .contentShape(Rectangle())
-            .highPriorityGesture(
-                DragGesture(minimumDistance: 15).onEnded { drag in
-                    let forward = lang == "he" ? drag.translation.width : -drag.translation.width
-                    guard abs(forward) > 30 else { return }
-                    if forward > 0 { if slide == 0 { move(1) } else { onward() } } else { move(0) }
-                }
-            )
         }
-        .clipped()
+        .overlay(alignment: .bottom) {
+            HStack(spacing: 5) {
+                ForEach(0..<2, id: \.self) { i in
+                    Capsule()
+                        .fill(i == slide ? Theme.plate : Theme.muted.opacity(0.35))
+                        .frame(width: i == slide ? 16 : 6, height: 6)
+                }
+            }
+            .padding(.bottom, 10)
+        }
     }
 
     private func example(_ digits: String, _ words: String) -> some View {

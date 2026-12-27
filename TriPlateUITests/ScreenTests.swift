@@ -224,6 +224,12 @@ final class ScreenTests: XCTestCase {
         press("עיצוב הרכב"); sleep(1); shot("54 customize he")
         press("סגירה"); sleep(1)
         press("הגדרות"); sleep(1); shot("53 settings he")
+        // The guide in Hebrew: swipes to the right go forward, first inside the panel and then the page.
+        press("איך משחקים?"); sleep(2); shot("57 guide he")
+        app.swipeRight(); sleep(1); shot("57 guide he, easy start")
+        XCTAssertTrue(app.staticTexts["אפשר למצוא גם 15 במקום 015"].isHittable, "the easy start isn't on the screen")
+        app.swipeRight(); sleep(1); shot("57 guide he, album")
+        XCTAssertTrue(app.staticTexts["כל מציאה נכנסת לאוסף"].isHittable, "the second page isn't on the screen")
     }
 
     /// Random taps and swipes. The app must stay alive, whatever is pressed.
