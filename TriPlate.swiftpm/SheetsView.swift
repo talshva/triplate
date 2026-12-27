@@ -250,12 +250,21 @@ struct SettingsView: View {
                             dismiss()
                         } label: {
                             row(t("התחברות", "Sign in"), icon: "person.crop.circle")
+                        } else if online.available {
+                        // The first screen, where signing in is one tap.
+                        Button {
+                            welcomeDone = false
+                            dismiss()
+                        } label: {
+                            row(t("התחברות", "Sign in"), icon: "person.crop.circle")
                         }
+                    }
                     }
 
                     Button(action: { confirmReset = true }) {
                         row(t("מחיקת ההתקדמות", "Clear progress"), icon: "trash", tint: .red)
                     }
+                    if online.signedIn { deleteAccount(t) }
                 }
                 .padding(16)
             }
@@ -315,9 +324,26 @@ struct SettingsView: View {
                    "Your row stays on the leaderboard and won't update until you sign in again. Your progress stays on the phone."))
         }
 
-        Button { deletingAccount.toggle() } label: {
-            row(t("מחיקת החשבון", "Delete account"), icon: "person.crop.circle.badge.xmark", tint: .red)
+        if let problem = online.problem {
+            Text(problem)
+                .font(.caption)
+                .foregroundColor(.red)
         }
+    }
+
+    /// Apple requires a way to delete the account inside the app (guideline 5.1.1(v)). Rarely needed, so it's small and last.
+    @ViewBuilder
+    private func deleteAccount(_ t: Wording) -> some View {
+        Button { deletingAccount.toggle() } label: {
+            Text(t("מחיקת החשבון", "Delete account"))
+                .font(.footnote)
+                .underline()
+                .foregroundColor(Theme.muted)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
         .disabled(online.busy)
         if deletingAccount {
             group(t("למחוק את החשבון?", "Delete the account?")) {
@@ -336,11 +362,6 @@ struct SettingsView: View {
                     .font(.headline)
                     .foregroundColor(Theme.muted)
             }
-        }
-        if let problem = online.problem {
-            Text(problem)
-                .font(.caption)
-                .foregroundColor(.red)
         }
     }
 
