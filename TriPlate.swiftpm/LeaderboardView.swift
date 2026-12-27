@@ -95,7 +95,7 @@ struct LeaderboardView: View {
                     let ahead = online.board.filter { ($0.laps, $0.target, $0.points ?? 0) > (store.laps, store.target, store.points) }.count
                     boardRow(ahead >= 99 ? "100+" : "\(ahead + 1)",
                              BoardRow(id: uid, nickname: nickname, car: carStyle, target: store.target,
-                                      laps: store.laps, tiers: RareTierCounts.online(store.cards),
+                                      laps: store.laps, tiers: RareTierCounts.online(store.cards), open: store.skipped,
                                       points: store.points), mine: true)
                         .onTapGesture { section = 1 }
                         .padding(.bottom, 8)
@@ -168,24 +168,26 @@ struct LeaderboardView: View {
                 RareTierCounts(cards: [], given: row.tierCounts)
             }
             Spacer(minLength: 0)
-            VStack(spacing: 3) {
-                Text(GameStore.label(min(row.target, 999)))
-                    .font(.system(size: 18, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(Theme.ink)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
-                    .background(Theme.plate)
-                // Decides the order between players at the same number.
-                if let points = row.points {
-                    Text(lang == "he" ? "\(points.formatted()) נק׳" : "\(points.formatted()) pts")
-                        .font(.caption2.weight(.semibold))
+            SkipPlate(skipped: row.open) {
+                VStack(spacing: 3) {
+                    Text(GameStore.label(min(row.target, 999)))
+                        .font(.system(size: 18, weight: .heavy, design: .rounded))
                         .monospacedDigit()
-                        .lineLimit(1)
-                        .foregroundColor(Theme.muted)
+                        .foregroundColor(Theme.ink)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Theme.plate)
+                    // Decides the order between players at the same number.
+                    if let points = row.points {
+                        Text(lang == "he" ? "\(points.formatted()) נק׳" : "\(points.formatted()) pts")
+                            .font(.caption2.weight(.semibold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .foregroundColor(Theme.muted)
+                    }
                 }
+                .fixedSize()
             }
-            .fixedSize()
         }
         .padding(10)
         .background(Theme.panel)

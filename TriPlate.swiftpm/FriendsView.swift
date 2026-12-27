@@ -174,7 +174,6 @@ struct FriendsSection: View {
 
     private func row(_ friend: Friend, _ t: Wording) -> some View {
         let waiting = store.outbox.filter { $0.to == friend.id }.map { GameStore.label($0.number) }
-        let skipped = (friend.row?.open ?? []).sorted().map(GameStore.label).joined(separator: ", ")
         return HStack(spacing: 10) {
             Button { if let row = friend.row { open(row) } } label: {
                 HStack(spacing: 10) {
@@ -183,12 +182,6 @@ struct FriendsSection: View {
                             .font(.subheadline.weight(.bold))
                             .foregroundColor(Theme.chalk)
                             .lineLimit(1)
-                        if !skipped.isEmpty {
-                            // The digits keep their left-to-right order inside the Hebrew line.
-                            Text(t("דולגו: \u{2066}\(skipped)\u{2069}", "Skipped: \(skipped)"))
-                                .font(.caption)
-                                .foregroundColor(Theme.muted)
-                        }
                         if !waiting.isEmpty {
                             Text(t("ממתין לאישור: \u{2066}\(waiting.joined(separator: ", "))\u{2069}",
                                    "Waiting for an answer: \(waiting.joined(separator: ", "))"))
@@ -196,15 +189,20 @@ struct FriendsSection: View {
                                 .foregroundColor(Theme.go)
                         }
                     }
-                    Spacer()
-                    if let row = friend.row {
-                        NumberPlate(text: GameStore.label(min(row.target, 999)), size: 20)
-                            .environment(\.layoutDirection, .leftToRight)
-                    }
+                    Spacer(minLength: 0)
                 }
+                .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            if let row = friend.row {
+                // Skipped numbers are on the back of the plate; with none, a tap on it opens the page like the rest of the row.
+                SkipPlate(skipped: row.open) {
+                    NumberPlate(text: GameStore.label(min(row.target, 999)), size: 20)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                .onTapGesture { if row.open.isEmpty { open(row) } }
+            }
             Button { askToRemove(friend, t) } label: {
                 Image(systemName: "person.badge.minus")
                     .foregroundColor(Theme.muted)
@@ -213,6 +211,7 @@ struct FriendsSection: View {
             .buttonStyle(.plain)
             .accessibilityLabel(t("הסרה", "Remove"))
         }
+        .frame(height: 46)  // room for three skipped numbers on the back of the plate
         .padding(10)
         .background(Theme.panel)
     }
