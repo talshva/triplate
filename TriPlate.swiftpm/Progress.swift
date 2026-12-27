@@ -157,12 +157,20 @@ struct BadgesView: View {
             nearest(badges, t)
             ForEach(Badge.Group.allCases, id: \.rawValue) { group in
                 let title = Badges.title(group)
-                Text(t(title.he, title.en))
-                    .font(.headline)
-                    .foregroundColor(Theme.chalk)
-                    .padding(.top, 6)
+                let own = badges.filter { $0.group == group }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(t(title.he, title.en))
+                        .font(.headline)
+                        .foregroundColor(Theme.chalk)
+                    Text(verbatim: "\(own.filter { $0.earned }.count)/\(own.count)")
+                        .font(.subheadline.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundColor(own.allSatisfy { $0.earned } ? Theme.go : Theme.muted)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                .padding(.top, 6)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 10) {
-                    ForEach(badges.filter { $0.group == group }) { badge in
+                    ForEach(own) { badge in
                         Button { open = badge } label: { cell(badge, t) }
                             .buttonStyle(.plain)
                     }
