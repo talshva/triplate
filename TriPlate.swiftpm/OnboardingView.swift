@@ -245,7 +245,7 @@ struct TermsView: View {
         "hand.raised.fill": ("מכבדים אנשים ורכוש", "Respect people and property"),
         "doc.text": ("בלי התחייבות", "No guarantees")
     ]
-    private static let order = ["car.fill", "camera.fill", "face.smiling", "hand.raised.fill", "doc.text"]
+    private static let order = ["car.fill", "hand.raised.fill", "camera.fill", "face.smiling", "doc.text"]
 
     private var points: [(icon: String, he: String, en: String)] {
         [
