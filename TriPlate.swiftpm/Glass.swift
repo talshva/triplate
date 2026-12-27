@@ -296,35 +296,7 @@ struct IntroSheet: View {
                 chip("+200", "plus.circle.fill").offset(x: on ? -85 : -30, y: on ? 65 : 25).opacity(on ? 1 : 0)
             }
         default:
-            // Two players and a number on its way between them.
-            ZStack {
-                HStack {
-                    friendCar("hatchback", ["duck"], t("אתם", "You"))
-                    Spacer()
-                    friendCar("vespa", [], t("חבר", "Friend"))
-                }
-                .padding(.horizontal, 14)
-                .offset(y: 34)
-                NumberPlate(text: "345", size: 26)
-                    .rotationEffect(.degrees(on ? -6 : 0))
-                    .offset(x: on ? 40 : -90, y: on ? -56 : -20)
-                    .opacity(on ? 1 : 0)
-                chip("+50", "plus.circle.fill")
-                    .offset(x: on ? -92 : -60, y: on ? -44 : -10)
-                    .opacity(on ? 1 : 0)
-            }
-            .environment(\.layoutDirection, .leftToRight)
-        }
-    }
-
-    private func friendCar(_ car: String, _ gear: [String], _ name: String) -> some View {
-        VStack(spacing: 4) {
-            SideCar(turn: 0, style: CarStyle.named(car), gear: gear)
-                .scaleEffect(0.55)
-                .frame(width: 124, height: 74)
-            Text(name)
-                .font(.caption.weight(.bold))
-                .foregroundColor(Theme.chalk)
+            FriendHandoff(playing: page == i)
         }
     }
 
@@ -391,6 +363,101 @@ struct RareTierCounts: View {
             }
         }
     }
+}
+
+/// The guide's friends page: a number rises from your car, travels to your friend's, and only then your points pop up.
+/// Plays again and again while the page is open.
+private struct FriendHandoff: View {
+    let playing: Bool
+    @AppStorage("lang") private var lang = "he"
+    @State private var up = false
+    @State private var way: CGFloat = 0
+    @State private var landed = false
+    @State private var paid = false
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        return ZStack {
+            HStack {
+                friendCar("hatchback", ["duck"], t("אתם", "You"))
+                    .scaleEffect(paid ? 1.06 : 1, anchor: .bottom)
+                Spacer()
+                friendCar("vespa", [], t("חבר", "Friend"))
+                    .scaleEffect(landed ? 1.06 : 1, anchor: .bottom)
+            }
+            .padding(.horizontal, 14)
+            .offset(y: 34)
+            NumberPlate(text: "345", size: 24)
+                .scaleEffect(up ? 1 : 0.2)
+                .modifier(Arc(way: way))
+                .opacity(up ? 1 : 0)
+            HStack(spacing: 6) {
+                Image(systemName: "plus.circle.fill").foregroundColor(Theme.accent)
+                Text(verbatim: "+50").font(.headline.weight(.heavy)).foregroundColor(Theme.chalk)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Capsule().fill(Theme.panel))
+            .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+            .scaleEffect(paid ? 1 : 0.2)
+            .offset(x: -94, y: paid ? -42 : 0)
+            .opacity(paid ? 1 : 0)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .task(id: playing) { await play() }
+    }
+
+    private func play() async {
+        reset()
+        guard playing else { return }
+        func pause(_ seconds: Double) async -> Bool {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            return !Task.isCancelled
+        }
+        guard await pause(0.6) else { return }
+        while !Task.isCancelled {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.65)) { up = true }
+            guard await pause(1.0) else { return }
+            withAnimation(.easeInOut(duration: 1.8)) { way = 1 }
+            guard await pause(1.8) else { return }
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { landed = true }
+            guard await pause(0.6) else { return }
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { paid = true }
+            guard await pause(3) else { return }
+            withAnimation(.easeOut(duration: 0.4)) { up = false; landed = false; paid = false }
+            guard await pause(0.9) else { return }
+            reset()
+        }
+    }
+
+    private func reset() {
+        up = false; way = 0; landed = false; paid = false
+    }
+
+    /// From above your car to above your friend's, over the middle.
+    private struct Arc: ViewModifier, Animatable {
+        var way: CGFloat
+        var animatableData: CGFloat {
+            get { way }
+            set { way = newValue }
+        }
+
+        func body(content: Content) -> some View {
+            content.offset(x: -94 + 188 * way, y: -30 - 180 * way * (1 - way))
+        }
+    }
+
+    private func friendCar(_ car: String, _ gear: [String], _ name: String) -> some View {
+        VStack(spacing: 4) {
+            SideCar(turn: 0, style: CarStyle.named(car), gear: gear)
+                .scaleEffect(0.55)
+                .frame(width: 124, height: 74)
+            Text(name)
+                .font(.caption.weight(.bold))
+                .foregroundColor(Theme.chalk)
+        }
+    }
+
 }
 
 /// Pages side by side, one in view. The places are fixed left to right (Hebrew starts at the right end),
