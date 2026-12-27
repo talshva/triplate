@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The tour after the opening screens. Each tab first shows as it is, then goes dark except for the part explained.
-/// Two seconds later a dim arrow blinks at the side, and a tap anywhere goes on. The tab bar stays lit, with a ring around the open tab.
+/// Two seconds later dim arrows blink at the sides, and a tap anywhere goes on. The tab bar stays lit, with a ring around the open tab.
 enum Tour {
     enum Spot: Hashable { case number, albumTabs, map, boardTabs }
 
@@ -10,14 +10,16 @@ enum Tour {
         let spot: Spot
         /// Which part of the spot, from its first side (the right in Hebrew): 0 to 1 is all of it.
         var part: ClosedRange<CGFloat> = 0...1
+        /// Shows the moving picture of two friends above the words.
+        var friends = false
         let he: (title: String, text: String)
         let en: (title: String, text: String)
     }
 
     static let steps: [Step] = [
         Step(tab: 0, spot: .number,
-             he: ("זה המספר שמחפשים", "מכוונים את המצלמה ללוחית של רכב, והיא נקראת לבד. בלי ללחוץ על כלום."),
-             en: ("This is the number to find", "Point the camera at a car's plate and it's read by itself. Nothing to press.")),
+             he: ("זה המספר שמחפשים", "מכוונים את המצלמה ללוחית של רכב, והיא נקראת באופן אוטומטי."),
+             en: ("This is the number to find", "Point the camera at a car's plate and it's read automatically.")),
         Step(tab: 1, spot: .albumTabs, part: 0...0.5,
              he: ("כל מציאה נשמרת כאן", "כרטיס לכל רכב שמצאתם, וקיר עם כל המספרים מ-000 עד 999."),
              en: ("Every find is kept here", "A card for each car you found, and a wall of all the numbers from 000 to 999.")),
@@ -25,17 +27,18 @@ enum Tour {
              he: ("לוחיות נדירות והישגים", "לוחיות עם דפוס מיוחד ורכבים נדירים שווים יותר נקודות. הישגים נותנים אביזרים לרכב."),
              en: ("Rare plates and badges", "Plates with a special pattern and rare cars are worth more points. Badges give car accessories.")),
         Step(tab: 1, spot: .map,
-             he: ("המפה שלכם", "איפה מצאתם כל לוחית. רק אם תרצו, ורק אתם רואים אותה."),
-             en: ("Your map", "Where you found each plate. Only if you want it, and only you can see it.")),
+             he: ("המפה שלכם", "איפה מצאתם כל לוחית."),
+             en: ("Your map", "Where you found each plate.")),
         Step(tab: 2, spot: .boardTabs, part: 0...(1.0 / 3),
-             he: ("טבלת השיאים", "מי הכי רחוק בדרך ל-999."),
-             en: ("The leaderboard", "Who is furthest on the way to 999.")),
-        Step(tab: 2, spot: .boardTabs, part: (1.0 / 3)...(2.0 / 3),
-             he: ("חברים", "ראיתם מספר שחסר לחבר? שולחים לו אותו ומקבלים נקודות. והוא יעזור לכם באותה דרך."),
-             en: ("Friends", "Saw a number a friend needs? Send it and get points. They'll help you the same way.")),
+             he: ("טבלת השיאים", "התחרו מול אנשים נוספים במירוץ ל-999."),
+             en: ("The leaderboard", "Compete with other people in the race to 999.")),
         Step(tab: 2, spot: .boardTabs, part: (2.0 / 3)...1,
              he: ("הפרופיל שלי", "כאן רואים את ההתקדמות ומעצבים את הרכב."),
-             en: ("My profile", "See your progress and customize your car here."))
+             en: ("My profile", "See your progress and customize your car here.")),
+        // Friends come last, with the number that travels between two cars.
+        Step(tab: 2, spot: .boardTabs, part: (1.0 / 3)...(2.0 / 3), friends: true,
+             he: ("ביחד מוצאים מהר יותר", "הוסיפו חברים: כשאתם רואים מספר שחסר להם, שולחים להם אותו ומקבלים את הנקודות. והם יעזרו לכם באותה דרך."),
+             en: ("Faster together", "Add friends: when you spot a number they need, send it and get the points. They'll help you the same way."))
     ]
 }
 
@@ -127,8 +130,10 @@ struct TourCard: View {
     /// The arrow is up: a tap goes on.
     let ready: Bool
     let next: () -> Void
+    let back: () -> Void
     let end: () -> Void
     @ObservedObject private var spots = TourSpots.shared
+    @ObservedObject private var friends = Friends.shared
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
@@ -142,6 +147,14 @@ struct TourCard: View {
                     .onTapGesture { if ready { next() } }
                 if dark {
                     VStack(alignment: .leading, spacing: 6) {
+                        if Tour.steps[step].friends {
+                            FriendHandoff(playing: true)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 210)
+                                .background(Theme.plate.opacity(0.16))
+                                .clipped()
+                                .padding(.bottom, 6)
+                        }
                         Text(words.title)
                             .font(.title3.weight(.heavy))
                             .foregroundColor(Theme.chalk)
@@ -149,6 +162,15 @@ struct TourCard: View {
                             .font(.subheadline)
                             .foregroundColor(Theme.chalk.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
+                        // Only for players who signed in: an invite needs their code.
+                        if Tour.steps[step].friends, let code = friends.code {
+                            ShareLink(item: Friends.inviteText(code, t)) {
+                                Label(t("הזמנת חבר", "Invite a friend"), systemImage: "person.badge.plus")
+                                    .font(.headline)
+                                    .foregroundColor(Theme.accent)
+                                    .padding(.vertical, 6)
+                            }
+                        }
                         HStack(spacing: 5) {
                             ForEach(0..<Tour.steps.count, id: \.self) { i in
                                 Circle()
@@ -173,14 +195,22 @@ struct TourCard: View {
             }
             .ignoresSafeArea()
         }
-        // The way on: at the left edge in Hebrew, at the right in English.
-        .overlay(alignment: .trailing) {
+        // On and back, at the two edges: in Hebrew on is at the left.
+        .overlay(alignment: .bottom) {
             if ready {
-                Button(action: next) { OnwardArrow() }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(t("המשך", "Continue"))
-                    .padding(.top, 170)
-                    .transition(.opacity)
+                HStack {
+                    if step > 0 {
+                        Button(action: back) { TourArrow(icon: "chevron.backward", word: t("הקודם", "Back")) }
+                            .accessibilityLabel(t("הקודם", "Back"))
+                    }
+                    Spacer()
+                    Button(action: next) { TourArrow(icon: "chevron.forward", word: t("הבא", "Next")) }
+                        .accessibilityLabel(t("הבא", "Next"))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 142)
+                .transition(.opacity)
             }
         }
         // In the bottom corner, just above the tab bar.
@@ -202,20 +232,26 @@ struct TourCard: View {
     }
 }
 
-/// A dim arrow that blinks slowly at the edge of the screen: there is more, tap to go on.
-private struct OnwardArrow: View {
+/// A dim arrow that blinks slowly at the edge of the screen, with a small word above it.
+private struct TourArrow: View {
+    let icon: String
+    let word: String
     @State private var bright = false
 
     var body: some View {
-        Image(systemName: "chevron.forward")
-            .font(.system(size: 38, weight: .bold))
-            .foregroundColor(.white)
-            .opacity(bright ? 0.6 : 0.12)
-            .padding(.trailing, bright ? 12 : 20)
-            .frame(width: 70, height: 90, alignment: .trailing)
-            .contentShape(Rectangle())
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { bright = true }
-            }
+        VStack(spacing: 6) {
+            Text(word)
+                .font(.footnote.weight(.semibold))
+                .foregroundColor(.white.opacity(0.65))
+            Image(systemName: icon)
+                .font(.system(size: 34, weight: .bold))
+                .foregroundColor(.white)
+                .opacity(bright ? 0.6 : 0.12)
+        }
+        .frame(width: 64, height: 76)
+        .contentShape(Rectangle())
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { bright = true }
+        }
     }
 }

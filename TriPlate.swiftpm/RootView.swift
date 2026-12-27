@@ -70,7 +70,7 @@ struct RootView: View {
                 }
                 .overlay {
                     if let tourStep {
-                        TourCard(step: tourStep, dark: tourDark, ready: tourReady, next: nextStep, end: finishCoach)
+                        TourCard(step: tourStep, dark: tourDark, ready: tourReady, next: nextStep, back: previousStep, end: finishCoach)
                             .task(id: tourStep) { await playStep() }
                             .transition(.opacity)
                     } else if !introSeen {
@@ -180,16 +180,24 @@ struct RootView: View {
 
     private func nextStep() {
         guard let step = tourStep, tourReady else { return }
-        guard step < Tour.steps.count - 1 else { finishCoach(); return }
-        let goesOn = Tour.steps[step + 1].tab
+        if step < Tour.steps.count - 1 { go(to: step + 1) } else { finishCoach() }
+    }
+
+    private func previousStep() {
+        guard let step = tourStep, tourReady, step > 0 else { return }
+        go(to: step - 1)
+    }
+
+    private func go(to step: Int) {
+        let page = Tour.steps[step].tab
         tourReady = false
-        if goesOn == tab {
-            withAnimation(.easeInOut(duration: 0.35)) { tourStep = step + 1 }
+        if page == tab {
+            withAnimation(.easeInOut(duration: 0.35)) { tourStep = step }
         } else {
             // Another tab: lights on first.
             withAnimation(.easeInOut(duration: 0.25)) { tourDark = false }
-            tourStep = step + 1
-            tab = goesOn
+            tourStep = step
+            tab = page
         }
     }
 

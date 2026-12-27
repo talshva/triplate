@@ -96,14 +96,13 @@ struct GlassTabBar: View {
     }
 }
 
-/// First-time intro: a sheet over the blurred app with three swipeable pages, before the tour of the tabs,
+/// First-time intro: a sheet over the blurred app with two swipeable pages, before the tour of the tabs,
 /// an illustration panel, a bold title, a line of text and page dots.
 struct IntroSheet: View {
     let done: () -> Void
     @AppStorage("lang") private var lang = "he"
     @State private var page = 0
     @State private var shown: Set<Int> = []
-    @ObservedObject private var friends = Friends.shared
     /// The first page's panel has two parts: how plates count, then the easy start.
     @State private var easySlide = 0
     @State private var easySeen = false
@@ -141,10 +140,7 @@ struct IntroSheet: View {
             (t("מוצאים לוחיות לפי הסדר", "Find plates in order"),
              t("000, 001, 002… עד 999. אלה הספרות שנספרות.", "000, 001, 002… up to 999. These are the digits that count.")),
             (t("כל מציאה נכנסת לאוסף", "Every find goes in the album"),
-             t("לוחיות נדירות, רכבים ותיקים ומספרים קשים שווים יותר.", "Rare plates, veteran cars and hard numbers are worth more.")),
-            (t("ביחד מוצאים מהר יותר", "Faster together"),
-             t("הוסיפו חברים: כשאתם רואים מספר שחסר להם, שולחים להם אותו ומקבלים את הנקודות. והם יעזרו לכם באותה דרך.",
-               "Add friends: when you spot a number they need, send it and get the points. They'll help you the same way."))
+             t("לוחיות נדירות, רכבים ותיקים ומספרים קשים שווים יותר.", "Rare plates, veteran cars and hard numbers are worth more."))
         ]
         return ZStack(alignment: .bottom) {
             Color.black.opacity(0.35)
@@ -230,18 +226,6 @@ struct IntroSheet: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 16)
-
-                // Only for players who signed in: an invite needs their code.
-                if page == pages.count - 1, let code = friends.code {
-                    ShareLink(item: Friends.inviteText(code, t)) {
-                        Label(t("הזמנת חבר", "Invite a friend"), systemImage: "person.badge.plus")
-                            .font(.headline)
-                            .foregroundColor(Theme.accent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                    }
-                    .padding(.top, 4)
-                }
             }
             .padding(.horizontal, 22)
             .padding(.top, 18)
@@ -286,7 +270,7 @@ struct IntroSheet: View {
         switch i {
         case 0:
             EasyStartPanel(slide: easySlide, on: on, pull: pullsPanel((pull > 0) == (lang == "he")) ? pull : 0)
-        case 1:
+        default:
             ZStack {
                 PlateView(read: PlateRead(digits: "1234321"), size: 26, boxes: false)
                     .scaleEffect(on ? 1 : 0.7).opacity(on ? 1 : 0)
@@ -295,8 +279,6 @@ struct IntroSheet: View {
                 chip(t("רצף מלא", "Full straight"), "star.fill").offset(x: on ? 80 : 30, y: on ? 70 : 30).opacity(on ? 1 : 0)
                 chip("+200", "plus.circle.fill").offset(x: on ? -85 : -30, y: on ? 65 : 25).opacity(on ? 1 : 0)
             }
-        default:
-            FriendHandoff(playing: page == i)
         }
     }
 
@@ -365,9 +347,9 @@ struct RareTierCounts: View {
     }
 }
 
-/// The guide's friends page: a number rises from your car, travels to your friend's, and only then your points pop up.
-/// Plays again and again while the page is open.
-private struct FriendHandoff: View {
+/// The tour's last stop, friends: a number rises from your car, travels to your friend's, and only then your points pop up.
+/// Plays again and again while it is open.
+struct FriendHandoff: View {
     let playing: Bool
     @AppStorage("lang") private var lang = "he"
     @State private var up = false
