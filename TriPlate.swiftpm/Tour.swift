@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The tour after the opening screens. Each tab first shows as it is, then goes dark except for the part explained,
+/// The tour after the opening screens. The camera page first shows as it is, then goes dark except for the part explained,
 /// with dim arrows at the sides. A tap anywhere goes on, at any moment. The tab bar stays lit, with a ring around the open tab.
 enum Tour {
     enum Spot: Hashable { case number, albumTabs, map, boardTabs }
@@ -32,11 +32,11 @@ enum Tour {
         Step(tab: 2, spot: .boardTabs, part: 0...(1.0 / 3),
              he: ("טבלת השיאים", "התחרו מול אנשים נוספים במירוץ ל-999."),
              en: ("The leaderboard", "Compete with other people in the race to 999.")),
-        Step(tab: 2, spot: .boardTabs, part: (2.0 / 3)...1,
+        Step(tab: 2, spot: .boardTabs, part: (1.0 / 3)...(2.0 / 3),
              he: ("הפרופיל שלי", "כאן רואים את ההתקדמות ומעצבים את הרכב."),
              en: ("My profile", "See your progress and customize your car here.")),
         // Friends come last, with the number that travels between two cars.
-        Step(tab: 2, spot: .boardTabs, part: (1.0 / 3)...(2.0 / 3), friends: true,
+        Step(tab: 2, spot: .boardTabs, part: (2.0 / 3)...1, friends: true,
              he: ("ביחד מוצאים מהר יותר", "הוסיפו חברים: כשאתם רואים מספר שחסר להם, שולחים להם אותו ומקבלים את הנקודות. והם יעזרו לכם באותה דרך."),
              en: ("Faster together", "Add friends: when you spot a number they need, send it and get the points. They'll help you the same way."))
     ]
@@ -113,10 +113,12 @@ struct TourShade: View {
     var body: some View {
         GeometryReader { geo in
             let lit = spots.lit(Tour.steps[step], width: geo.size.width, he: lang == "he") ?? .zero
+            // A little darker while the page under it changes, so the change itself isn't seen.
+            let dark = Color.black.opacity(hole ? 0.74 : 0.93)
             ZStack {
-                Shade(lit: lit).fill(Color.black.opacity(0.74), style: FillStyle(eoFill: true))
+                Shade(lit: lit).fill(dark, style: FillStyle(eoFill: true))
                 Frame(lit: lit).stroke(Theme.plate, lineWidth: 2.5).opacity(hole ? 1 : 0)
-                if !hole { Frame(lit: lit).fill(Color.black.opacity(0.74)) }
+                Frame(lit: lit).fill(dark).opacity(hole ? 0 : 1)
             }
         }
         .ignoresSafeArea()

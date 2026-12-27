@@ -74,11 +74,7 @@ struct RootView: View {
                     if let tourStep {
                         TourCard(step: tourStep, dark: tourDark && tourHeading == nil, next: nextStep, back: previousStep, end: finishCoach)
                             .task(id: tourStep) { await playStep() }
-                            .task(id: tourHeading) {
-                                guard let heading = tourHeading else { return }
-                                try? await Task.sleep(nanoseconds: 800_000_000)
-                                if !Task.isCancelled { arrive(at: heading) }
-                            }
+                            .task(id: tourHeading) { await travel() }
                             .transition(.opacity)
                     } else if !introSeen {
                         IntroSheet(done: startTour)
@@ -172,7 +168,7 @@ struct RootView: View {
         withAnimation(.easeInOut(duration: 0.3)) { tourStep = 0 }
     }
 
-    /// Each tab: a short look at the page, then the dark and the words. Taps never wait for any of it.
+    /// The start: a short look at the page, then the dark and the words. Taps never wait for it.
     private func playStep() async {
         guard tourStep != nil, !tourDark else { return }
         try? await Task.sleep(nanoseconds: 400_000_000)
@@ -192,18 +188,32 @@ struct RootView: View {
     }
 
     private func go(to step: Int) {
-        withAnimation(.easeOut(duration: 0.2)) {
+        withAnimation(.easeInOut(duration: 0.3)) {
             tourDark = true
             // Another tab: its button in the bar lights up first. A tap meanwhile goes there at once.
             if Tour.steps[step].tab == tab { tourStep = step } else { tourHeading = step }
         }
     }
 
+    /// The next tab: its button lights up while the page sinks into the dark, the page changes there unseen,
+    /// and the light opens on its first part. One movement, without a stop.
+    private func travel() async {
+        guard let heading = tourHeading else { return }
+        try? await Task.sleep(nanoseconds: 380_000_000)
+        guard !Task.isCancelled else { return }
+        tab = Tour.steps[heading].tab
+        // A moment for the new page to take its place.
+        try? await Task.sleep(nanoseconds: 90_000_000)
+        guard !Task.isCancelled else { return }
+        arrive(at: heading)
+    }
+
     private func arrive(at step: Int) {
-        tourHeading = nil
-        tourDark = false
-        tourStep = step
         tab = Tour.steps[step].tab
+        withAnimation(.easeInOut(duration: 0.4)) {
+            tourHeading = nil
+            tourStep = step
+        }
     }
 
     private func publishOnline() {

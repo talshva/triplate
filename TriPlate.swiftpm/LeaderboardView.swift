@@ -25,8 +25,8 @@ struct LeaderboardView: View {
 
                     Picker("", selection: $section) {
                         Text(t("טבלת השיאים", "Leaderboard")).tag(0)
-                        Text(friends.requests.isEmpty ? t("חברים", "Friends") : t("חברים (\(friends.requests.count))", "Friends (\(friends.requests.count))")).tag(2)
                         Text(t("הפרופיל שלי", "My profile")).tag(1)
+                        Text(friends.requests.isEmpty ? t("חברים", "Friends") : t("חברים (\(friends.requests.count))", "Friends (\(friends.requests.count))")).tag(2)
                     }
                     .pickerStyle(.segmented)
                     .tourSpot(.boardTabs)
