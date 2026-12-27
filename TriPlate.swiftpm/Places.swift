@@ -166,12 +166,6 @@ struct PlacesScreen: View {
                         .foregroundColor(Theme.muted)
                 }
                 Spacer()
-                if !pins.isEmpty {
-                    Button { confirmDelete = true } label: {
-                        Image(systemName: "trash").foregroundColor(Theme.muted)
-                    }
-                    .accessibilityLabel(t("מחיקת המפה", "Delete the map"))
-                }
                 Button(t("סגירה", "Close")) { dismiss() }
                     .font(.headline)
                     .foregroundColor(Theme.accent)
@@ -179,7 +173,27 @@ struct PlacesScreen: View {
             .padding(16)
             PlateMap(pins: pins, showsPlayer: places.allowed) { opened = OpenedCards(cards: $0) }
                 .ignoresSafeArea(edges: .bottom)
-                .overlay(alignment: .bottom) { notice(empty: pins.isEmpty, t) }
+                .overlay(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // Down here, far from Close, so it isn't pressed by mistake.
+                        if !pins.isEmpty {
+                            Button { confirmDelete = true } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundColor(Theme.chalk)
+                                    .frame(width: 44, height: 44)
+                                    .background(Theme.panel)
+                                    .overlay(Rectangle().stroke(Theme.line, lineWidth: 1.5))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(t("מחיקת המפה", "Delete the map"))
+                            .padding(.leading, 16)
+                            .padding(.bottom, places.allowed ? 30 : 0)
+                        }
+                        notice(empty: pins.isEmpty, t)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
         }
         .sheet(item: $opened) { spot in
             ZStack {
@@ -194,8 +208,7 @@ struct PlacesScreen: View {
             .presentationDetents([.medium, .large])
             .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
         }
-        .confirmationDialog(t("למחוק את כל המקומות מהמפה?", "Delete every place on the map?"),
-                            isPresented: $confirmDelete, titleVisibility: .visible) {
+        .alert(t("למחוק את כל המקומות מהמפה?", "Delete every place on the map?"), isPresented: $confirmDelete) {
             Button(t("מחיקה", "Delete"), role: .destructive) { places.deleteAll() }
             Button(t("ביטול", "Cancel"), role: .cancel) {}
         } message: {
