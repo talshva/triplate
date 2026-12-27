@@ -417,9 +417,9 @@ private struct FriendHandoff: View {
         guard await pause(0.6) else { return }
         while !Task.isCancelled {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.65)) { up = true }
-            guard await pause(1.0) else { return }
-            withAnimation(.easeInOut(duration: 1.8)) { way = 1 }
-            guard await pause(1.8) else { return }
+            guard await pause(0.35) else { return }
+            withAnimation(.easeInOut(duration: 1)) { way = 1 }
+            guard await pause(1) else { return }
             withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { landed = true }
             guard await pause(0.6) else { return }
             withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { paid = true }
