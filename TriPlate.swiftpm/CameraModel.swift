@@ -30,6 +30,14 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
     private var strictVotes: [(time: Date, screen: Bool)] = []
     @Published var maxZoom: CGFloat = 5
 
+    /// The frozen picture, after the camera button was pressed: it stays on the screen while it is read.
+    @Published var still: UIImage?
+    /// Goes up when a frozen picture had no plate that could be read.
+    @Published var stillFailed = 0
+    /// Set by the button, answered by the next frame. The second stops a reading the player no longer waits for.
+    private var stillWanted = false
+    private var stillDropped = false
+
     let session = AVCaptureSession()
 
     /// The heavy measurements of the test line (movement, depth, brightness) decide nothing. They run
@@ -93,10 +101,20 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         DispatchQueue.main.async { self.foundCrop = nil; self.found = read }
     }
 
+    /// Freezes the next frame (a thirtieth of a second away) and reads it at leisure.
+    func freeze() {
+        guard still == nil, found == nil, session.isRunning else { return }
+        stillDropped = false
+        videoQueue.async { self.stillWanted = true }
+    }
+
     func resume() {
         found = nil
+        still = nil
+        stillDropped = true
         videoQueue.async {
             self.votes.removeAll()
+            self.stillWanted = false
             self.paused = false
         }
     }
@@ -247,19 +265,19 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
 
     /// Reads one picture: the plate's digits if there is one, where it is, and the text for the test line.
     /// nil only when the text reader itself failed.
-    func readPlate(in pixels: CVPixelBuffer) -> (digits: String?, box: CGRect, seen: String)? {
+    /// `area` is where to look; the outlines of tilted plates are looked for only in the usual band.
+    func readPlate(in pixels: CVPixelBuffer, area: CGRect = CameraModel.searchArea, straighten: Bool = true) -> (digits: String?, box: CGRect, seen: String)? {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
         request.recognitionLanguages = ["en-US"]
-        request.regionOfInterest = CameraModel.searchArea
+        request.regionOfInterest = area
         let handler = VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up, options: [:])
         do { try handler.perform([request]) } catch { return nil }
 
         var seen = ""
         var accepted: String?
-        var acceptedBox = CameraModel.searchArea
-        let area = CameraModel.searchArea
+        var acceptedBox = area
         /// Converts a box relative to the search area into the whole picture.
         func whole(_ box: CGRect) -> CGRect {
             CGRect(x: area.minX + box.minX * area.width,
@@ -314,15 +332,92 @@ final class CameraModel: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         }
 
         // Plates seen from the side: find the plate's outline, straighten it, and read it again.
-        if accepted == nil, let found = readStraightened(pixels) {
+        if straighten, accepted == nil, let found = readStraightened(pixels) {
+            let band = CameraModel.searchArea
             accepted = found.digits
-            acceptedBox = whole(found.box)
+            acceptedBox = CGRect(x: band.minX + found.box.minX * band.width, y: band.minY + found.box.minY * band.height,
+                                 width: found.box.width * band.width, height: found.box.height * band.height)
             seen = found.digits + "  (straightened)"
         }
         return (accepted, acceptedBox, seen)
     }
 
+    // MARK: A frozen picture
+
+    /// Reads one still picture as well as it can be read: the whole part that shows on the screen, then closer pieces of it,
+    /// then the same again sharpened. As with the live camera, two readings have to agree, so one wrong digit can't slip through.
+    func readStill(_ pixels: CVPixelBuffer, stop: () -> Bool = { false }) -> (digits: String, box: CGRect)? {
+        let shown = CGRect(x: 0, y: 0.29, width: 1, height: 0.42)
+        let pieces = [CGRect(x: 0, y: 0.29, width: 0.62, height: 0.42), CGRect(x: 0.38, y: 0.29, width: 0.62, height: 0.42),
+                      CGRect(x: 0.19, y: 0.36, width: 0.62, height: 0.28)]
+        let looks: [(CGRect, Bool)] = [(CameraModel.searchArea, true), (shown, false)] + pieces.map { ($0, false) }
+        var tally: [String: (count: Int, box: CGRect)] = [:]
+        func agreed() -> (digits: String, box: CGRect)? {
+            let ranked = tally.sorted { $0.value.count > $1.value.count }
+            guard let best = ranked.first, best.value.count >= 2, best.value.count > (ranked.dropFirst().first?.value.count ?? 0) else { return nil }
+            return (best.key, best.value.box)
+        }
+        for sharp in [false, true] {
+            guard let picture = sharp ? sharpened(pixels) : pixels else { break }
+            for (area, straighten) in looks {
+                if stop() { return nil }
+                guard let reading = readPlate(in: picture, area: area, straighten: straighten), let digits = reading.digits else { continue }
+                tally[digits] = ((tally[digits]?.count ?? 0) + 1, tally[digits]?.box ?? reading.box)
+                // The registry's answer is on its way before the reading is over.
+                if tally[digits]?.count == 1 { Registry.prefetch(digits) }
+                if let best = agreed() { return best }
+            }
+        }
+        return nil
+    }
+
+    /// A clearer copy for a picture taken in a hurry: edges sharpened, shadows opened, a little more contrast.
+    private func sharpened(_ pixels: CVPixelBuffer) -> CVPixelBuffer? {
+        let image = CIImage(cvPixelBuffer: pixels)
+        let clear = image.clampedToExtent()
+            .applyingFilter("CIHighlightShadowAdjust", parameters: ["inputShadowAmount": 0.5])
+            .applyingFilter("CIUnsharpMask", parameters: ["inputRadius": 3.0, "inputIntensity": 0.9])
+            .applyingFilter("CIColorControls", parameters: ["inputContrast": 1.12])
+            .cropped(to: image.extent)
+        var copy: CVPixelBuffer?
+        CVPixelBufferCreate(nil, CVPixelBufferGetWidth(pixels), CVPixelBufferGetHeight(pixels), kCVPixelFormatType_32BGRA,
+                            [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &copy)
+        guard let copy else { return nil }
+        ciContext.render(clear, to: copy, bounds: image.extent, colorSpace: CGColorSpaceCreateDeviceRGB())
+        return copy
+    }
+
+    /// Video queue. Shows the frame as a still at once, then reads it.
+    private func take(_ pixels: CVPixelBuffer) {
+        paused = true
+        votes.removeAll()
+        let image = CIImage(cvPixelBuffer: pixels)
+        guard let picture = ciContext.createCGImage(image, from: image.extent) else { paused = false; return }
+        DispatchQueue.main.async {
+            guard !self.stillDropped else { return }
+            self.still = UIImage(cgImage: picture)
+        }
+        let read = readStill(pixels) { self.stillDropped }
+        let crop = read.flatMap { plateCrop(pixels, rect: $0.box) }
+        if let read { recent[read.digits] = Date() }
+        DispatchQueue.main.async {
+            guard !self.stillDropped, self.still != nil else { return }
+            if let read {
+                self.foundCrop = crop
+                self.found = PlateRead(digits: read.digits)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            } else {
+                self.stillFailed += 1
+            }
+        }
+    }
+
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        if stillWanted, !paused, let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) {
+            stillWanted = false
+            take(pixels)
+            return
+        }
         if paused { return }
         let now = Date()
         if now.timeIntervalSince(lastRun) < 0.1 { return }

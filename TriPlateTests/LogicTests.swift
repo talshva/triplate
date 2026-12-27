@@ -281,6 +281,20 @@ final class LogicTests: XCTestCase {
         }
         print(lines.joined(separator: "\n"))
     }
+
+    /// The camera button: one frozen picture is enough, and it never gives a wrong number.
+    func testReadingAFrozenPicture() throws {
+        let cam = CameraModel()
+        for scene in PlateScene.all where ["front", "front, near", "from the side", "dusk", "shaky"].contains(scene.name) {
+            var right = 0
+            for plate in ["1234567", "12345801"] {
+                let read = cam.readStill(try XCTUnwrap(Drawing.frame(plate, scene)))
+                if let read { XCTAssertEqual(read.digits, plate, scene.name); right += 1 }
+            }
+            print("STILL \(scene.name): \(right)/2")
+            if scene.easy { XCTAssertEqual(right, 2, scene.name) }
+        }
+    }
 }
 
 struct Dice: RandomNumberGenerator {

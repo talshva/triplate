@@ -17,6 +17,7 @@ struct CaptureView: View {
     /// The registry's details for the car just read, shown in their own box at the top of the camera.
     @State private var carNote: CarInfo?
     @State private var confirmSkip = false
+    @State private var flash = false
     /// The target plate is turned over, showing the open skipped numbers.
     @State private var plateFlipped = false
     /// The plate is turning over by itself after the first skip.
@@ -166,6 +167,7 @@ struct CaptureView: View {
         }
         .onDisappear {
             cam.stop()
+            if cam.still != nil { cam.resume(); note = nil; carNote = nil }
             plateFlipped = false
             backDemo = false
         }
@@ -195,6 +197,12 @@ struct CaptureView: View {
             guard let read = read else { return }
             handle(read)
         }
+        // The camera button: freezes the picture and reads it; pressed again, back to the live camera.
+        .onReceive(NotificationCenter.default.publisher(for: .shutter)) { _ in shutter() }
+        .onChange(of: cam.still) { still in Shutter.shared.frozen = still != nil }
+        .onChange(of: cam.stillFailed) { _ in
+            show(t("לא הצלחנו לקרוא לוחית בתמונה. נסו שוב, קרוב יותר.", "Couldn't read a plate in this picture. Try again, a bit closer."), good: false)
+        }
         .onChange(of: store.celebration) { id in
             if id == nil { cam.resume() }
         }
@@ -211,6 +219,18 @@ struct CaptureView: View {
         } message: {
             Text(t("אפשר להשאיר עד 3 מספרים פתוחים. מוצאים אחד מהם, והדילוג חוזר.",
                    "Up to 3 skipped numbers can stay open. Find one of them and the skip comes back."))
+        }
+    }
+
+    private func shutter() {
+        guard !drive.locked, !cam.denied, store.celebration == nil, choosing == nil else { return }
+        if cam.still != nil {
+            noteToken += 1
+            withAnimation { note = nil; carNote = nil }
+            cam.resume()
+        } else {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            cam.freeze()
         }
     }
 
@@ -323,9 +343,12 @@ struct CaptureView: View {
         if good {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
-        if store.celebration == nil { cam.resume() }
+        // A frozen picture stays under its answer, and goes when the note does.
+        if store.celebration == nil, cam.still == nil { cam.resume() }
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
-            if token == noteToken { withAnimation { note = nil; carNote = nil } }
+            guard token == noteToken else { return }
+            withAnimation { note = nil; carNote = nil }
+            if cam.still != nil, store.celebration == nil { cam.resume() }
         }
     }
 
@@ -422,6 +445,15 @@ struct CaptureView: View {
                             if focusMark == point { withAnimation { focusMark = nil } }
                         }
                     }
+                    if let still = cam.still {
+                        Image(uiImage: still)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .clipped()
+                            .allowsHitTesting(false)
+                            .transition(.asymmetric(insertion: .identity, removal: .opacity))
+                    }
                     if let mark = focusMark {
                         Rectangle()
                             .stroke(Theme.plate, lineWidth: 2)
@@ -451,14 +483,14 @@ struct CaptureView: View {
                         }
                         .frame(minHeight: 34)
                         .environment(\.layoutDirection, .leftToRight)
-                        if let note = note {
+                        if let note = note ?? (cam.still != nil ? t("קוראים את התמונה…", "Reading the picture…") : nil) {
                             Text(note)
                                 .font(.headline)
-                                .foregroundColor(noteGood ? Theme.ink : .white)
+                                .foregroundColor(noteGood && self.note != nil ? Theme.ink : .white)
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
-                                .background(noteGood ? Theme.go : Color.black.opacity(0.75))
+                                .background(noteGood && self.note != nil ? Theme.go : Color.black.opacity(0.75))
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -470,6 +502,13 @@ struct CaptureView: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .background(Color.black)
             .clipped()
+            // A blink of light, as a camera does.
+            .overlay { Color.white.opacity(flash ? 0.7 : 0).allowsHitTesting(false) }
+            .onChange(of: cam.still != nil) { frozen in
+                guard frozen else { return }
+                flash = true
+                withAnimation(.easeOut(duration: 0.35)) { flash = false }
+            }
             .gesture(
                 MagnificationGesture()
                     .onChanged { scale in cam.setZoom(pinchStart * scale) }
@@ -478,7 +517,7 @@ struct CaptureView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity)
         .overlay(alignment: .bottom) {
-            if !drive.locked && !cam.denied {
+            if !drive.locked && !cam.denied && cam.still == nil {
                 zoomRow
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)

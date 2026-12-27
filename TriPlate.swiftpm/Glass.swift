@@ -24,6 +24,14 @@ extension View {
 extension Notification.Name {
     /// A side tab was tapped, even the one already open. The object is its index.
     static let tabTapped = Notification.Name("tabTapped")
+    /// The camera button was pressed on the capture screen: freeze the picture, or let it go.
+    static let shutter = Notification.Name("shutter")
+}
+
+/// Whether the capture screen holds a frozen picture, for the camera button.
+final class Shutter: ObservableObject {
+    static let shared = Shutter()
+    @Published var frozen = false
 }
 
 struct GlassTabBar: View {
@@ -33,6 +41,7 @@ struct GlassTabBar: View {
     /// The ring is around the tab the tour is about to open.
     var called = false
     @ObservedObject private var friends = Friends.shared
+    @ObservedObject private var shutter = Shutter.shared
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
@@ -48,24 +57,26 @@ struct GlassTabBar: View {
             .glassBackground(in: Capsule())
             .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
 
-            // On the capture screen the button goes quiet (glass, grey camera), so nobody thinks
-            // it takes the picture: the camera reads plates by itself. Elsewhere it's the yellow way back.
+            // Lit on the capture screen, where it is the shutter: it freezes the picture and the plate is read from the still
+            // (the live camera keeps reading by itself, too). On the other tabs it's the quiet way back.
             let here = tab == 0
-            Button { withAnimation(.easeInOut(duration: 0.2)) { tab = 0 } } label: {
-                Image(systemName: "camera.fill")
-                    .font(.system(size: here ? 24 : 28, weight: .bold))
-                    .foregroundColor(here ? Theme.muted : Theme.ink)
-                    .frame(width: here ? 64 : 76, height: here ? 64 : 76)
-                    .background(Circle().fill(here ? Color.clear : Theme.plate))
+            Button {
+                if here { NotificationCenter.default.post(name: .shutter, object: nil) }
+                else { withAnimation(.easeInOut(duration: 0.2)) { tab = 0 } }
+            } label: {
+                Image(systemName: here && shutter.frozen ? "play.fill" : "camera.fill")
+                    .font(.system(size: here ? 28 : 24, weight: .bold))
+                    .foregroundColor(here ? Theme.ink : Theme.muted)
+                    .frame(width: here ? 76 : 64, height: here ? 76 : 64)
+                    .background(Circle().fill(here ? Theme.plate : Color.clear))
                     .glassBackground(in: Circle())
-                    .overlay(Circle().stroke(Color.white.opacity(here ? 0.2 : 0.55), lineWidth: here ? 1 : 3))
-                    .shadow(color: here ? .clear : Theme.plate.opacity(0.45), radius: 12, y: 4)
+                    .overlay(Circle().stroke(Color.white.opacity(here ? 0.55 : 0.2), lineWidth: here ? 3 : 1))
+                    .shadow(color: here ? Theme.plate.opacity(0.45) : .clear, radius: 12, y: 4)
             }
-            .disabled(here)
             .overlay { if ring == 0 { Circle().stroke(Theme.plate, lineWidth: 3).padding(-5) } }
             .buttonStyle(.plain)
-            .offset(y: here ? -4 : -12)
-            .accessibilityLabel(t("צילום", "Capture"))
+            .offset(y: here ? -12 : -4)
+            .accessibilityLabel(!here ? t("צילום", "Capture") : shutter.frozen ? t("חזרה למצלמה", "Back to the camera") : t("הקפאת התמונה", "Freeze the picture"))
         }
         .padding(.horizontal, 22)
         .padding(.bottom, 6)

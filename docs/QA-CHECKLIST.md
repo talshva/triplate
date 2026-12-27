@@ -188,6 +188,7 @@ New install: after the terms one screen explains camera and motion; one tap brin
 | Remove a friend | On a friend's page, beside "חברים": "הסרת חברות" asks first, then the page offers a friend request again |
 | First hundred | While hunting 000-099 the target shows "015 או 15". A pair between the dashes counts: 15-482-37, 48-237-15, 123-15-801. 12-154-67 does not. On a friend's number too |
 | Guide, first page | The middle panel slides to "להתחלה קלה" after 3 seconds or by a swipe inside it; "הבא" before that slides it first |
+| Freeze | On the capture screen the camera button is yellow: press it on a passing car. The picture freezes with a blink, "קוראים את התמונה…", then the answer; it goes live again by itself, or at once with another press. No plate: a line says so. On other tabs the button is grey and only goes back |
 | Badge progress | Collection → הישגים: "כמעט שם" shows the three closest with what is missing; every unearned badge has a meter (boxes up to 10). Streaks show the current run, "in a day" shows today. Tap a badge: a short explanation |
 | Classic badges | "הדרך הקלאסית": 10 numbers up to 099 found as three digits; "שומרי המסורת": 51; "המאה הקלאסית": all 100, gives the gold plate. Pairs and gifts don't count |
 | Passing 099 | Test lab → target 99, then read 123-99-801: card, then "המאה הראשונה מאחוריכם!" with the pairs fading, then the racing flag joins the car. From 100 a pair no longer counts, except for a skipped number up to 099 |
