@@ -183,7 +183,7 @@ struct StatBox: View {
 }
 
 /// A car card in the album: the number it advanced, the car, and any rare pattern.
-/// It never shows the full plate.
+/// The full plate is small print, and only on the player's own cards (or as the prize, when it's rare).
 struct StickerCard: View {
     let card: CarCard
     var large = false
@@ -217,7 +217,15 @@ struct StickerCard: View {
             if let plate = card.plate {
                 PlateView(read: PlateRead(digits: plate), size: large ? 30 : 14, boxes: card.number != nil, number: card.number)
             } else if let number = card.number {
-                NumberPlate(text: number, size: large ? 52 : 28)
+                // Found as a pair: the plate shows the two digits that were on the car.
+                NumberPlate(text: card.pair == true ? String(number.suffix(2)) : number, size: large ? 52 : 28)
+                if let below = card.full.map({ PlateRead(digits: $0).groups.joined(separator: "-") }) ?? (card.pair == true ? number : nil) {
+                    Text(verbatim: below)
+                        .font((large ? Font.title3 : Font.caption).weight(.bold))
+                        .monospacedDigit()
+                        .foregroundColor(Theme.ink.opacity(0.75))
+                        .environment(\.layoutDirection, .leftToRight)
+                }
             } else {
                 Image(systemName: "sparkles")
                     .font(.system(size: large ? 46 : 26, weight: .bold))

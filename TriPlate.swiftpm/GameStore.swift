@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// A sticker in the album: the three digits that counted, the time and the car's details.
-/// The full plate number is kept only for rare plates, on this phone, because the pattern is the prize.
+/// The full plate number is for the player alone (Tal, 27 Dec); only rare plates are shown to others.
 struct CarCard: Codable, Identifiable, Equatable {
     var id = UUID()
     var date = Date()
@@ -15,8 +15,10 @@ struct CarCard: Codable, Identifiable, Equatable {
     var model = ""
     var color = ""
     var year: Int?
-    /// The full plate, kept only on rare cards.
+    /// The full plate, on rare cards only: this one is shown to other players.
     var plate: String?
+    /// The full plate of a number found, for the player's own album. Never sent to the board. Older cards have none.
+    var full: String?
     /// Found the easy way, as a pair of digits (15 for 015).
     var pair: Bool?
     /// Found on a yellow car, with its bonus.
@@ -213,6 +215,7 @@ final class GameStore: ObservableObject {
                 card.yellow = yellow ? true : nil
                 saved.points += worth
                 card.number = out.foundNumber
+                card.full = read.digits
                 card.pair = read.countingNumbers.contains(out.foundNumber ?? "") ? nil : true
                 card.points += worth
                 keepCard = true
@@ -244,6 +247,7 @@ final class GameStore: ObservableObject {
                 card.yellow = yellow ? true : nil
                 saved.points += worth
                 card.number = out.foundNumber
+                card.full = read.digits
                 card.pair = read.countingNumbers.contains(out.foundNumber ?? "") ? nil : true
                 card.points += worth
                 card.recovered = true

@@ -142,6 +142,17 @@ final class LogicTests: XCTestCase {
         for n in 5..<100 { XCTAssertEqual(NumberStats.difficulty(n), 1, "\(n)") }
     }
 
+    /// The album keeps the whole plate, for the player alone.
+    func testTheCardKeepsThePlate() {
+        let store = GameStore()
+        store.reset()
+        store.setTarget(6)
+        XCTAssertEqual(store.process(PlateRead(digits: "1648206")).foundNumber, "006")
+        XCTAssertEqual(store.cards.first?.full, "1648206")
+        XCTAssertEqual(store.cards.first?.pair, true)
+        XCTAssertNil(store.cards.first?.plate)
+    }
+
     /// Every badge has an explanation, and the meters say what is missing.
     func testBadges() {
         let store = GameStore()

@@ -14,7 +14,7 @@ This repository holds the iPhone app. It is an early version: progress is kept o
 - **Skip:** the number before your target on three different cars earns one skip, to use now or keep.
 - **Collection:** a progress tab of found numbers and a rare tab with the rare-plate points table. Car details come from the Transport Ministry's open registry on data.gov.il.
 - **Leaderboard:** your nickname, points and weekly race. The global board is not connected yet.
-- **Privacy:** the full plate number is sent to the registry for the lookup and is not kept. To tell cars apart the phone keeps only a one-way fingerprint.
+- **Privacy:** the full plate number is sent to the registry for the lookup and kept only in the player's own album (rare plates are shown to others). To tell cars apart the phone keeps only a one-way fingerprint.
 
 ## Run it on your iPhone
 
