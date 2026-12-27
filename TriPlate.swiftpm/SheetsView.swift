@@ -405,8 +405,8 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             .frame(width: 140)
             Spacer(minLength: 8)
-            skyButton("☀️", on: !dark, name: t("מצב בהיר", "Light mode")) { appearance = "light" }
-            skyButton("🌙", on: dark, name: t("מצב כהה", "Dark mode")) { appearance = "dark" }
+            skyButton("sun.max.fill", on: !dark, name: t("מצב בהיר", "Light mode")) { appearance = "light" }
+            skyButton("moon.fill", on: dark, name: t("מצב כהה", "Dark mode")) { appearance = "dark" }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -414,14 +414,14 @@ struct SettingsView: View {
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
     }
 
-    private func skyButton(_ emoji: String, on: Bool, name: String, action: @escaping () -> Void) -> some View {
+    private func skyButton(_ icon: String, on: Bool, name: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(emoji)
-                .font(.system(size: 18))
-                .opacity(on ? 1 : 0.45)
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(on ? Theme.ink : Theme.muted)
                 .frame(width: 40, height: 34)
-                .background(on ? Theme.plate.opacity(0.2) : Theme.asphalt)
-                .overlay(Rectangle().stroke(on ? Theme.plate : Theme.line, lineWidth: on ? 2 : 1))
+                .background(on ? Theme.plate : Theme.asphalt)
+                .overlay(Rectangle().stroke(on ? Theme.ink : Theme.line, lineWidth: on ? 2 : 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
