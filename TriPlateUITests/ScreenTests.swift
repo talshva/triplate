@@ -52,12 +52,12 @@ final class ScreenTests: XCTestCase {
         return true
     }
 
-    private func read(_ plate: String) {
+    private func read(_ plate: String, button: String = "Read") {
         let field = app.textFields.firstMatch
         guard field.waitForExistence(timeout: 5) else { return XCTFail("no test field") }
         field.tap()
         field.typeText(plate)
-        press("Read")
+        press(button)
     }
 
     func test1_FirstOpening() {
@@ -104,7 +104,7 @@ final class ScreenTests: XCTestCase {
 
         press("Collection"); sleep(1); shot("20 cards")
         for name in ["Wall", "Rare", "Badges"] { press(name); sleep(1); shot("21 \(name)") }
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Week streak'")).firstMatch.tap(); sleep(1); shot("24 badge explained")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Spotter'")).firstMatch.tap(); sleep(1); shot("24 badge explained")
         press("Close"); sleep(1)
         app.swipeDown(); app.swipeDown()
         press("Map"); sleep(1); shot("22 map, why")
@@ -210,7 +210,7 @@ final class ScreenTests: XCTestCase {
             answerSystem()
         }
         shot("50 capture he")
-        read("123-00-801"); sleep(6)
+        read("123-00-801", button: "קריאה"); sleep(6)
         for name in ["אוסף", "טבלה"] {
             press(name); sleep(2); shot("51 \(name)")
             if name == "אוסף" {

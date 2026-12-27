@@ -57,7 +57,7 @@ enum Badges {
         // Only what the player found alone: numbers from friends don't count.
         let finds = store.cards.filter { $0.number != nil && $0.from == nil }
         for step in findSteps {
-            add("finds\(step.count)", .finds, step.icon, step.he, step.en, "\(step.count) מציאות", step.count == 1 ? "1 find" : "\(step.count) finds",
+            add("finds\(step.count)", .finds, step.icon, step.he, step.en, step.count == 1 ? "מציאה אחת" : "\(step.count) מציאות", step.count == 1 ? "1 find" : "\(step.count) finds",
                 step.count == 1000 && store.laps > 0 ? 1000 : min(finds.count, step.count == 1000 ? 999 : finds.count), step.count)
         }
 
