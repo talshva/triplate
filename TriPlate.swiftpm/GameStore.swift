@@ -17,6 +17,8 @@ struct CarCard: Codable, Identifiable, Equatable {
     var year: Int?
     /// The full plate, kept only on rare cards.
     var plate: String?
+    /// Found the easy way, as a pair of digits (15 for 015).
+    var pair: Bool?
     /// Found on a yellow car, with its bonus.
     var yellow: Bool?
     /// Set on the card that completed a lap (999), to the lap number.
@@ -211,6 +213,7 @@ final class GameStore: ObservableObject {
                 card.yellow = yellow ? true : nil
                 saved.points += worth
                 card.number = out.foundNumber
+                card.pair = read.countingNumbers.contains(out.foundNumber ?? "") ? nil : true
                 card.points += worth
                 keepCard = true
                 if saved.target >= 999 {
@@ -241,6 +244,7 @@ final class GameStore: ObservableObject {
                 card.yellow = yellow ? true : nil
                 saved.points += worth
                 card.number = out.foundNumber
+                card.pair = read.countingNumbers.contains(out.foundNumber ?? "") ? nil : true
                 card.points += worth
                 card.recovered = true
                 keepCard = true

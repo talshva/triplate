@@ -58,8 +58,8 @@ struct RulesView: View {
                             text: t("למצוא לוחיות לפי הסדר, מ-000 עד 999. רק צילום חי נחשב, לא תמונות מהגלריה.",
                                     "Find plates in order, from 000 to 999. Only the live camera counts, not photos from the gallery."))
                     InfoBox(title: t("אילו ספרות נספרות", "Which digits count"),
-                            text: t("לוחית ישנה (12-345-67): שלוש הספרות האמצעיות.\nלוחית חדשה (123-45-678): שלוש הראשונות או שלוש האחרונות.\nעד 099, בלוחית חדשה נחשבות גם שתי הספרות האמצעיות: 123-07-801 הוא גם 007.",
-                                    "Old plate (12-345-67): the middle three digits.\nNew plate (123-45-678): the first three or the last three.\nUp to 099, the middle two of a new plate count too: 123-07-801 is also 007."))
+                            text: t("לוחית ישנה (12-345-67): שלוש הספרות האמצעיות.\nלוחית חדשה (123-45-678): שלוש הראשונות או שלוש האחרונות.\nלהתחלה קלה, עד 099 נחשב גם זוג ספרות: 15-482-37 או 123-15-801 הם גם 015.",
+                                    "Old plate (12-345-67): the middle three digits.\nNew plate (123-45-678): the first three or the last three.\nFor an easy start, up to 099 a pair of digits counts too: 15-482-37 or 123-15-801 is also 015."))
                     InfoBox(title: t("נקודות על מציאה", "Points for a find"),
                             text: t("לפי מד הקושי: קל מאוד 50, קל 80, בינוני 100, קשה 150, קשה מאוד 200.\nלוחית נדירה: בפעם הראשונה מכל סוג 50 עד 1,000 נקודות, לפי כמה היא נדירה. בפעם הבאה עשירית מזה.\nמספר על מכונית צהובה: עוד \(GameStore.yellowBonus) נקודות.",
                                     "By the difficulty meter: very easy 50, easy 80, medium 100, hard 150, very hard 200.\nRare plate: the first of each kind 50 to 1,000 points, by how rare it is. Again later, a tenth of that.\nA number on a yellow car: \(GameStore.yellowBonus) more points."))

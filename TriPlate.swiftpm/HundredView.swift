@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Between 099 and 100, once: the easy start is over. A step up, not a punishment: confetti, and the
-/// middle pair of a new plate fades out before the player's eyes.
+/// pairs fade out before the player's eyes.
 struct HundredView: View {
     let done: () -> Void
     @EnvironmentObject private var store: GameStore
@@ -19,14 +19,17 @@ struct HundredView: View {
                     .font(.system(size: 36, weight: .heavy, design: .rounded))
                     .foregroundColor(Theme.plate)
                     .scaleEffect(shown ? 1 : 0.5)
-                PlateView(read: PlateRead(digits: "12345801"), size: 34, highlight: true, pair: pair)
-                Text(t("עכשיו עולים רמה: בלוחית חדשה נחשבות רק שלוש הראשונות או שלוש האחרונות. שתי האמצעיות כבר לא.",
-                       "Now it steps up: on a new plate only the first three or the last three count. The middle two no longer do."))
+                VStack(spacing: 10) {
+                    PlateView(read: PlateRead(digits: "1234567"), size: 32, highlight: true, pair: pair)
+                    PlateView(read: PlateRead(digits: "12345801"), size: 32, highlight: true, pair: pair)
+                }
+                Text(t("עכשיו עולים רמה: רק שלוש ספרות נחשבות. זוג כבר לא.",
+                       "Now it steps up: only three digits count. A pair no longer does."))
                     .font(.headline)
                     .foregroundColor(.white)
                 if store.skipped.contains(where: { $0 < 100 }) {
-                    Text(t("המספרים עד 099 שדילגתם עליהם עדיין נחשבים גם באמצע.",
-                           "Numbers up to 099 that you skipped still count in the middle too."))
+                    Text(t("המספרים עד 099 שדילגתם עליהם עדיין נחשבים גם כזוג.",
+                           "Numbers up to 099 that you skipped still count as a pair too."))
                         .font(.subheadline)
                         .foregroundColor(.white.opacity(0.75))
                 }

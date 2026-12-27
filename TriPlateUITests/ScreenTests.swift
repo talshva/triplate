@@ -80,6 +80,8 @@ final class ScreenTests: XCTestCase {
             if app.buttons["Continue"].exists { app.buttons["Continue"].tap() }
             answerSystem(wait: 2)
         }
+        sleep(1); shot("06 guide 0")
+        sleep(4)  // the easy start slides in by itself
         for page in 1...4 {
             sleep(1); shot("06 guide \(page)")
             press(page < 4 ? "Next" : "Let's go")

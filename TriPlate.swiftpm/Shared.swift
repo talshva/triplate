@@ -47,16 +47,16 @@ struct PlateView: View {
     var boxes = true
     /// The number found on it: only its own group is boxed.
     var number: String? = nil
-    /// How strongly the middle pair of a new plate is marked as counting, 0 to 1.
+    /// How strongly the pairs are marked as counting, 0 to 1.
     var pair: Double = 0
 
     var body: some View {
         let band = size * 0.62
         let found = number.map { read.flags(for: $0) }
         let flags = found?.contains(true) == true ? found! : read.countingFlags
-        let middle = read.digits.count == 8 ? pair : 0
-        func green(_ i: Int) -> Double { highlight && flags[i] ? 1 : (i == 1 ? middle : 0) }
-        func frame(_ i: Int) -> Double { boxes && flags[i] ? 1 : (i == 1 ? middle : 0) }
+        let groups = read.groups
+        func green(_ i: Int) -> Double { highlight && flags[i] ? 1 : (groups[i].count == 2 ? pair : 0) }
+        func frame(_ i: Int) -> Double { boxes && flags[i] ? 1 : (groups[i].count == 2 ? pair : 0) }
         return HStack(spacing: size * 0.08) {
             ForEach(Array(read.groups.enumerated()), id: \.offset) { index, group in
                 if index > 0 {

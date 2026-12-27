@@ -37,6 +37,11 @@ struct CaptureView: View {
 
     private var t: Wording { Wording(he: lang == "he") }
 
+    /// Up to 099 the number also counts as a pair: 015 or 15.
+    private var easy: Bool { store.target < 100 && !store.finished }
+    /// The medal keeps clear of the small plate, which in English is on the right.
+    private var medalLeft: Bool { easy && lang != "he" }
+
     var body: some View {
         ZStack {
             Theme.asphalt.ignoresSafeArea()
@@ -48,44 +53,45 @@ struct CaptureView: View {
                         Text(plateTitle)
                             .font(.subheadline.weight(.semibold))
                             .foregroundColor(Theme.muted)
-                        TargetPlate(text: store.targetLabel, size: 50, skipped: store.skipped, flipped: plateFlipped)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                guard !store.skipped.isEmpty else { return }
-                                plateFlipShown = true
-                                backDemo = false
-                                flipPlate(!plateFlipped)
-                            }
-                            // A small medal beside the plate for each full lap (000 to 999) completed.
-                            .overlay(alignment: .trailing) {
-                                if store.laps > 0 {
-                                    VStack(spacing: 0) {
-                                        Image(systemName: "medal.fill")
-                                            .font(.system(size: 28, weight: .bold))
-                                            .foregroundColor(Color(red: 0.95, green: 0.72, blue: 0.15))
-                                        if store.laps > 1 {
-                                            Text("×\(store.laps)")
-                                                .font(.caption.weight(.heavy))
-                                                .foregroundColor(Theme.chalk)
-                                        }
-                                    }
-                                    .offset(x: 46)
+                        HStack(spacing: 9) {
+                            TargetPlate(text: store.targetLabel, size: 50, skipped: store.skipped, flipped: plateFlipped)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    guard !store.skipped.isEmpty else { return }
+                                    plateFlipShown = true
+                                    backDemo = false
+                                    flipPlate(!plateFlipped)
                                 }
+                                // A small medal beside the plate for each full lap (000 to 999) completed.
+                                .overlay(alignment: medalLeft ? .leading : .trailing) {
+                                    if store.laps > 0 {
+                                        VStack(spacing: 0) {
+                                            Image(systemName: "medal.fill")
+                                                .font(.system(size: 28, weight: .bold))
+                                                .foregroundColor(Color(red: 0.95, green: 0.72, blue: 0.15))
+                                            if store.laps > 1 {
+                                                Text("×\(store.laps)")
+                                                    .font(.caption.weight(.heavy))
+                                                    .foregroundColor(Theme.chalk)
+                                            }
+                                        }
+                                        .offset(x: medalLeft ? -46 : 46)
+                                    }
+                                }
+                                // Left to right, so "trailing" is always the plate's right-hand side.
+                                .environment(\.layoutDirection, .leftToRight)
+                            if easy {
+                                // The easy start: a pair of digits counts too.
+                                Text(t("או", "or"))
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundColor(Theme.muted)
+                                NumberPlate(text: String(store.targetLabel.suffix(2)), size: 25)
                             }
-                            // Left to right, so "trailing" is always the plate's right-hand side.
-                            .environment(\.layoutDirection, .leftToRight)
+                        }
                         Text(t("קיימות במאגר \(NumberStats.carsWith(store.target).formatted()) לוחיות עם המספר הזה · 1:\(NumberStats.oneIn(store.target).formatted())",
                                "\(NumberStats.carsWith(store.target).formatted()) plates have this number · 1:\(NumberStats.oneIn(store.target).formatted())"))
                             .font(.caption2)
                             .foregroundColor(Theme.muted)
-                        if store.target < 100 {
-                            // The easy start: the middle pair of a new plate counts too.
-                            let pair = String(store.targetLabel.suffix(2))
-                            Text(t("נחשב גם \(pair) באמצע לוחית חדשה: \u{2066}123-\(pair)-801\u{2069}",
-                                   "\(pair) in the middle of a new plate counts too: 123-\(pair)-801"))
-                                .font(.caption.weight(.semibold))
-                                .foregroundColor(Theme.accent)
-                        }
                         if !store.finished {
                             HStack(spacing: 10) {
                                 difficultyMeter(t)

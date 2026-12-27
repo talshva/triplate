@@ -23,7 +23,7 @@ struct RemoteStats: Codable {
     let version: String
     let total: Int
     let cars: [Int]
-    /// 000 to 099 with the middle pair of new plates. `cars` keeps the older rule. Missing in older files.
+    /// 000 to 099 with the pairs between the dashes. `cars` keeps the older rule. Missing in older files.
     let early: [Int]?
     let brands: [Brand]
     let topBrand: [Int]

@@ -33,21 +33,23 @@ struct PlateRead: Identifiable, Equatable {
         zip(groups, countingFlags).filter { $0.1 }.map { $0.0 }
     }
 
-    /// The easy start: up to 099 the middle pair of a new plate counts too, so 123-07-801 is also 007.
-    var pairNumber: String? { digits.count == 8 ? "0" + groups[1] : nil }
+    /// The easy start: up to 099 a pair between the dashes counts too, so 15-482-37 and 123-15-801 are also 015.
+    var pairNumbers: [String] { groups.filter { $0.count == 2 }.map { "0" + $0 } }
 
     /// Everything this plate can count for.
-    var allNumbers: [String] { countingNumbers + [pairNumber].compactMap { $0 } }
+    var allNumbers: [String] { countingNumbers + pairNumbers }
 
     /// The groups that carry this number.
     func flags(for number: String) -> [Bool] {
-        zip(groups, countingFlags).map { ($1 && $0 == number) || (digits.count == 8 && $0.count == 2 && "0" + $0 == number) }
+        zip(groups, countingFlags).map { ($1 && $0 == number) || ($0.count == 2 && "0" + $0 == number) }
     }
 
     /// The counting numbers for display, kept left to right ("123 / 434") even inside Hebrew text.
     var shownNumbers: String { shown(countingNumbers) }
-    /// With the middle pair, while it matters.
-    var shownAllNumbers: String { shown(pairNumber.map { [countingNumbers[0], $0, countingNumbers[1]] } ?? countingNumbers) }
+    /// With the pairs, while they matter, in the order of the plate.
+    var shownAllNumbers: String {
+        shown(zip(groups, countingFlags).compactMap { $1 ? $0 : ($0.count == 2 ? "0" + $0 : nil) })
+    }
     private func shown(_ numbers: [String]) -> String {
         "\u{2066}" + numbers.joined(separator: " / ") + "\u{2069}"
     }

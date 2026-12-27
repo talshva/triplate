@@ -100,6 +100,14 @@ struct IntroSheet: View {
     @State private var page = 0
     @State private var shown: Set<Int> = []
     @ObservedObject private var friends = Friends.shared
+    /// The first page's panel has two parts: how plates count, then the easy start.
+    @State private var easySlide = 0
+    @State private var easySeen = false
+
+    private func slideEasy(_ to: Int) {
+        easySeen = true
+        withAnimation(.easeInOut(duration: 0.45)) { easySlide = to }
+    }
 
     var body: some View {
         let t = Wording(he: lang == "he")
@@ -180,7 +188,10 @@ struct IntroSheet: View {
                 .padding(.top, 4)
 
                 Button {
-                    if page < pages.count - 1 { withAnimation { page += 1 } } else { done() }
+                    // Whoever hurries sees the easy start first.
+                    if page == 0 && !easySeen { slideEasy(1) }
+                    else if page < pages.count - 1 { withAnimation { page += 1 } }
+                    else { done() }
                 } label: {
                     Text(page < pages.count - 1 ? t("הבא", "Next") : t("יאללה, מתחילים", "Let's go"))
                         .font(.headline)
@@ -215,6 +226,11 @@ struct IntroSheet: View {
             )
             .transition(.move(edge: .bottom))
         }
+        .task(id: page) {
+            guard page == 0, !easySeen else { return }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            if !Task.isCancelled, page == 0, !easySeen { slideEasy(1) }
+        }
     }
 
     /// Soft plate-yellow shapes in the corners, like road markings.
@@ -237,26 +253,7 @@ struct IntroSheet: View {
         let on = shown.contains(i)
         switch i {
         case 0:
-            VStack(spacing: 12) {
-                VStack(spacing: 4) {
-                    PlateView(read: PlateRead(digits: "1234567"), size: 24, highlight: true)
-                    Text(t("לוחית ישנה: 3 האמצעיות", "Old plate: the middle 3"))
-                        .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
-                }
-                .offset(y: on ? 0 : 30).opacity(on ? 1 : 0)
-                VStack(spacing: 4) {
-                    PlateView(read: PlateRead(digits: "12345601"), size: 24, highlight: true)
-                    Text(t("לוחית חדשה: 3 הראשונות או האחרונות", "New plate: the first or last 3"))
-                        .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
-                }
-                .offset(y: on ? 0 : 50).opacity(on ? 1 : 0)
-                VStack(spacing: 4) {
-                    PlateView(read: PlateRead(digits: "12307801"), size: 24, boxes: false, pair: 1)
-                    Text(t("עד 099 גם 2 האמצעיות: 07 הוא 007", "Up to 099 also the middle 2: 07 is 007"))
-                        .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
-                }
-                .offset(y: on ? 0 : 70).opacity(on ? 1 : 0)
-            }
+            EasyStartPanel(slide: easySlide, on: on) { slideEasy($0) } onward: { withAnimation { page = 1 } }
         case 1:
             ZStack {
                 PlateView(read: PlateRead(digits: "1234321"), size: 26, boxes: false)
@@ -383,6 +380,79 @@ struct RareTierCounts: View {
                 .background(Capsule().fill(Theme.asphalt.opacity(0.6)))
                 .accessibilityLabel(t("\(t(entry.0.he, entry.0.en)): \(counts[entry.0] ?? 0)", "\(entry.0.en): \(counts[entry.0] ?? 0)"))
             }
+        }
+    }
+}
+
+/// The guide's first panel: which digits count, and beside it the easy start. Slides once by itself
+/// after three seconds, or by a swipe inside the panel; the rest of the page stays still.
+private struct EasyStartPanel: View {
+    let slide: Int
+    let on: Bool
+    let move: (Int) -> Void
+    /// A swipe forward from the second part turns the page.
+    let onward: () -> Void
+    @AppStorage("lang") private var lang = "he"
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        return GeometryReader { geo in
+            let width = geo.size.width
+            HStack(spacing: 0) {
+                VStack(spacing: 16) {
+                    example("1234567", t("לוחית ישנה: 3 האמצעיות", "Old plate: the middle 3"))
+                        .offset(y: on ? 0 : 30).opacity(on ? 1 : 0)
+                    example("12345601", t("לוחית חדשה: 3 הראשונות או האחרונות", "New plate: the first or last 3"))
+                        .offset(y: on ? 0 : 50).opacity(on ? 1 : 0)
+                }
+                .frame(width: width, height: geo.size.height)
+                .accessibilityHidden(slide != 0)
+                VStack(spacing: 10) {
+                    VStack(spacing: 2) {
+                        Text(t("להתחלה קלה, עד 099", "For an easy start, up to 099"))
+                            .font(.headline)
+                            .foregroundColor(Theme.chalk)
+                        Text(t("אפשר למצוא גם 15 במקום 015", "you can find 15 instead of 015"))
+                            .font(.subheadline)
+                            .foregroundColor(Theme.chalk.opacity(0.85))
+                    }
+                    PlateView(read: PlateRead(digits: "1548237"), size: 26, highlight: true, number: "015")
+                    PlateView(read: PlateRead(digits: "12315801"), size: 26, highlight: true, number: "015")
+                }
+                .frame(width: width, height: geo.size.height)
+                .accessibilityHidden(slide != 1)
+            }
+            .padding(.bottom, 8)
+            .frame(width: width, alignment: .leading)
+            .offset(x: slide == 0 ? 0 : (lang == "he" ? width : -width))
+            .overlay(alignment: .bottom) {
+                HStack(spacing: 5) {
+                    ForEach(0..<2, id: \.self) { i in
+                        Capsule()
+                            .fill(i == slide ? Theme.plate : Theme.muted.opacity(0.35))
+                            .frame(width: i == slide ? 16 : 6, height: 6)
+                    }
+                }
+                .padding(.bottom, 10)
+            }
+            .contentShape(Rectangle())
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 15).onEnded { drag in
+                    let forward = lang == "he" ? drag.translation.width : -drag.translation.width
+                    guard abs(forward) > 30 else { return }
+                    if forward > 0 { if slide == 0 { move(1) } else { onward() } } else { move(0) }
+                }
+            )
+        }
+        .clipped()
+    }
+
+    private func example(_ digits: String, _ words: String) -> some View {
+        VStack(spacing: 5) {
+            PlateView(read: PlateRead(digits: digits), size: 28, highlight: true)
+            Text(words)
+                .font(.caption.weight(.semibold))
+                .foregroundColor(Theme.muted)
         }
     }
 }

@@ -113,14 +113,20 @@ final class LogicTests: XCTestCase {
         }
     }
 
-    /// Up to 099 the middle pair of a new plate counts too; from 100 on it doesn't.
+    /// Up to 099 a pair between the dashes counts too; from 100 on it doesn't.
     func testTheFirstHundred() {
         let store = GameStore()
         store.reset()
         store.setTarget(7)
         XCTAssertEqual(store.process(PlateRead(digits: "12307801")).foundNumber, "007")
-        XCTAssertNil(store.process(PlateRead(digits: "1230801")).foundNumber, "an old plate has no middle pair")
+        XCTAssertNil(store.process(PlateRead(digits: "1230801")).foundNumber, "08 inside a longer group is not a pair")
         XCTAssertEqual(store.target, 8)
+        XCTAssertEqual(store.process(PlateRead(digits: "0848237")).foundNumber, "008", "the first pair of an old plate")
+        XCTAssertEqual(store.process(PlateRead(digits: "4823709")).foundNumber, "009", "the last pair of an old plate")
+        XCTAssertEqual(store.process(PlateRead(digits: "5501066")).foundNumber, "010")
+        XCTAssertEqual(store.cards.first { $0.number == "009" }?.pair, true)
+        XCTAssertNil(store.cards.first { $0.number == "010" }?.pair, "found the classic way")
+        XCTAssertEqual(Badges.all(for: store).first { $0.id == "classic10" }?.now, 1)
         XCTAssertFalse(store.hundredDue)
         store.setTarget(98)
         store.useSkip()
