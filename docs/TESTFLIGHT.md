@@ -34,7 +34,7 @@ TriPlate הוא משחק ציד לוחיות רישוי: מוצאים לוחיו
 1. צלמו כמה שיותר רכבים אמיתיים: ביום, בלילה, מזווית, מרחוק ובגשם. רכב אמיתי שלא נקרא או נקרא לא נכון? שלחו צילום מסך.
 2. התחברו עם אפל, הוסיפו חבר עם קוד ושלחו לו מספר שחסר לו.
 3. דלגו על מספר, ומצאו אותו אחר כך.
-4. חדש: מפה פרטית של המציאות (באוסף), אביזרים לרכב (בהגדרות), בקשות חברות מדף השחקן, נקודה ירוקה על לוחית נדירה חדשה, וטופס משוב בהגדרות. אפשר לשלוח בו תקלות עם תמונה.
+4. חדש: התחלה קלה (עד 099 גם זוג ספרות נחשב), סיור במסכים, הקפאת תמונה בלחיצה על כפתור המצלמה, משחק גם בלי אינטרנט, מד התקדמות והסבר לכל הישג, ואביזרים חדשים לרכב. משהו נתקע או נראה מוזר? שלחו משוב עם תמונה מההגדרות.
 לא לצלם בזמן נהיגה.
 
 **Beta app description (English)**
@@ -44,5 +44,5 @@ TriPlate is a licence plate hunt: find plates on the street in order, from 000 t
 1. Scan as many real cars as you can: day, night, at an angle, from afar, in the rain. If a real car isn't read or is read wrong, send a screenshot.
 2. Sign in with Apple, add a friend by code and send them a number they need.
 3. Skip a number, then find it later.
-4. New: a private map of your finds (in the Collection), car accessories (in Settings) friend requests from a player's page, a green dot on new rare plates, and a feedback form in Settings that takes a picture.
+4. New: an easy start (up to 099 a pair of digits counts too), a tour of the screens, freezing the picture with the camera button, playing without internet, progress and an explanation for every badge, and new car accessories. Something stuck or odd? Send feedback with a picture from Settings.
 Never scan while driving.
