@@ -193,6 +193,9 @@ struct CaptureView: View {
         .onChange(of: drive.locked) { locked in
             if locked { cam.stop() } else { cam.start() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: CatchUp.checked)) { note in
+            if let plate = note.object as? CatchUp.Checked { offerToFriends(plate.read, plate.info) }
+        }
         .onChange(of: cam.found) { read in
             guard let read = read else { return }
             handle(read)
@@ -279,13 +282,21 @@ struct CaptureView: View {
             case .found(let info):
                 withAnimation { note = nil }
                 count(read, info: info)
+                CatchUp.shared.run()  // the registry answers again
+            case .listed:
+                // No internet, but a real car: it counts now, and its details come later.
+                withAnimation { note = nil }
+                count(read, info: nil)
+                CatchUp.shared.run(after: 4)
             case .notFound:
                 // Real vehicles are sometimes missing from the public data, so don't accuse anyone.
                 show(t("הלוחית לא נמצאה במאגר הממשלתי, אז היא לא נספרת. אם זה רכב אמיתי, ייתכן שהוא עוד לא עודכן שם.",
                        "This plate isn't in the government registry, so it doesn't count. If it's a real vehicle, it may not be there yet."),
                      good: false, seconds: 4)
             default:
-                show(t("אין חיבור למאגר. נסו שוב כשיש אינטרנט.", "Can't reach the registry. Try again when you're online."), good: false)
+                store.keep(read, numbers: store.needed(from: read))
+                show(t("אין חיבור, והלוחית לא ברשימה שבטלפון. שמרנו אותה, ונבדוק כשיהיה אינטרנט.",
+                       "No connection, and this plate isn't on the phone's list. It's saved, and will be checked when you're online."), good: false, seconds: 3.5)
             }
         }
     }
@@ -303,9 +314,11 @@ struct CaptureView: View {
         if let cardID = outcome.cardID {
             Places.shared.note(cardID)
             // The celebration takes over; the camera resumes when it closes.
-            if let info = info { store.attach(info, to: cardID) }
+            if let info = info { store.attach(info, to: cardID) } else { store.wait(for: cardID) }
             return
         }
+        // Without internet nobody knows yet if this is a rare or a veteran car.
+        if info == nil, !outcome.alreadyUsed { store.keep(read, numbers: []) }
         var (text, good) = message(outcome, wanted: wanted, read: read)
         if let hint = PlateLogic.hint(for: read.digits) {
             text += "\n" + (lang == "he" ? hint.he : hint.en)

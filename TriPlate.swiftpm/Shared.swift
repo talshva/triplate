@@ -233,7 +233,8 @@ struct StickerCard: View {
                     .font(.system(size: large ? 46 : 26, weight: .bold))
                     .foregroundColor(Theme.signBlue)
             }
-            Text(card.make.isEmpty ? t("רכב", "Car") : MakeName.display(card.make, model: card.model))
+            Text(card.waiting == true ? t("הפרטים יגיעו כשיהיה חיבור", "Details come when you're online")
+                 : card.make.isEmpty ? t("רכב", "Car") : MakeName.display(card.make, model: card.model))
                 .font(large ? .title3.weight(.heavy) : .subheadline.weight(.bold))
                 .foregroundColor(Theme.ink)
                 .multilineTextAlignment(.center)

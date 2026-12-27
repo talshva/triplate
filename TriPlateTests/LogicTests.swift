@@ -153,6 +153,58 @@ final class LogicTests: XCTestCase {
         XCTAssertNil(store.cards.first?.plate)
     }
 
+    /// The list of plates on the phone, as tools/plate_list.py writes it.
+    func testThePlateList() throws {
+        let list = try XCTUnwrap(PlateList(try XCTUnwrap(Data(base64Encoded: "VFBMMWspNQEHAAAABgAFLUoAAAAJAAAABiJTAAAAEAAAAAcAYwAAACEAAAAHQ4QAAAAiAAAACAGmAAAAjwAAAAhjNQEAAIsAAABjYEABHAz0BABjYBgFo2AUDH4gMBoEZAEA7dABDQAADAIg7V/aGt8HEUgAvqoCAAAAAAAAAAAAADhs7dAxAQAADAIgL/tHNsaOQQQSAB6rAgAAAAAAAAAAAACuDO3QQREAAAwCIB/2z2yO7SACCQAAAAAAAAAAAAAAAAAA8E0VAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMcM7cEhAQAAAAIgpzvdGRYgAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALjqAA=="))))
+        XCTAssertEqual(list.count, 7)
+        for plate in ["1234567", "1234667", "12345801", "99999999", "12345", "750834", "1000000"] { XCTAssertTrue(list.contains(plate), plate) }
+        for plate in ["1234568", "1234767", "12345802", "99999899", "12346", "750835", "1000100", "7654321"] { XCTAssertFalse(list.contains(plate), plate) }
+        XCTAssertNil(PlateList(Data("nonsense, not a list".utf8)))
+        // The real one that comes with the app.
+        let real = try XCTUnwrap(PlateList.current)
+        XCTAssertGreaterThan(real.count, 4_000_000)
+        measure { for n in 0..<50 { _ = real.contains(String(10_000_001 + n * 1_234_567)) } }
+    }
+
+    /// Without internet a find counts at once; its details, and what they are worth, come later.
+    func testAFindWithoutInternet() {
+        let store = GameStore()
+        store.reset()
+        store.setTarget(345)
+        let id = store.process(PlateRead(digits: "4834571")).cardID!
+        store.wait(for: id)
+        XCTAssertEqual(store.target, 346)
+        let before = store.points
+        XCTAssertEqual(store.waitingCards.count, 1)
+        store.fill(id, CarInfo(make: "מיצובישי יפן", model: "LANCER", color: "צהוב", year: 1980))
+        XCTAssertTrue(store.waitingCards.isEmpty)
+        XCTAssertEqual(store.cards.first?.model, "LANCER")
+        XCTAssertEqual(store.cards.first?.rareHe, "רכב ותיק")
+        XCTAssertEqual(store.points, before + GameStore.yellowBonus + 50)
+        XCTAssertEqual(store.cards.first?.points, store.points)
+    }
+
+    /// A plate that isn't on the phone's list is kept, and counts later only for what was needed when it was seen.
+    func testAKeptPlate() {
+        let car = CarInfo(make: "טויוטה יפן", model: "COROLLA", color: "לבן", year: 2021)
+        let store = GameStore()
+        store.reset()
+        store.setTarget(345)
+        let needed = PlateRead(digits: "4834571"), other = PlateRead(digits: "4834671")
+        XCTAssertEqual(store.needed(from: needed), ["345"])
+        XCTAssertEqual(store.needed(from: other), [])
+        store.keep(needed, numbers: store.needed(from: needed))
+        store.keep(other, numbers: store.needed(from: other))
+        XCTAssertEqual(store.kept.count, 2)
+        store.settle(store.kept[0], car)
+        XCTAssertEqual(store.target, 346)
+        XCTAssertEqual(store.cards.first?.model, "COROLLA")
+        // 346 is needed now, but this car was seen before that.
+        store.settle(store.kept[0], car)
+        XCTAssertEqual(store.target, 346)
+        XCTAssertTrue(store.kept.isEmpty)
+    }
+
     /// Every badge has an explanation, and the meters say what is missing.
     func testBadges() {
         let store = GameStore()

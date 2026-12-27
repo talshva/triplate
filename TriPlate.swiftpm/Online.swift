@@ -180,7 +180,8 @@ final class Online: ObservableObject {
         #if canImport(FirebaseAuth)
         guard let uid, CloudSave.shared.ready else { return }
         let key = "sharedRares." + uid
-        let wanted = cards.filter { $0.rareHe != nil }
+        // One still waiting for its car's details goes up once it has them.
+        let wanted = cards.filter { $0.rareHe != nil && $0.waiting != true }
         let wantedIDs = Set(wanted.map { $0.id.uuidString })
         let sent = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
         let wall = Firestore.firestore().collection("players").document(uid).collection("rares")

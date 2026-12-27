@@ -193,6 +193,21 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["המספר הבא"].waitForExistence(timeout: 10))
     }
 
+    /// Without internet a find counts at once, and the card says that the details are on their way.
+    func test9_Offline() {
+        open("offline", lang: "he")
+        for _ in 0..<12 where !app.staticTexts["המספר הבא"].waitForExistence(timeout: 2) {
+            if app.buttons["המשך"].exists { app.buttons["המשך"].tap() }
+            answerSystem()
+        }
+        read("12-000-67", button: "קריאה"); sleep(2); shot("95 offline find")
+        XCTAssertTrue(app.staticTexts["הפרטים יגיעו כשיהיה חיבור"].exists, "the find didn't count")
+        sleep(5)
+        read("12-001-67", button: "קריאה"); sleep(8); shot("96 offline, the next one")
+        press("אוסף"); sleep(1); shot("97 offline cards")
+        XCTAssertFalse(app.staticTexts["כרטיס אחד"].exists)
+    }
+
     /// From 099 to 100: found in the middle pair, on a yellow car; then the step up and its accessory.
     func test8_Hundred() {
         open("hundred", lang: "he")

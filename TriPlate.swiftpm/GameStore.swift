@@ -21,6 +21,8 @@ struct CarCard: Codable, Identifiable, Equatable {
     var full: String?
     /// Found the easy way, as a pair of digits (15 for 015).
     var pair: Bool?
+    /// Counted without internet: the car's details are still to come.
+    var waiting: Bool?
     /// Found on a yellow car, with its bonus.
     var yellow: Bool?
     /// Set on the card that completed a lap (999), to the lap number.
@@ -42,6 +44,15 @@ struct SentNumber: Codable, Equatable, Identifiable {
     let car: String
     /// The car had already counted for the sender, so it earns no points.
     var free: Bool?
+}
+
+/// A plate read without internet, to be checked later.
+struct KeptPlate: Codable, Equatable {
+    let digits: String
+    let date: Date
+    /// The numbers it could count for at that moment, when it isn't on the phone's own list. Empty when only the car itself
+    /// is still of interest (a rare or veteran one).
+    let numbers: [String]
 }
 
 /// What one scan did to the game.
@@ -102,6 +113,8 @@ final class GameStore: ObservableObject {
         var friends: Int?
         /// Five different cars showed the same number while the next one was being hunted.
         var badLuck: Bool?
+        /// Plates read without internet, waiting for the registry.
+        var kept: [KeptPlate]?
     }
 
     @Published private(set) var saved: Saved
@@ -176,9 +189,8 @@ final class GameStore: ObservableObject {
         return hash.prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Only for plates the registry knows; any other plate never gets here.
-    func process(_ read: PlateRead, year: Int? = nil, info: CarInfo? = nil) -> ScanOutcome {
-        var out = ScanOutcome()
+    /// The best rare kind of a plate and its car.
+    static func rarity(of read: PlateRead, year: Int?, info: CarInfo?) -> Rarity? {
         // The plate's own pattern, or a veteran car (30+ years, from the registry), whichever is rarer.
         var rarity = read.rarity
         if PlateLogic.isVeteran(year: year), let veteran = PlateLogic.veteranRarity {
@@ -196,10 +208,28 @@ final class GameStore: ObservableObject {
         if let kind = PlateLogic.rareCarKinds(few).first, kind.points > (rarity?.points ?? 0) {
             rarity = Rarity(points: kind.points, oneIn: kind.oneIn, he: kind.he, en: kind.en)
         }
+        return rarity
+    }
+
+    /// Whether a rare kind is the player's first. For rare cars, the first of each make or model is a first.
+    private func isFirst(_ rare: Rarity, _ few: RemoteStats.RareCar?, besides card: UUID? = nil) -> Bool {
+        let isCar = PlateLogic.isCarKind(rare.he)
+        return !cards.contains {
+            $0.id != card && $0.rareHe == rare.he && (!isCar || RemoteStats.rareCar(make: $0.make, model: $0.model)?.he == few?.he)
+        }
+    }
+
+    /// Only for plates the registry knows (or the phone's own list); any other plate never gets here.
+    /// A plate checked later gives the moment it was seen, and only the numbers it could count for then.
+    func process(_ read: PlateRead, year: Int? = nil, info: CarInfo? = nil, seen: Date? = nil, only: [String]? = nil) -> ScanOutcome {
+        var out = ScanOutcome()
+        let few = info.flatMap { RemoteStats.rareCar(make: $0.make, model: $0.model) }
+        let rarity = GameStore.rarity(of: read, year: year, info: info)
         let car = fingerprint(read.digits)
-        let numbers = read.allNumbers
+        let numbers = read.allNumbers.filter { only?.contains($0) ?? true }
         let yellow = info?.isYellow == true
         var card = CarCard()
+        if let seen { card.date = seen }
         var keepCard = false
 
         let previous: Int? = saved.target > 0 ? saved.target - 1 : ((saved.laps ?? 0) > 0 ? 999 : nil)
@@ -265,12 +295,9 @@ final class GameStore: ObservableObject {
         if let rare = rarity {
             out.rarity = rare
             if !saved.scoredCars.contains(car) {
-                saved.scoredCars.append(car)
-                // For rare cars, the first of each make or model is a first.
-                let isCar = PlateLogic.isCarKind(rare.he)
-                let first = !cards.contains {
-                    $0.rareHe == rare.he && (!isCar || RemoteStats.rareCar(make: $0.make, model: $0.model)?.he == few?.he)
-                }
+                // Without its details the car may still turn out to be a rare one: only a real prize uses it up.
+                if rare.collectible || info != nil { saved.scoredCars.append(car) }
+                let first = isFirst(rare, few)
                 let worth = rare.award(first: first)
                 saved.points += worth
                 out.rarePoints = worth
@@ -442,6 +469,73 @@ final class GameStore: ObservableObject {
         saved.cards[index].color = info.color
         saved.cards[index].year = info.year
         save()
+    }
+
+    // MARK: Without internet
+
+    /// Cards that counted and still wait for the car's details.
+    var waitingCards: [CarCard] { saved.cards.filter { $0.waiting == true } }
+    var kept: [KeptPlate] { saved.kept ?? [] }
+
+    func wait(for cardID: UUID) {
+        guard let index = saved.cards.firstIndex(where: { $0.id == cardID }) else { return }
+        saved.cards[index].waiting = true
+        save()
+    }
+
+    /// The numbers a plate could count for right now.
+    func needed(from read: PlateRead) -> [String] {
+        guard !alreadyCounted(read) else { return [] }
+        let open = Set((finished ? [] : [saved.target]) + skipped).map { GameStore.label($0) }
+        return read.allNumbers.filter { open.contains($0) }
+    }
+
+    func keep(_ read: PlateRead, numbers: [String]) {
+        var list = kept.filter { $0.digits != read.digits }
+        list.append(KeptPlate(digits: read.digits, date: Date(), numbers: numbers))
+        saved.kept = Array(list.suffix(150))
+        save()
+    }
+
+    /// The details arrived: they go on the card, with the bonuses they bring. nil: the registry doesn't have it after all;
+    /// the card stays, because the find was honest.
+    func fill(_ cardID: UUID, _ info: CarInfo?) {
+        guard let index = saved.cards.firstIndex(where: { $0.id == cardID }) else { return }
+        saved.cards[index].waiting = nil
+        guard let info else { save(); return }
+        attach(info, to: cardID)
+        var card = saved.cards[index]
+        guard card.from == nil, let digits = card.full ?? card.plate else { return }
+        let before = card.points
+        let base = card.number.flatMap { Int($0) }.map { GameStore.findPoints($0) } ?? 0
+        let forPattern = card.rareHe == nil ? 0 : max(0, before - base - (card.lap != nil ? GameStore.lapBonus : 0))
+        if card.number != nil, info.isYellow, card.yellow != true {
+            card.yellow = true
+            card.points += GameStore.yellowBonus
+        }
+        let read = PlateRead(digits: digits)
+        let few = RemoteStats.rareCar(make: info.make, model: info.model)
+        if let rare = GameStore.rarity(of: read, year: info.year, info: info), rare.collectible, rare.he != card.rareHe {
+            // A better kind than the plate's own pattern replaces it; only the difference is added.
+            card.points += max(0, rare.award(first: isFirst(rare, few, besides: cardID)) - forPattern)
+            card.rareHe = rare.he
+            card.rareEn = rare.en
+            card.plate = digits
+            let car = fingerprint(digits)
+            if !saved.scoredCars.contains(car) { saved.scoredCars.append(car) }
+        }
+        saved.points += card.points - before
+        saved.cards[index] = card
+        save()
+    }
+
+    /// A kept plate was checked: a real one counts as it would have then, if its number is still needed.
+    func settle(_ item: KeptPlate, _ info: CarInfo?) {
+        saved.kept = kept.filter { $0 != item }
+        save()
+        guard let info else { return }
+        let out = process(PlateRead(digits: item.digits), year: info.year, info: info, seen: item.date, only: item.numbers)
+        if let id = out.cardID { attach(info, to: id) }
     }
 
     func useSkip() {

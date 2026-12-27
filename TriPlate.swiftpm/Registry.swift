@@ -12,6 +12,8 @@ enum CarState: Equatable {
     case loading
     case found(CarInfo)
     case notFound
+    /// On the phone's own list, but the registry can't be reached: a real car, details later.
+    case listed
     case failed
 }
 
@@ -27,10 +29,42 @@ enum Registry {
     ]
     private static let answers = RegistryAnswers()
 
+    /// For a plate just read. A plate on the phone's own list never waits long: without an answer in two seconds it counts,
+    /// and its details come later.
     static func lookup(_ digits: String) async -> CarState {
+        guard PlateList.knows(digits) else { return await ask(digits) }
+        guard Connection.online else { return .listed }
+        let first = await withCheckedContinuation { (reply: CheckedContinuation<CarState, Never>) in
+            let once = Once(reply)
+            Task { once.answer(await ask(digits)) }
+            Task {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                once.answer(.listed)
+            }
+        }
+        if case .failed = first { return .listed }
+        return first
+    }
+
+    /// The registry itself, however long it takes.
+    static func ask(_ digits: String) async -> CarState {
         // Test lab (developer mode only): a forced answer instead of the real registry.
         if let forced = DevLab.forcedLookup() { return forced }
         return await answers.answer(digits)
+    }
+
+    /// The first of two answers wins.
+    private final class Once: @unchecked Sendable {
+        private var reply: CheckedContinuation<CarState, Never>?
+        private let lock = NSLock()
+        init(_ reply: CheckedContinuation<CarState, Never>) { self.reply = reply }
+        func answer(_ state: CarState) {
+            lock.lock()
+            let waiting = reply
+            reply = nil
+            lock.unlock()
+            waiting?.resume(returning: state)
+        }
     }
 
     /// Asks ahead, while the camera is still making sure of the number.
