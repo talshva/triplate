@@ -149,17 +149,19 @@ struct LeaderboardView: View {
                 .frame(width: 34, height: 34)
                 .background(top3 ? Theme.plate : Theme.line)
             VStack(alignment: .leading, spacing: 3) {
-                Text(row.nickname)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundColor(Theme.chalk)
-                    .lineLimit(1)
+                // The medals sit by the name, where there is room: opened, a long name gives way and the row keeps its width.
+                HStack(spacing: 8) {
+                    Text(row.nickname)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(Theme.chalk)
+                        .lineLimit(1)
+                    LapMedals(laps: row.laps, shown: medal == row.id) {
+                        withAnimation(.easeInOut(duration: 0.15)) { medal = medal == row.id ? nil : row.id }
+                    }
+                }
                 RareTierCounts(cards: [], given: row.tierCounts)
             }
-            Spacer()
-            // The number stays at the edge in every row; the medals come before it.
-            LapMedals(laps: row.laps, shown: medal == row.id) {
-                withAnimation(.easeInOut(duration: 0.15)) { medal = medal == row.id ? nil : row.id }
-            }
+            Spacer(minLength: 0)
             VStack(spacing: 3) {
                 Text(GameStore.label(min(row.target, 999)))
                     .font(.system(size: 18, weight: .heavy, design: .rounded))
@@ -213,9 +215,11 @@ private struct LapMedals: View {
             .lineLimit(1)
             .fixedSize()
             .foregroundColor(Theme.accent)
-            .padding(.vertical, 6)
+            // A finger needs more room than the line has.
+            .padding(8)
             .contentShape(Rectangle())
             .modifier(OptionalTap(action: tap))
+            .padding(-8)
         }
     }
 }
