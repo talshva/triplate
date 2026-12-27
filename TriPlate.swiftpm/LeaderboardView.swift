@@ -29,6 +29,20 @@ struct LeaderboardView: View {
                         Text(friends.requests.isEmpty ? t("חברים", "Friends") : t("חברים (\(friends.requests.count))", "Friends (\(friends.requests.count))")).tag(2)
                     }
                     .pickerStyle(.segmented)
+                    // The same red dot as on the tab, on "Friends", the last of the three equal parts.
+                    .overlay {
+                        if !friends.requests.isEmpty {
+                            HStack(spacing: 0) {
+                                ForEach(0..<3, id: \.self) { part in
+                                    Color.clear.overlay(alignment: .topTrailing) {
+                                        if part == 2 { Circle().fill(Color.red).frame(width: 9, height: 9).padding(5) }
+                                    }
+                                }
+                            }
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                        }
+                    }
                     .tourSpot(.boardTabs)
 
                     if section == 0 {
