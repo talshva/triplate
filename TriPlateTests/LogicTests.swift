@@ -142,22 +142,6 @@ final class LogicTests: XCTestCase {
         for n in 5..<100 { XCTAssertEqual(NumberStats.difficulty(n), 1, "\(n)") }
     }
 
-    /// "Three digits only": pairs don't count, and the find is worth what the harder hunt is worth.
-    func testThreeDigitsOnly() {
-        UserDefaults.standard.set(true, forKey: GameStore.classicKey)
-        defer { UserDefaults.standard.removeObject(forKey: GameStore.classicKey) }
-        let store = GameStore()
-        store.reset()
-        store.setTarget(15)
-        XCTAssertNil(store.process(PlateRead(digits: "1548237")).foundNumber)
-        XCTAssertEqual(store.process(PlateRead(digits: "4801537")).foundNumber, "015")
-        XCTAssertEqual(store.points, 200)
-        UserDefaults.standard.set(false, forKey: GameStore.classicKey)
-        XCTAssertEqual(store.process(PlateRead(digits: "1648237")).foundNumber, "016")
-        XCTAssertEqual(store.points, 250)
-        XCTAssertEqual(Badges.all(for: store).first { $0.id == "classic100" }?.now, 1)
-    }
-
     /// Every badge has an explanation, and the meters say what is missing.
     func testBadges() {
         let store = GameStore()

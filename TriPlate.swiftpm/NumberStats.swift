@@ -11,11 +11,7 @@ enum NumberStats {
     static var total: Int { RemoteStats.current?.total ?? builtInTotal }
 
     /// Vehicles per number, 000 to 999.
-    static var cars: [Int] {
-        let three = RemoteStats.current?.cars ?? builtInCars
-        // Whoever plays with three digits only gets the odds, and the points, of the harder hunt.
-        return GameStore.classicOnly ? three : early + three.dropFirst(100)
-    }
+    static var cars: [Int] { early + (RemoteStats.current?.cars ?? builtInCars).dropFirst(100) }
 
     /// 000 to 099: these also count as a pair between the dashes (15-482-37 is 015).
     private static var early: [Int] { RemoteStats.current?.early ?? builtInEarly }

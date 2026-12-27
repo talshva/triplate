@@ -187,7 +187,6 @@ New install: after the terms one screen explains camera and motion; one tap brin
 | First hundred | While hunting 000-099 the target shows "015 או 15". A pair between the dashes counts: 15-482-37, 48-237-15, 123-15-801. 12-154-67 does not. On a friend's number too |
 | Guide, first page | The middle panel slides to "להתחלה קלה" after 3 seconds or by a swipe inside it; "הבא" before that slides it first |
 | Badge progress | Collection → הישגים: "כמעט שם" shows the three closest with what is missing; every unearned badge has a meter (boxes up to 10). Streaks show the current run, "in a day" shows today. Tap a badge: a short explanation |
-| Three digits only | Settings → "רק שלוש ספרות": "או 15" goes away, a pair no longer counts, the odds and points are those of the old rule. Off again: as before |
 | Classic badges | "הדרך הקלאסית": 10 numbers up to 099 found as three digits; "שומרי המסורת": 51; "המאה הקלאסית": all 100, gives the gold plate. Pairs and gifts don't count |
 | Passing 099 | Test lab → target 99, then read 123-99-801: card, then "המאה הראשונה מאחוריכם!" with the pairs fading, then the racing flag joins the car. From 100 a pair no longer counts, except for a skipped number up to 099 |
 | Yellow car | Test lab → "ותיק צהוב", find a number: the card says "מכונית צהובה · +50" |
