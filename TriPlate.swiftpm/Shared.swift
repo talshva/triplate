@@ -190,6 +190,8 @@ struct StickerCard: View {
     /// Another player's card: its photo comes from the board, and it shows no date.
     var shared = false
     var sharedPhoto: UIImage? = nil
+    /// A tap on the blue rare line opens that kind, as in the Rare tab.
+    var opensKind = false
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
@@ -260,7 +262,9 @@ struct StickerCard: View {
                     .foregroundColor(Theme.ink)
                     .multilineTextAlignment(.center)
             }
-            if let rare = rare {
+            if opensKind, let name = card.rareHe, let rare {
+                KindLink(name: name, title: rare, large: large)
+            } else if let rare = rare {
                 Text(rare)
                     .font((large ? Font.subheadline : Font.caption).weight(.bold))
                     .foregroundColor(Theme.chalk)

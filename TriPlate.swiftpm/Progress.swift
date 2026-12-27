@@ -301,7 +301,7 @@ struct WallView: View {
         .sheet(item: $open) { card in
             ZStack {
                 Theme.asphalt.ignoresSafeArea()
-                StickerCard(card: card, large: true)
+                StickerCard(card: card, large: true, opensKind: true)
                     .padding(30)
             }
             .presentationDetents([.medium, .large])

@@ -100,7 +100,7 @@ struct CollectionView: View {
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                     ForEach(slots) { slot in
-                        if let card = slot.card { StickerCard(card: card) } else { missing(slot.number, t) }
+                        if let card = slot.card { StickerCard(card: card, opensKind: true) } else { missing(slot.number, t) }
                     }
                 }
             }
@@ -207,6 +207,13 @@ struct RareShelf: View {
         return byKind
     }
 
+    /// One kind with its cards, for a tap on a card's blue line.
+    static func pile(of name: String, in cards: [CarCard]) -> Pile {
+        let kind = PlateLogic.kinds.first { $0.he == name }
+        let own = byKind(cards.filter { $0.rareHe != nil })[name] ?? []
+        return Pile(id: name, kind: kind, he: name, en: kind?.en ?? own.first?.rareEn ?? name, cards: own)
+    }
+
     private var piles: [Pile] {
         let byKind = RareShelf.byKind(cards)
         var out = PlateLogic.kinds.filter { $0.points >= 20 || $0.he == "רכב ותיק" }.map { kind in
@@ -280,6 +287,40 @@ struct RareShelf: View {
                 }
             }
         }
+        .sheet(item: $open) { pile in
+            RarePileDetail(pile: pile)
+                .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
+        }
+    }
+}
+
+/// The blue rare line of a card, as a button to its kind: the rule, the odds and every plate found.
+struct KindLink: View {
+    let name: String
+    let title: String
+    let large: Bool
+    @EnvironmentObject private var store: GameStore
+    @AppStorage("lang") private var lang = "he"
+    @State private var open: RareShelf.Pile?
+
+    var body: some View {
+        Button {
+            let pile = RareShelf.pile(of: name, in: store.cards)
+            RareSeen.shared.read(pile.cards)
+            open = pile
+        } label: {
+            HStack(spacing: 5) {
+                Text(title)
+                Image(systemName: "chevron.forward").font(.system(size: large ? 12 : 9, weight: .heavy))
+            }
+            .font((large ? Font.subheadline : Font.caption).weight(.bold))
+            .foregroundColor(Theme.chalk)
+            .padding(.horizontal, 8)
+            .padding(.vertical, large ? 5 : 4)
+            .background(Theme.signBlue)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
         .sheet(item: $open) { pile in
             RarePileDetail(pile: pile)
                 .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
