@@ -72,7 +72,7 @@ jobs:
         run: |
           code=0
           xcodebuild test-without-building -project TriPlate.xcodeproj -scheme TriPlateTests -destination "id=$SIM" \
-            -derivedDataPath dd -clonedSourcePackagesDirPath packages -only-testing:TriPlateUITests${ONLY:+/ScreenTests/$ONLY} -resultBundlePath screens.xcresult > screens.log 2>&1 || code=$?
+            -derivedDataPath dd -clonedSourcePackagesDirPath packages $([ -n "$ONLY" ] || echo -only-testing:TriPlateUITests) $(for t in $ONLY; do echo "-only-testing:TriPlateUITests/ScreenTests/$t"; done) -resultBundlePath screens.xcresult > screens.log 2>&1 || code=$?
           grep -E "error:|Test Case.*(passed|failed)|TEST" screens.log | sort -u | head -60 || true
           mkdir -p pictures && xcrun xcresulttool export attachments --path screens.xcresult --output-path pictures || true
           exit $code
