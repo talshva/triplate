@@ -250,15 +250,7 @@ struct SettingsView: View {
                             dismiss()
                         } label: {
                             row(t("התחברות", "Sign in"), icon: "person.crop.circle")
-                        } else if online.available {
-                        // The first screen, where signing in is one tap.
-                        Button {
-                            welcomeDone = false
-                            dismiss()
-                        } label: {
-                            row(t("התחברות", "Sign in"), icon: "person.crop.circle")
                         }
-                    }
                     }
 
                     Button(action: { confirmReset = true }) {
