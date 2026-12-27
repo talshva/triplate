@@ -163,6 +163,8 @@ struct LeaderboardView: View {
                         withAnimation(.easeInOut(duration: 0.15)) { medal = medal == row.id ? nil : row.id }
                     }
                 }
+                // One height for every row: with a medal, with its words, or with neither.
+                .frame(height: 22)
                 RareTierCounts(cards: [], given: row.tierCounts)
             }
             Spacer(minLength: 0)
