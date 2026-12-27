@@ -83,7 +83,8 @@ final class ScreenTests: XCTestCase {
         sleep(1); shot("06 guide 0")
         sleep(4)  // the easy start slides in by itself
         sleep(1); shot("06 guide 1"); press("Next")
-        sleep(1); shot("06 guide 2"); press("Let's play")
+        sleep(1); shot("06 guide 2"); press("Next")
+        sleep(1); shot("06 guide 3"); press("Let's play")
         // The tour: the page as it is, then dark, then "Continue"; a tap anywhere goes on.
         usleep(400_000); shot("08 tour, before the dark")
         XCTAssertTrue(app.buttons["Skip the tour"].waitForExistence(timeout: 5), "no tour")
@@ -238,6 +239,7 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["אפשר למצוא גם 15 במקום 015"].isHittable, "the easy start isn't on the screen")
         app.swipeRight(); sleep(1); shot("57 guide he, album")
         XCTAssertTrue(app.staticTexts["כל מציאה נכנסת לאוסף"].isHittable, "the second page isn't on the screen")
+        press("הבא"); sleep(1); shot("57 guide he, friends")
         press("בוא נשחק")
         for step in 1...4 {
             XCTAssertTrue(app.buttons["המשך"].waitForExistence(timeout: 8), "step \(step) has no Continue")
