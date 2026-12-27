@@ -260,8 +260,8 @@ struct CaptureView: View {
                 count(read, info: info)
             case .notFound:
                 // Real vehicles are sometimes missing from the public data, so don't accuse anyone.
-                show(t("\(read.shownNumbers) · לא מצאנו את המספר במאגר הממשלתי, אז הוא לא נספר. אם זה רכב אמיתי, ייתכן שהוא עוד לא עודכן במאגר.",
-                       "\(read.shownNumbers) · We couldn't find this number in the government registry, so it doesn't count. If it's a real vehicle, the registry may not have it yet."),
+                show(t("\(read.shownPlate) · לא מצאנו את הלוחית במאגר הממשלתי, אז היא לא נספרת. אם זה רכב אמיתי, ייתכן שהוא עוד לא עודכן במאגר.",
+                       "\(read.shownPlate) · We couldn't find this plate in the government registry, so it doesn't count. If it's a real vehicle, the registry may not have it yet."),
                      good: false, seconds: 4)
             default:
                 show(t("אין חיבור למאגר. נסו שוב כשיש אינטרנט.", "Can't reach the registry. Try again when you're online."), good: false)

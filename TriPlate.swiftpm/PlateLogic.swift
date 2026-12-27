@@ -50,6 +50,8 @@ struct PlateRead: Identifiable, Equatable {
     var shownAllNumbers: String {
         shown(zip(groups, countingFlags).compactMap { $1 ? $0 : ($0.count == 2 ? "0" + $0 : nil) })
     }
+    /// The whole plate, "16-002-06".
+    var shownPlate: String { "\u{2066}" + groups.joined(separator: "-") + "\u{2069}" }
     private func shown(_ numbers: [String]) -> String {
         "\u{2066}" + numbers.joined(separator: " / ") + "\u{2069}"
     }
