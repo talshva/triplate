@@ -197,8 +197,8 @@ struct CaptureView: View {
         .onChange(of: store.celebration) { id in
             if id == nil { cam.resume() }
         }
-        .confirmationDialog(t("לדלג על \(store.targetLabel)?", "Skip \(store.targetLabel)?"),
-                            isPresented: $confirmSkip, titleVisibility: .visible) {
+        // An alert, in the middle of the screen: a confirmation dialog hangs at the bottom, far from the skip button.
+        .alert(t("לדלג על \(store.targetLabel)?", "Skip \(store.targetLabel)?"), isPresented: $confirmSkip) {
             Button(t("דלגו", "Skip it")) {
                 let skipped = store.targetLabel
                 store.useSkip()
