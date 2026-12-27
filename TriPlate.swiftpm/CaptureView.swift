@@ -260,8 +260,8 @@ struct CaptureView: View {
                 count(read, info: info)
             case .notFound:
                 // Real vehicles are sometimes missing from the public data, so don't accuse anyone.
-                show(t("\(read.shownPlate) · לא מצאנו את הלוחית במאגר הממשלתי, אז היא לא נספרת. אם זה רכב אמיתי, ייתכן שהוא עוד לא עודכן במאגר.",
-                       "\(read.shownPlate) · We couldn't find this plate in the government registry, so it doesn't count. If it's a real vehicle, the registry may not have it yet."),
+                show(t("הלוחית לא נמצאה במאגר הממשלתי, אז היא לא נספרת. אם זה רכב אמיתי, ייתכן שהוא עוד לא עודכן שם.",
+                       "This plate isn't in the government registry, so it doesn't count. If it's a real vehicle, it may not be there yet."),
                      good: false, seconds: 4)
             default:
                 show(t("אין חיבור למאגר. נסו שוב כשיש אינטרנט.", "Can't reach the registry. Try again when you're online."), good: false)
@@ -380,9 +380,8 @@ struct CaptureView: View {
                 ? (t(rare.he, rare.en), true)
                 : (t("\(rare.he) · כבר קיבלתם עליה נקודות", "\(rare.en) · already scored"), false)
         }
-        let seen = store.target < 100 || store.skipped.contains { $0 < 100 } ? read.shownAllNumbers : read.shownNumbers
-        return store.finished ? (t("נקרא: \(seen)", "Read: \(seen)"), false)
-                              : (t("\(seen) · לא \(wanted)", "\(seen) · not \(wanted)"), false)
+        return store.finished ? (t("הלוחית נקראה", "Plate read"), false)
+                              : (t("זה לא המספר שלכם", "Not your number"), false)
     }
 
     private var cameraBox: some View {

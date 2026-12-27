@@ -44,18 +44,6 @@ struct PlateRead: Identifiable, Equatable {
         zip(groups, countingFlags).map { ($1 && $0 == number) || ($0.count == 2 && "0" + $0 == number) }
     }
 
-    /// The counting numbers for display, kept left to right ("123 / 434") even inside Hebrew text.
-    var shownNumbers: String { shown(countingNumbers) }
-    /// With the pairs, while they matter, in the order of the plate.
-    var shownAllNumbers: String {
-        shown(zip(groups, countingFlags).compactMap { $1 ? $0 : ($0.count == 2 ? "0" + $0 : nil) })
-    }
-    /// The whole plate, "16-002-06".
-    var shownPlate: String { "\u{2066}" + groups.joined(separator: "-") + "\u{2069}" }
-    private func shown(_ numbers: [String]) -> String {
-        "\u{2066}" + numbers.joined(separator: " / ") + "\u{2069}"
-    }
-
     var rarity: Rarity? { PlateLogic.rarity(of: digits) }
 }
 
