@@ -153,7 +153,7 @@ struct DevLabSection: View {
             HStack {
                 labButton(t("איפוס", "Reset")) { control { $0.reset = ISO8601DateFormatter().string(from: Date()); labReset = $0.reset ?? "" } }
                 labButton(t("ביטול איפוס", "Undo it")) { control { $0.reset = labReset; $0.restore = labReset } }
-                labButton(t("חישוב נקודות", "Recount")) { control { $0.points = (store.saved.counted ?? 0) + 1 } }
+                labButton(t("באג ותיקון", "Bug, fixed")) { store.devGiveTooMuch(); control { $0.points = (store.saved.counted ?? 0) + 1 } }
                 labButton(t("חובת עדכון", "Must update")) { control { $0.minBuild = Control.build + 1 } }
             }
             #endif

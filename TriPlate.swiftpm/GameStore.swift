@@ -606,6 +606,14 @@ final class GameStore: ObservableObject {
         save()
     }
 
+    /// Test lab: as if a bug had given 7,000 points too many on the last card, for the recount to take back.
+    func devGiveTooMuch() {
+        guard !saved.cards.isEmpty else { return }
+        saved.cards[0].points += 7_000
+        saved.points += 7_000
+        save()
+    }
+
     /// Test lab: as if the next `count` numbers had been found in order. With `oneADay`, one find
     /// per day ending today, to test streaks. The cards have no car details.
     func devAddFinds(_ count: Int, oneADay: Bool = false) {
