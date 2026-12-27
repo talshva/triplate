@@ -16,7 +16,8 @@ struct RootView: View {
     /// The tour of the tabs, while it runs.
     @State private var tourStep: Int?
     @State private var tourDark = false
-    @State private var tourReady = false
+    /// The step on another tab that comes next, while that tab's button is lit.
+    @State private var tourHeading: Int?
     /// The opening screen always shows the best car unlocked so far.
     @AppStorage("carStyle") private var carStyle = "truck"
     /// A car just unlocked, shown with its own animation after the find card.
@@ -63,15 +64,21 @@ struct RootView: View {
                 }
                 .tint(Theme.plate)
                 .overlay {
-                    if let tourStep, tourDark { TourShade(step: tourStep).transition(.opacity) }
+                    if let tourStep, tourDark { TourShade(step: tourStep, hole: tourHeading == nil).transition(.opacity) }
                 }
                 .overlay(alignment: .bottom) {
-                    GlassTabBar(tab: $tab, ringed: tourStep != nil && tourDark)
+                    GlassTabBar(tab: $tab, ring: tourHeading.map { Tour.steps[$0].tab } ?? (tourStep != nil && tourDark ? tab : nil),
+                                called: tourHeading != nil)
                 }
                 .overlay {
                     if let tourStep {
-                        TourCard(step: tourStep, dark: tourDark, ready: tourReady, next: nextStep, back: previousStep, end: finishCoach)
+                        TourCard(step: tourStep, dark: tourDark && tourHeading == nil, next: nextStep, back: previousStep, end: finishCoach)
                             .task(id: tourStep) { await playStep() }
+                            .task(id: tourHeading) {
+                                guard let heading = tourHeading else { return }
+                                try? await Task.sleep(nanoseconds: 800_000_000)
+                                if !Task.isCancelled { arrive(at: heading) }
+                            }
                             .transition(.opacity)
                     } else if !introSeen {
                         IntroSheet(done: startTour)
@@ -161,44 +168,42 @@ struct RootView: View {
     private func startTour() {
         tab = 0
         tourDark = false
-        tourReady = false
+        tourHeading = nil
         withAnimation(.easeInOut(duration: 0.3)) { tourStep = 0 }
     }
 
-    /// Each step: a moment to see the page, then the dark and the words, then the arrow.
+    /// Each tab: a short look at the page, then the dark and the words. Taps never wait for any of it.
     private func playStep() async {
-        guard tourStep != nil else { return }
-        if !tourDark {
-            try? await Task.sleep(nanoseconds: 1_100_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: 0.45)) { tourDark = true }
-        }
-        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        guard tourStep != nil, !tourDark else { return }
+        try? await Task.sleep(nanoseconds: 400_000_000)
         guard !Task.isCancelled else { return }
-        withAnimation(.easeInOut(duration: 0.25)) { tourReady = true }
+        withAnimation(.easeOut(duration: 0.2)) { tourDark = true }
     }
 
     private func nextStep() {
-        guard let step = tourStep, tourReady else { return }
+        if let heading = tourHeading { arrive(at: heading); return }
+        guard let step = tourStep else { return }
         if step < Tour.steps.count - 1 { go(to: step + 1) } else { finishCoach() }
     }
 
     private func previousStep() {
-        guard let step = tourStep, tourReady, step > 0 else { return }
+        guard tourHeading == nil, let step = tourStep, step > 0 else { return }
         go(to: step - 1)
     }
 
     private func go(to step: Int) {
-        let page = Tour.steps[step].tab
-        tourReady = false
-        if page == tab {
-            withAnimation(.easeInOut(duration: 0.35)) { tourStep = step }
-        } else {
-            // Another tab: lights on first.
-            withAnimation(.easeInOut(duration: 0.25)) { tourDark = false }
-            tourStep = step
-            tab = page
+        withAnimation(.easeOut(duration: 0.2)) {
+            tourDark = true
+            // Another tab: its button in the bar lights up first. A tap meanwhile goes there at once.
+            if Tour.steps[step].tab == tab { tourStep = step } else { tourHeading = step }
         }
+    }
+
+    private func arrive(at step: Int) {
+        tourHeading = nil
+        tourDark = false
+        tourStep = step
+        tab = Tour.steps[step].tab
     }
 
     private func publishOnline() {
@@ -213,6 +218,7 @@ struct RootView: View {
             introSeen = true
             tourStep = nil
             tourDark = false
+            tourHeading = nil
         }
     }
 }

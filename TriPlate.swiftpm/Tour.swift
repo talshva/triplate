@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The tour after the opening screens. Each tab first shows as it is, then goes dark except for the part explained.
-/// Two seconds later dim arrows blink at the sides, and a tap anywhere goes on. The tab bar stays lit, with a ring around the open tab.
+/// The tour after the opening screens. Each tab first shows as it is, then goes dark except for the part explained,
+/// with dim arrows at the sides. A tap anywhere goes on, at any moment. The tab bar stays lit, with a ring around the open tab.
 enum Tour {
     enum Spot: Hashable { case number, albumTabs, map, boardTabs }
 
@@ -105,6 +105,8 @@ private struct Frame: Shape {
 /// The dark, under the tab bar.
 struct TourShade: View {
     let step: Int
+    /// No lit part while the next tab's button is the one to look at.
+    let hole: Bool
     @ObservedObject private var spots = TourSpots.shared
     @AppStorage("lang") private var lang = "he"
 
@@ -113,7 +115,8 @@ struct TourShade: View {
             let lit = spots.lit(Tour.steps[step], width: geo.size.width, he: lang == "he") ?? .zero
             ZStack {
                 Shade(lit: lit).fill(Color.black.opacity(0.74), style: FillStyle(eoFill: true))
-                Frame(lit: lit).stroke(Theme.plate, lineWidth: 2.5)
+                Frame(lit: lit).stroke(Theme.plate, lineWidth: 2.5).opacity(hole ? 1 : 0)
+                if !hole { Frame(lit: lit).fill(Color.black.opacity(0.74)) }
             }
         }
         .ignoresSafeArea()
@@ -127,30 +130,31 @@ struct TourCard: View {
     let step: Int
     /// The page is dark: the words show.
     let dark: Bool
-    /// The arrow is up: a tap goes on.
-    let ready: Bool
     let next: () -> Void
     let back: () -> Void
     let end: () -> Void
     @ObservedObject private var spots = TourSpots.shared
     @ObservedObject private var friends = Friends.shared
+    /// Where the card ends, so the arrows stay clear of it.
+    @State private var cardEnd: CGFloat = 0
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
         let t = Wording(he: lang == "he")
         let words = lang == "he" ? Tour.steps[step].he : Tour.steps[step].en
+        let last = step == Tour.steps.count - 1
         return GeometryReader { screen in
             let bottom = spots.lit(Tour.steps[step], width: screen.size.width, he: lang == "he")?.maxY ?? 280
             ZStack(alignment: .top) {
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture { if ready { next() } }
+                    .onTapGesture(perform: next)
                 if dark {
                     VStack(alignment: .leading, spacing: 6) {
                         if Tour.steps[step].friends {
                             FriendHandoff(playing: true)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 210)
+                                .frame(height: 200)
                                 .background(Theme.plate.opacity(0.16))
                                 .clipped()
                                 .padding(.bottom, 6)
@@ -186,48 +190,55 @@ struct TourCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.panel)
                     .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
+                    .background(
+                        GeometryReader { card in
+                            let end = card.frame(in: .global).maxY
+                            Color.clear
+                                .onAppear { cardEnd = end }
+                                .onChange(of: end) { cardEnd = $0 }
+                        }
+                    )
                     .contentShape(Rectangle())
-                    .onTapGesture { if ready { next() } }
+                    .onTapGesture(perform: next)
                     .padding(.horizontal, 18)
                     .padding(.top, max(bottom, 110) + 14)
+                    .transition(.opacity)
+                    // On and back, at the two edges, halfway down the screen: in Hebrew on is at the left.
+                    HStack {
+                        if step > 0 {
+                            Button(action: back) { TourArrow(icon: "chevron.backward", word: t("הקודם", "Back")) }
+                                .accessibilityLabel(t("הקודם", "Back"))
+                        }
+                        Spacer()
+                        let on = last ? t("בואו נשחק", "Let's play") : t("הבא", "Next")
+                        Button(action: next) { TourArrow(icon: "chevron.forward", word: on) }
+                            .accessibilityLabel(on)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 12)
+                    .padding(.top, max(UIScreen.main.bounds.height / 2 - 38, cardEnd + 8))
                     .transition(.opacity)
                 }
             }
             .ignoresSafeArea()
         }
-        // On and back, at the two edges: in Hebrew on is at the left.
-        .overlay(alignment: .bottom) {
-            if ready {
-                HStack {
-                    if step > 0 {
-                        Button(action: back) { TourArrow(icon: "chevron.backward", word: t("הקודם", "Back")) }
-                            .accessibilityLabel(t("הקודם", "Back"))
-                    }
-                    Spacer()
-                    Button(action: next) { TourArrow(icon: "chevron.forward", word: t("הבא", "Next")) }
-                        .accessibilityLabel(t("הבא", "Next"))
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 142)
-                .transition(.opacity)
-            }
-        }
         // In the bottom corner, just above the tab bar.
         .overlay(alignment: .bottomLeading) {
-            Button(action: end) {
-                Text(t("דלג על הסיור", "Skip the tour"))
-                    .font(.subheadline.weight(.bold))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .background(Capsule().fill(Color.black.opacity(0.75)))
-                    .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1))
-                    .contentShape(Capsule())
+            if !last {
+                Button(action: end) {
+                    Text(t("דלג על הסיור", "Skip the tour"))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(Capsule().fill(Color.black.opacity(0.75)))
+                        .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 18)
+                .padding(.bottom, 92)
             }
-            .buttonStyle(.plain)
-            .padding(.leading, 18)
-            .padding(.bottom, 92)
         }
     }
 }
@@ -248,7 +259,8 @@ private struct TourArrow: View {
                 .foregroundColor(.white)
                 .opacity(bright ? 0.6 : 0.12)
         }
-        .frame(width: 64, height: 76)
+        .fixedSize()
+        .frame(minWidth: 64, minHeight: 76)
         .contentShape(Rectangle())
         .onAppear {
             withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { bright = true }

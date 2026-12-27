@@ -28,8 +28,10 @@ extension Notification.Name {
 
 struct GlassTabBar: View {
     @Binding var tab: Int
-    /// The tour is on: a ring around the open tab.
-    var ringed = false
+    /// The tour is on: a ring around this tab.
+    var ring: Int? = nil
+    /// The ring is around the tab the tour is about to open.
+    var called = false
     @ObservedObject private var friends = Friends.shared
     @AppStorage("lang") private var lang = "he"
 
@@ -60,7 +62,7 @@ struct GlassTabBar: View {
                     .shadow(color: here ? .clear : Theme.plate.opacity(0.45), radius: 12, y: 4)
             }
             .disabled(here)
-            .overlay { if ringed && here { Circle().stroke(Theme.plate, lineWidth: 3).padding(-5) } }
+            .overlay { if ring == 0 { Circle().stroke(Theme.plate, lineWidth: 3).padding(-5) } }
             .buttonStyle(.plain)
             .offset(y: here ? -4 : -12)
             .accessibilityLabel(t("צילום", "Capture"))
@@ -90,7 +92,9 @@ struct GlassTabBar: View {
             .foregroundColor(on ? Theme.chalk : Theme.muted)
             .frame(minWidth: 70)
             .contentShape(Rectangle())
-            .overlay { if ringed && on { Capsule().stroke(Theme.plate, lineWidth: 3).padding(.horizontal, -6).padding(.vertical, -4) } }
+            .overlay { if ring == index { Capsule().stroke(Theme.plate, lineWidth: 3).padding(.horizontal, -6).padding(.vertical, -4) } }
+            .background { if called && ring == index { Capsule().fill(Theme.plate.opacity(0.35)).padding(.horizontal, -6).padding(.vertical, -4) } }
+            .scaleEffect(called && ring == index ? 1.12 : 1)
         }
         .buttonStyle(.plain)
     }
@@ -217,7 +221,7 @@ struct IntroSheet: View {
                     else if page < pages.count - 1 { withAnimation(.easeOut(duration: 0.3)) { page += 1 } }
                     else { done() }
                 } label: {
-                    Text(page < pages.count - 1 ? t("הבא", "Next") : t("בוא נשחק", "Let's play"))
+                    Text(t("הבא", "Next"))
                         .font(.headline)
                         .foregroundColor(Theme.ink)
                         .frame(maxWidth: .infinity)

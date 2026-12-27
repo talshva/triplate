@@ -83,14 +83,16 @@ final class ScreenTests: XCTestCase {
         sleep(1); shot("06 guide 0")
         sleep(4)  // the easy start slides in by itself
         sleep(1); shot("06 guide 1"); press("Next")
-        sleep(1); shot("06 guide 2"); press("Let's play")
+        sleep(1); shot("06 guide 2"); press("Next")
         // The tour: the page as it is, then dark, then the arrows; a tap anywhere goes on.
         usleep(400_000); shot("08 tour, before the dark")
         XCTAssertTrue(app.buttons["Skip the tour"].waitForExistence(timeout: 5), "no tour")
         for step in 1...7 {
-            XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 8), "step \(step) has no arrow")
+            let on = step < 7 ? "Next" : "Let's play"
+            XCTAssertTrue(app.buttons[on].waitForExistence(timeout: 8), "step \(step) has no arrow")
             shot("08 tour \(step)")
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).tap()
+            if step == 1 { usleep(200_000); shot("08 tour, the album's button") }
         }
         sleep(1)
         XCTAssertFalse(app.buttons["Skip the tour"].exists, "the tour didn't end")
@@ -238,14 +240,19 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["אפשר למצוא גם 15 במקום 015"].isHittable, "the easy start isn't on the screen")
         app.swipeRight(); sleep(1); shot("57 guide he, album")
         XCTAssertTrue(app.staticTexts["כל מציאה נכנסת לאוסף"].isHittable, "the second page isn't on the screen")
-        press("בוא נשחק")
+        press("הבא"); sleep(1)
         for step in 1...4 {
             XCTAssertTrue(app.buttons["הבא"].waitForExistence(timeout: 8), "step \(step) has no arrow")
             shot("58 tour he \(step)"); press("הבא")
         }
         XCTAssertTrue(app.buttons["הקודם"].waitForExistence(timeout: 8)); press("הקודם")
         XCTAssertTrue(app.staticTexts["המפה שלכם"].waitForExistence(timeout: 5), "back didn't go back")
-        sleep(3); shot("58 tour he 5"); press("דלג על הסיור"); sleep(1)
+        sleep(1); shot("58 tour he 5")
+        // Many quick taps never get stuck.
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+        for _ in 0..<4 where !app.buttons["בואו נשחק"].exists { middle.tap() }
+        sleep(1); shot("58 tour he, friends")
+        press("בואו נשחק"); sleep(1)
         XCTAssertTrue(app.staticTexts["המספר הבא"].exists)
     }
 
