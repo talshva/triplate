@@ -60,7 +60,7 @@ struct CelebrationView: View {
                             .background(Theme.go)
                             .opacity(showCard && !genie ? 1 : 0)
                     }
-                    Text(card.lap != nil ? t("+\(GameStore.lapBonus.formatted()) נק׳ · מתחילים שוב מ-000", "+\(GameStore.lapBonus.formatted()) pts · starting again from 000")
+                    Text(card.lap != nil ? t("\(GameStore.lapBonus.plus) נק׳ · מתחילים שוב מ-000", "+\(GameStore.lapBonus.formatted()) pts · starting again from 000")
                                          : t("נכנס לאוסף…", "Adding to your collection…"))
                         .font(.subheadline)
                         .foregroundColor(Theme.muted)

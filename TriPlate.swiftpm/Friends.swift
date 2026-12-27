@@ -501,7 +501,7 @@ final class Friends: ObservableObject {
         }
         let total = paid.reduce(0) { $0 + $1.points }
         // Cars that had already counted for the sender pay nothing.
-        let he = total > 0 ? " · +\(total) נק׳" : "", en = total > 0 ? " · +\(total) pts" : ""
+        let he = total > 0 ? "\n\(total.plus) נק׳" : "", en = total > 0 ? "\n+\(total) pts" : ""
         if paid.count > 1 {
             news = Line(he: "חברים קיבלו \(paid.count) מספרים ששלחתם\(he)",
                         en: "Friends accepted \(paid.count) numbers you sent\(en)", good: true)

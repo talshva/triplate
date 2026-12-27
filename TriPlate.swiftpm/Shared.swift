@@ -132,6 +132,11 @@ struct Wording {
     func callAsFunction(_ hebrew: String, _ english: String) -> String { he ? hebrew : english }
 }
 
+extension Int {
+    /// "+50", kept together: inside Hebrew the plus would jump to the other side of the number.
+    var plus: String { "\u{2066}+\(formatted())\u{2069}" }
+}
+
 extension String {
     /// A player's name after a Hebrew prefix letter: "לנועם", but "ל-tav". Kept as its own run of
     /// text, so a Latin name doesn't turn the rest of the line around.
@@ -250,7 +255,7 @@ struct StickerCard: View {
                     .foregroundColor(Theme.ink.opacity(0.75))
             }
             if card.yellow == true {
-                Text(t("מכונית צהובה · +\(GameStore.yellowBonus) נק׳", "Yellow car · +\(GameStore.yellowBonus) pts"))
+                Text(t("מכונית צהובה · \(GameStore.yellowBonus.plus) נק׳", "Yellow car · +\(GameStore.yellowBonus) pts"))
                     .font((large ? Font.subheadline : Font.caption).weight(.bold))
                     .foregroundColor(Theme.ink)
                     .padding(.horizontal, 8)
@@ -276,7 +281,7 @@ struct StickerCard: View {
             HStack {
                 if !shared { Text(card.date.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: t("he_IL", "en_GB"))))) }
                 Spacer()
-                Text(card.from.map { t("מ\($0.afterPrefix)", "From \($0)") } ?? t("+\(card.points) נק׳", "+\(card.points) pts"))
+                Text(card.from.map { t("מ\($0.afterPrefix)", "From \($0)") } ?? t("\(card.points.plus) נק׳", "+\(card.points) pts"))
                     .lineLimit(1)
             }
             .font(.caption.weight(.semibold))

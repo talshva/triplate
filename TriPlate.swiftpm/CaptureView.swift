@@ -417,7 +417,7 @@ struct CaptureView: View {
         }
         if let rare = o.rarity {
             if o.rarePoints > 0 {
-                return (t("\(rare.he) · +\(o.rarePoints) נק׳", "\(rare.en) · +\(o.rarePoints) pts"), true)
+                return (t("\(rare.he)\n\(o.rarePoints.plus) נק׳", "\(rare.en)\n+\(o.rarePoints) pts"), true)
             }
             return rare.award(first: true) == 0
                 ? (t(rare.he, rare.en), true)
