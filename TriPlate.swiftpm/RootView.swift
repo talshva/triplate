@@ -165,7 +165,7 @@ struct RootView: View {
         withAnimation(.easeInOut(duration: 0.3)) { tourStep = 0 }
     }
 
-    /// Each step: a moment to see the page, then the dark and the words, then "Continue".
+    /// Each step: a moment to see the page, then the dark and the words, then the arrow.
     private func playStep() async {
         guard tourStep != nil else { return }
         if !tourDark {

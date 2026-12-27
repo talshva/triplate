@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The tour after the opening screens. Each tab first shows as it is, then goes dark except for the part explained.
-/// Two seconds later "Continue" appears, and a tap anywhere goes on. The tab bar stays lit, with a ring around the open tab.
+/// Two seconds later a dim arrow blinks at the side, and a tap anywhere goes on. The tab bar stays lit, with a ring around the open tab.
 enum Tour {
     enum Spot: Hashable { case number, albumTabs, map, boardTabs }
 
@@ -124,7 +124,7 @@ struct TourCard: View {
     let step: Int
     /// The page is dark: the words show.
     let dark: Bool
-    /// "Continue" is up: a tap goes on.
+    /// The arrow is up: a tap goes on.
     let ready: Bool
     let next: () -> Void
     let end: () -> Void
@@ -149,29 +149,16 @@ struct TourCard: View {
                             .font(.subheadline)
                             .foregroundColor(Theme.chalk.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
-                        HStack {
-                            if ready {
-                                Button(action: next) {
-                                    Text(t("המשך", "Continue"))
-                                        .font(.headline)
-                                        .foregroundColor(Theme.accent)
-                                        .frame(height: 34)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .transition(.opacity)
+                        HStack(spacing: 5) {
+                            ForEach(0..<Tour.steps.count, id: \.self) { i in
+                                Circle()
+                                    .fill(i == step ? Theme.plate : Theme.muted.opacity(0.5))
+                                    .frame(width: 6, height: 6)
                             }
-                            Spacer()
-                            HStack(spacing: 5) {
-                                ForEach(0..<Tour.steps.count, id: \.self) { i in
-                                    Circle()
-                                        .fill(i == step ? Theme.plate : Theme.muted.opacity(0.5))
-                                        .frame(width: 6, height: 6)
-                                }
-                            }
-                            .accessibilityHidden(true)
                         }
-                        .frame(height: 34)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 8)
+                        .accessibilityHidden(true)
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -185,6 +172,16 @@ struct TourCard: View {
                 }
             }
             .ignoresSafeArea()
+        }
+        // The way on: at the left edge in Hebrew, at the right in English.
+        .overlay(alignment: .trailing) {
+            if ready {
+                Button(action: next) { OnwardArrow() }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(t("המשך", "Continue"))
+                    .padding(.top, 170)
+                    .transition(.opacity)
+            }
         }
         // In the bottom corner, just above the tab bar.
         .overlay(alignment: .bottomLeading) {
@@ -202,5 +199,23 @@ struct TourCard: View {
             .padding(.leading, 18)
             .padding(.bottom, 92)
         }
+    }
+}
+
+/// A dim arrow that blinks slowly at the edge of the screen: there is more, tap to go on.
+private struct OnwardArrow: View {
+    @State private var bright = false
+
+    var body: some View {
+        Image(systemName: "chevron.forward")
+            .font(.system(size: 38, weight: .bold))
+            .foregroundColor(.white)
+            .opacity(bright ? 0.6 : 0.12)
+            .padding(.trailing, bright ? 12 : 20)
+            .frame(width: 70, height: 90, alignment: .trailing)
+            .contentShape(Rectangle())
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { bright = true }
+            }
     }
 }
