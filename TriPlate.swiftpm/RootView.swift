@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// Opening animation, then sign-in (or not), nickname, terms, permissions, then the guide (first time only), then the three tabs.
+/// Opening animation, then sign-in (or not), nickname, terms, permissions, then the guide and the tour of the tabs (first time only), then the three tabs.
 struct RootView: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
@@ -13,7 +13,8 @@ struct RootView: View {
     @State private var permissionsDone = !PermissionsView.needed
     @AppStorage("appearance") private var appearance = "system"
     @State private var tab = 0
-    @State private var coachStep = 0
+    /// The tour of the tabs, while it runs.
+    @State private var tourStep: Int?
     /// The opening screen always shows the best car unlocked so far.
     @AppStorage("carStyle") private var carStyle = "truck"
     /// A car just unlocked, shown with its own animation after the find card.
@@ -59,12 +60,18 @@ struct RootView: View {
                         .tag(2)
                 }
                 .tint(Theme.plate)
+                .overlay {
+                    if let tourStep { TourShade(step: tourStep).transition(.opacity) }
+                }
                 .overlay(alignment: .bottom) {
-                    GlassTabBar(tab: $tab)
+                    GlassTabBar(tab: $tab, ringed: tourStep != nil)
                 }
                 .overlay {
-                    if !introSeen {
-                        IntroSheet(done: finishCoach)
+                    if let tourStep {
+                        TourCard(step: tourStep, next: nextStep, end: finishCoach)
+                            .transition(.opacity)
+                    } else if !introSeen {
+                        IntroSheet(done: startTour)
                             .transition(.opacity)
                     }
                 }
@@ -126,7 +133,7 @@ struct RootView: View {
             // "Help" in settings starts the walkthrough again.
             if !seen {
                 tab = 0
-                coachStep = 0
+                tourStep = nil
             }
         }
     }
@@ -147,15 +154,20 @@ struct RootView: View {
         }
     }
 
-    /// Next shows the following tab; the last step returns to Capture and starts the game.
-    private func nextCoach() {
-        if coachStep < 2 {
-            withAnimation {
-                coachStep += 1
-                tab = coachStep
+    /// The guide's pages are over: the tour goes through the tabs.
+    private func startTour() {
+        tab = 0
+        withAnimation(.easeInOut(duration: 0.3)) { tourStep = 0 }
+    }
+
+    private func nextStep() {
+        guard let step = tourStep else { return }
+        if step < Tour.steps.count - 1 {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                tourStep = step + 1
+                tab = step + 1
             }
         } else {
-            tab = 0
             finishCoach()
         }
     }
@@ -168,6 +180,9 @@ struct RootView: View {
 
     private func finishCoach() {
         tab = 0
-        withAnimation(.easeInOut(duration: 0.3)) { introSeen = true }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            introSeen = true
+            tourStep = nil
+        }
     }
 }

@@ -28,6 +28,8 @@ extension Notification.Name {
 
 struct GlassTabBar: View {
     @Binding var tab: Int
+    /// The tour is on: a ring around the open tab.
+    var ringed = false
     @ObservedObject private var friends = Friends.shared
     @AppStorage("lang") private var lang = "he"
 
@@ -58,6 +60,7 @@ struct GlassTabBar: View {
                     .shadow(color: here ? .clear : Theme.plate.opacity(0.45), radius: 12, y: 4)
             }
             .disabled(here)
+            .overlay { if ringed && here { Circle().stroke(Theme.plate, lineWidth: 3).padding(-5) } }
             .buttonStyle(.plain)
             .offset(y: here ? -4 : -12)
             .accessibilityLabel(t("צילום", "Capture"))
@@ -87,19 +90,19 @@ struct GlassTabBar: View {
             .foregroundColor(on ? Theme.chalk : Theme.muted)
             .frame(minWidth: 70)
             .contentShape(Rectangle())
+            .overlay { if ringed && on { Capsule().stroke(Theme.plate, lineWidth: 3).padding(.horizontal, -6).padding(.vertical, -4) } }
         }
         .buttonStyle(.plain)
     }
 }
 
-/// First-time intro: a sheet over the blurred app with four swipeable pages,
+/// First-time intro: a sheet over the blurred app with two swipeable pages, before the tour of the tabs,
 /// an illustration panel, a bold title, a line of text and page dots.
 struct IntroSheet: View {
     let done: () -> Void
     @AppStorage("lang") private var lang = "he"
     @State private var page = 0
     @State private var shown: Set<Int> = []
-    @ObservedObject private var friends = Friends.shared
     /// The first page's panel has two parts: how plates count, then the easy start.
     @State private var easySlide = 0
     @State private var easySeen = false
@@ -137,12 +140,7 @@ struct IntroSheet: View {
             (t("מוצאים לוחיות לפי הסדר", "Find plates in order"),
              t("000, 001, 002… עד 999. אלה הספרות שנספרות.", "000, 001, 002… up to 999. These are the digits that count.")),
             (t("כל מציאה נכנסת לאוסף", "Every find goes in the album"),
-             t("לוחיות נדירות, רכבים ותיקים ומספרים קשים שווים יותר.", "Rare plates, veteran cars and hard numbers are worth more.")),
-            (t("הכל בהישג יד", "Everything at hand"),
-             t("הכפתור הצהוב פותח את המצלמה. האוסף והטבלה בצדדים.", "The yellow button opens the camera. The album and the board are at the sides.")),
-            (t("ביחד מוצאים מהר יותר", "Faster together"),
-             t("הוסיפו חברים: כשאתם רואים מספר שחסר להם, שולחים להם אותו ומקבלים את הנקודות. והם יעזרו לכם באותה דרך.",
-               "Add friends: when you spot a number they need, send it and get the points. They'll help you the same way."))
+             t("לוחיות נדירות, רכבים ותיקים ומספרים קשים שווים יותר.", "Rare plates, veteran cars and hard numbers are worth more."))
         ]
         return ZStack(alignment: .bottom) {
             Color.black.opacity(0.35)
@@ -219,7 +217,7 @@ struct IntroSheet: View {
                     else if page < pages.count - 1 { withAnimation(.easeOut(duration: 0.3)) { page += 1 } }
                     else { done() }
                 } label: {
-                    Text(page < pages.count - 1 ? t("הבא", "Next") : t("יאללה, מתחילים", "Let's go"))
+                    Text(t("הבא", "Next"))
                         .font(.headline)
                         .foregroundColor(Theme.ink)
                         .frame(maxWidth: .infinity)
@@ -228,18 +226,6 @@ struct IntroSheet: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 16)
-
-                // Only for players who signed in: an invite needs their code.
-                if page == pages.count - 1, let code = friends.code {
-                    ShareLink(item: Friends.inviteText(code, t)) {
-                        Label(t("הזמנת חבר", "Invite a friend"), systemImage: "person.badge.plus")
-                            .font(.headline)
-                            .foregroundColor(Theme.accent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                    }
-                    .padding(.top, 4)
-                }
             }
             .padding(.horizontal, 22)
             .padding(.top, 18)
@@ -284,7 +270,7 @@ struct IntroSheet: View {
         switch i {
         case 0:
             EasyStartPanel(slide: easySlide, on: on, pull: pullsPanel((pull > 0) == (lang == "he")) ? pull : 0)
-        case 1:
+        default:
             ZStack {
                 PlateView(read: PlateRead(digits: "1234321"), size: 26, boxes: false)
                     .scaleEffect(on ? 1 : 0.7).opacity(on ? 1 : 0)
@@ -293,59 +279,6 @@ struct IntroSheet: View {
                 chip(t("רצף מלא", "Full straight"), "star.fill").offset(x: on ? 80 : 30, y: on ? 70 : 30).opacity(on ? 1 : 0)
                 chip("+200", "plus.circle.fill").offset(x: on ? -85 : -30, y: on ? 65 : 25).opacity(on ? 1 : 0)
             }
-        case 3:
-            // Two players and a number on its way between them.
-            ZStack {
-                HStack {
-                    friendCar("hatchback", ["duck"], t("אתם", "You"))
-                    Spacer()
-                    friendCar("vespa", [], t("חבר", "Friend"))
-                }
-                .padding(.horizontal, 14)
-                .offset(y: 34)
-                NumberPlate(text: "345", size: 26)
-                    .rotationEffect(.degrees(on ? -6 : 0))
-                    .offset(x: on ? 40 : -90, y: on ? -56 : -20)
-                    .opacity(on ? 1 : 0)
-                chip("+50", "plus.circle.fill")
-                    .offset(x: on ? -92 : -60, y: on ? -44 : -10)
-                    .opacity(on ? 1 : 0)
-            }
-            .environment(\.layoutDirection, .leftToRight)
-        default:
-            ZStack {
-                Capsule().fill(Theme.panel)
-                    .frame(width: 250, height: 56)
-                    .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
-                HStack {
-                    Image(systemName: "square.grid.2x2").font(.title3)
-                    Spacer()
-                    Image(systemName: "trophy").font(.title3)
-                }
-                .foregroundColor(Theme.muted)
-                .frame(width: 190)
-                Image(systemName: "camera.fill")
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundColor(Theme.ink)
-                    .frame(width: 66, height: 66)
-                    .background(Circle().fill(Theme.plate))
-                    .overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 3))
-                    .offset(y: -10)
-                    .scaleEffect(on ? 1.08 : 0.8)
-            }
-            .offset(y: on ? 30 : 70)
-            .opacity(on ? 1 : 0)
-        }
-    }
-
-    private func friendCar(_ car: String, _ gear: [String], _ name: String) -> some View {
-        VStack(spacing: 4) {
-            SideCar(turn: 0, style: CarStyle.named(car), gear: gear)
-                .scaleEffect(0.55)
-                .frame(width: 124, height: 74)
-            Text(name)
-                .font(.caption.weight(.bold))
-                .foregroundColor(Theme.chalk)
         }
     }
 

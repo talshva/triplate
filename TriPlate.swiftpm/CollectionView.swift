@@ -26,6 +26,7 @@ struct CollectionView: View {
                         Text(t("הישגים", "Badges")).tag(3)
                     }
                     .pickerStyle(.segmented)
+                    .tourSpot(1)
                     // A dot on "Rare", the third of the four equal parts, while a plate there is unread.
                     .overlay {
                         if rares.contains(where: seen.isNew) {

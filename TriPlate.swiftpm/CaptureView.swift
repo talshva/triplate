@@ -111,6 +111,7 @@ struct CaptureView: View {
                             .tint(Theme.go)
                     }
                     .animation(.spring(response: 0.5, dampingFraction: 0.6), value: store.targetLabel)
+                    .tourSpot(0)
 
                     cameraBox
                     // TEMP (testing): what the reader last saw, in developer mode only.

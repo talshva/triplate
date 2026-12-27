@@ -82,10 +82,15 @@ final class ScreenTests: XCTestCase {
         }
         sleep(1); shot("06 guide 0")
         sleep(4)  // the easy start slides in by itself
-        for page in 1...4 {
-            sleep(1); shot("06 guide \(page)")
-            press(page < 4 ? "Next" : "Let's go")
-        }
+        for page in 1...2 { sleep(1); shot("06 guide \(page)"); press("Next") }
+        // The tour of the tabs: a tap anywhere goes on.
+        XCTAssertTrue(app.buttons["Got it"].waitForExistence(timeout: 5), "no tour")
+        sleep(1); shot("08 tour 1, capture")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).tap(); sleep(1); shot("08 tour 2, collection")
+        XCTAssertTrue(app.staticTexts["Every find is kept here"].exists)
+        press("Continue"); sleep(1); shot("08 tour 3, board")
+        press("Continue"); sleep(1)
+        XCTAssertFalse(app.buttons["Got it"].exists, "the tour didn't end")
         XCTAssertTrue(app.staticTexts["Next number"].waitForExistence(timeout: 5))
         shot("07 game")
     }
@@ -230,6 +235,11 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["אפשר למצוא גם 15 במקום 015"].isHittable, "the easy start isn't on the screen")
         app.swipeRight(); sleep(1); shot("57 guide he, album")
         XCTAssertTrue(app.staticTexts["כל מציאה נכנסת לאוסף"].isHittable, "the second page isn't on the screen")
+        press("הבא"); sleep(1); shot("58 tour he 1")
+        press("המשך"); sleep(1); shot("58 tour he 2")
+        press("המשך"); sleep(1); shot("58 tour he 3")
+        press("הבנתי"); sleep(1)
+        XCTAssertTrue(app.staticTexts["המספר הבא"].exists)
     }
 
     /// Random taps and swipes. The app must stay alive, whatever is pressed.
