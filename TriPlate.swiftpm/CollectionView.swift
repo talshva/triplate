@@ -7,6 +7,7 @@ struct CollectionView: View {
     @State private var section = 0
     @State private var showMap = false
     @State private var badge: Badge?
+    @State private var garage = false
     @ObservedObject private var seen = RareSeen.shared
 
     var body: some View {
@@ -65,13 +66,17 @@ struct CollectionView: View {
                     .ignoresSafeArea()
                     .onTapGesture { self.badge = nil }
                     .accessibilityHidden(true)
-                BadgeDetail(badge: badge) { self.badge = nil }
+                BadgeDetail(badge: badge, close: { self.badge = nil }) {
+                    self.badge = nil
+                    garage = true
+                }
                     .padding(.horizontal, 24)
                     .padding(.bottom, 60)
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
             }
         }
         .animation(.easeOut(duration: 0.18), value: badge?.id)
+        .sheet(isPresented: $garage) { GearWindow { garage = false } }
     }
 
     /// A place in the album: a found number, or a skipped one still waiting.

@@ -65,9 +65,9 @@ struct GlassTabBar: View {
                 else { withAnimation(.easeInOut(duration: 0.2)) { tab = 0 } }
             } label: {
                 Image(systemName: here && shutter.frozen ? "play.fill" : "camera.fill")
-                    .font(.system(size: here ? 28 : 24, weight: .bold))
+                    .font(.system(size: 28, weight: .bold))
                     .foregroundColor(here ? Theme.ink : Theme.muted)
-                    .frame(width: here ? 76 : 64, height: here ? 76 : 64)
+                    .frame(width: 76, height: 76)
                     .background(Circle().fill(here ? Theme.plate : Color.clear))
                     .glassBackground(in: Circle())
                     .overlay(Circle().stroke(Color.white.opacity(here ? 0.55 : 0.2), lineWidth: here ? 3 : 1))
@@ -75,6 +75,8 @@ struct GlassTabBar: View {
             }
             .overlay { if ring == 0 { Circle().stroke(Theme.plate, lineWidth: 3).padding(-5) } }
             .buttonStyle(.plain)
+            // Grows from its middle: a changing frame made it slide sideways on the way.
+            .scaleEffect(here ? 1 : 0.84)
             .offset(y: here ? -12 : -4)
             .accessibilityLabel(!here ? t("צילום", "Capture") : shutter.frozen ? t("חזרה למצלמה", "Back to the camera") : t("הקפאת התמונה", "Freeze the picture"))
         }

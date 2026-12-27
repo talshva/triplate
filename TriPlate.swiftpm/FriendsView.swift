@@ -602,9 +602,8 @@ struct FriendHooks: ViewModifier {
                     HundredView { withAnimation(.easeOut(duration: 0.25)) { store.hundredSeen() } }
                         .transition(.opacity)
                 } else if playing, !busy, store.celebration == nil, let win = store.newGear.first {
-                    // Not dressed yet in what is still waiting for its own turn.
-                    let waiting = store.newGear.map(\.id)
-                    GearUnlockView(win: win, wearing: store.gear.filter { !waiting.contains($0) }) {
+                    GearUnlockView(win: win, wearing: store.gear) { use in
+                        if use { store.wear(win.gear) }
                         if store.newGear.first?.id == win.id { store.newGear.removeFirst() }
                     }
                     .id(win.id)

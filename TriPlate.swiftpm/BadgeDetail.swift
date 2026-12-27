@@ -160,6 +160,8 @@ struct BadgeMeter: View {
 struct BadgeDetail: View {
     let badge: Badge
     let close: () -> Void
+    /// Opens the car's window, where the accessory is.
+    let customize: () -> Void
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
@@ -205,9 +207,24 @@ struct BadgeDetail: View {
                 }
             }
             if let gear = Gear.from(badge: badge.id) {
-                Label(badge.earned ? t(gear.he, gear.en) : t("נותן אביזר לרכב", "Gives a car accessory"), systemImage: "gift.fill")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundColor(badge.earned ? Theme.go : Theme.accent)
+                if badge.earned {
+                    Button(action: customize) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "gift.fill")
+                            Text(t(gear.he, gear.en)).underline()
+                            Image(systemName: "chevron.forward").font(.caption.weight(.bold))
+                        }
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(Theme.go)
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Label(t("נותן אביזר לרכב", "Gives a car accessory"), systemImage: "gift.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(Theme.accent)
+                }
             }
             Button { close() } label: {
                 Text(t("סגירה", "Close"))

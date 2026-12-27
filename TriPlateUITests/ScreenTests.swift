@@ -106,9 +106,13 @@ final class ScreenTests: XCTestCase {
         read("12-000-67"); sleep(2); shot("11 find card")
         app.tap(); sleep(1)
         read("28-252-32"); sleep(2); shot("12 rare card, on and off")
-        app.tap(); sleep(9)  // the duck joins the car
+        app.tap(); press("Put it on"); sleep(1)  // the duck joins the car
         read("45-990-12"); sleep(1); shot("13 not the number")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Skip'")).firstMatch.tap()
+        let skip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Skip'")).firstMatch
+        skip.tap(); sleep(1); shot("14 skip, asked")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap(); sleep(1)
+        XCTAssertFalse(app.buttons["Skip it"].exists, "a tap outside didn't cancel")
+        skip.tap()
         press("Skip it"); sleep(2); shot("14 after a skip")
         sleep(3)
 
@@ -152,8 +156,8 @@ final class ScreenTests: XCTestCase {
             press(lang == "he" ? "קריאה" : "Read"); sleep(2); shot("60 rare car \(lang)")
             // The card leaves by itself after four seconds.
             let won = app.staticTexts[lang == "he" ? "הישג חדש: נדירה ראשונה" : "New badge: First rare"]
-            XCTAssertTrue(won.waitForExistence(timeout: 12), "the duck didn't come"); shot("63 duck \(lang)")
-            app.tap(); sleep(2)
+            XCTAssertTrue(won.waitForExistence(timeout: 12), "the duck didn't come"); sleep(2); shot("63 duck \(lang)")
+            press(lang == "he" ? "לא עכשיו" : "Not now"); sleep(1)
             press(lang == "he" ? "אוסף" : "Collection"); press(rare); sleep(1)
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", tier)).firstMatch.tap(); sleep(1); shot("61 rare tier \(lang)")
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", pile)).firstMatch.tap(); sleep(1)
@@ -189,7 +193,13 @@ final class ScreenTests: XCTestCase {
             answerSystem(wait: 0.3)
         }
         XCTAssertTrue(title.exists, "no accessory came")
-        for i in 10..<60 where title.exists { shot("80 gear \(i)"); usleep(150_000) }
+        // One after another: the first is put on, the rest are not.
+        for i in 10..<40 where title.exists {
+            shot("80 gear \(i)")
+            let answer = app.buttons[i == 10 ? "להרכיב על הרכב" : "לא עכשיו"]
+            if answer.waitForExistence(timeout: 4) { answer.tap() }
+            usleep(600_000)
+        }
         XCTAssertTrue(app.staticTexts["המספר הבא"].waitForExistence(timeout: 10))
     }
 
@@ -225,7 +235,7 @@ final class ScreenTests: XCTestCase {
         shot("66 hundred"); sleep(2); shot("67 hundred, pair gone")
         on.tap()
         XCTAssertTrue(app.staticTexts["הישג חדש: המאה הראשונה"].waitForExistence(timeout: 25), "no flag")
-        shot("68 flag"); sleep(8); shot("69 hunting 100")
+        sleep(2); shot("68 flag"); press("להרכיב על הרכב"); sleep(2); shot("69 hunting 100")
     }
 
     func test3_Hebrew() {

@@ -81,6 +81,7 @@ struct RootView: View {
                             .transition(.opacity)
                     }
                 }
+                .overlay { QuestionView() }
                 .overlay {
                     if let id = store.celebration, let card = store.card(id) {
                         CelebrationView(card: card) {

@@ -754,12 +754,13 @@ struct CarUnlockView: View {
     }
 }
 
-/// About two seconds in all (Tal: short). An accessory won with a badge joins the player's car. The badge is named; what it gives is seen.
+/// An accessory won with a badge tries itself on the player's car, about a second; then the player says whether to keep it on.
 struct GearUnlockView: View {
     let win: GearWin
     /// What the car already wears.
     let wearing: [String]
-    let done: () -> Void
+    /// true: put it on.
+    let done: (Bool) -> Void
     @AppStorage("lang") private var lang = "he"
     @AppStorage("carStyle") private var carStyle = "truck"
     @Environment(\.accessibilityReduceMotion) private var calm
@@ -769,14 +770,6 @@ struct GearUnlockView: View {
 
     private static let wait = 0.25
     private static let travel = 0.9
-    /// Nanoseconds to look at it. The automatic tests are slow to take a picture, so there it stays longer.
-    private static var hold: UInt64 {
-        #if DEBUG
-        if ProcessInfo.processInfo.environment["TRIPLATE_TEST"] != nil { return 6_000_000_000 }
-        #endif
-        return 950_000_000
-    }
-
     var body: some View {
         let t = Wording(he: lang == "he")
         let car = CarStyle.named(carStyle)
@@ -808,6 +801,34 @@ struct GearUnlockView: View {
                     .minimumScaleFactor(0.6)
                     .padding(.horizontal, 28)
                     .position(x: geo.size.width / 2, y: geo.size.height * 0.24)
+                if landed {
+                    VStack(spacing: 12) {
+                        Text(t(win.gear.he, win.gear.en))
+                            .font(.title3.weight(.heavy))
+                            .foregroundColor(.white)
+                        Button { finish(true) } label: {
+                            Text(t("להרכיב על הרכב", "Put it on"))
+                                .font(.headline)
+                                .foregroundColor(Theme.ink)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(Theme.plate)
+                        }
+                        Button { finish(false) } label: {
+                            Text(t("לא עכשיו", "Not now"))
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .overlay(Rectangle().stroke(Color.white.opacity(0.4), lineWidth: 1.5))
+                                .contentShape(Rectangle())
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: min(300, geo.size.width - 60))
+                    .position(x: geo.size.width / 2, y: geo.size.height * 0.76)
+                    .transition(.opacity)
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
@@ -816,23 +837,20 @@ struct GearUnlockView: View {
         .environment(\.layoutDirection, .leftToRight)
         .opacity(leaving ? 0 : 1)
         .contentShape(Rectangle())
-        // A tap meant for the card that just closed doesn't skip this.
-        .onTapGesture { if Date().timeIntervalSince(start) > 0.6 { finish() } }
+        .onTapGesture {}
         .task {
             start = Date()
             if !calm { try? await Task.sleep(nanoseconds: UInt64((GearUnlockView.wait + GearUnlockView.travel) * 1_000_000_000)) }
             guard !Task.isCancelled else { return }
-            landed = true
+            withAnimation(.easeOut(duration: 0.25)) { landed = true }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            try? await Task.sleep(nanoseconds: GearUnlockView.hold)
-            if !Task.isCancelled { finish() }
         }
     }
 
-    private func finish() {
+    private func finish(_ use: Bool) {
         guard !leaving else { return }
         withAnimation(.easeOut(duration: 0.2)) { leaving = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { done() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { done(use) }
     }
 }
 

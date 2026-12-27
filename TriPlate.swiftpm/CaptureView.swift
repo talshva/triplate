@@ -16,7 +16,6 @@ struct CaptureView: View {
     @State private var noteGood = false
     /// The registry's details for the car just read, shown in their own box at the top of the camera.
     @State private var carNote: CarInfo?
-    @State private var confirmSkip = false
     @State private var flash = false
     /// The target plate is turned over, showing the open skipped numbers.
     @State private var plateFlipped = false
@@ -97,7 +96,7 @@ struct CaptureView: View {
                             HStack(spacing: 10) {
                                 difficultyMeter(t)
                                 // Skip window: up to 3 skipped numbers open at once; finding one frees its place.
-                                Button { if store.holesFull { show(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"), good: false) } else { confirmSkip = true } } label: {
+                                Button { if store.holesFull { show(t("השלימו מספר שדילגתם עליו כדי לדלג שוב", "Complete a number you skipped to skip again"), good: false) } else { askToSkip() } } label: {
                                     Label(t("דילוג · \(store.skips)", "Skip · \(store.skips)"), systemImage: "forward.end.fill")
                                         .font(.caption.weight(.bold))
                                         .padding(.horizontal, 10)
@@ -209,19 +208,20 @@ struct CaptureView: View {
         .onChange(of: store.celebration) { id in
             if id == nil { cam.resume() }
         }
-        // An alert, in the middle of the screen: a confirmation dialog hangs at the bottom, far from the skip button.
-        .alert(t("לדלג על \(store.targetLabel)?", "Skip \(store.targetLabel)?"), isPresented: $confirmSkip) {
-            Button(t("דלגו", "Skip it")) {
-                let skipped = store.targetLabel
-                store.useSkip()
-                show(t("דילגתם על \(skipped). עכשיו מחפשים \(store.targetLabel).",
-                       "Skipped \(skipped). Now looking for \(store.targetLabel)."), good: true)
-                showPlateBackOnce()
-            }
-            Button(t("ממשיכים לחפש", "Keep searching"), role: .cancel) {}
-        } message: {
-            Text(t("אפשר להשאיר עד 3 מספרים פתוחים. מוצאים אחד מהם, והדילוג חוזר.",
-                   "Up to 3 skipped numbers can stay open. Find one of them and the skip comes back."))
+    }
+
+    /// Our own question and not a system alert: its text follows the language, and a tap outside it cancels.
+    private func askToSkip() {
+        Asking.shared.question = Question(
+            title: t("לדלג על \(store.targetLabel)?", "Skip \(store.targetLabel)?"),
+            text: t("אפשר להשאיר עד 3 מספרים פתוחים. מוצאים אחד מהם, והדילוג חוזר.",
+                    "Up to 3 skipped numbers can stay open. Find one of them and the skip comes back."),
+            yes: t("דלגו", "Skip it"), no: t("ממשיכים לחפש", "Keep searching")) {
+            let skipped = store.targetLabel
+            store.useSkip()
+            show(t("דילגתם על \(skipped). עכשיו מחפשים \(store.targetLabel).",
+                   "Skipped \(skipped). Now looking for \(store.targetLabel)."), good: true)
+            showPlateBackOnce()
         }
     }
 
