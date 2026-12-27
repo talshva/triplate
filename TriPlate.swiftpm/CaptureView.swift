@@ -320,6 +320,12 @@ struct CaptureView: View {
         // Without internet nobody knows yet if this is a rare or a veteran car.
         if info == nil, !outcome.alreadyUsed { store.keep(read, numbers: []) }
         var (text, good) = message(outcome, wanted: wanted, read: read)
+        if let number = outcome.classic {
+            // Already behind the player, and now seen as three digits.
+            text = t("\(number) בשלוש ספרות! \(store.classicNumbers.count) מתוך 100 בדרך למאה הקלאסית",
+                     "\(number) as three digits! \(store.classicNumbers.count) of 100 for The classic hundred")
+            good = true
+        }
         if let hint = PlateLogic.hint(for: read.digits) {
             text += "\n" + (lang == "he" ? hint.he : hint.en)
         }

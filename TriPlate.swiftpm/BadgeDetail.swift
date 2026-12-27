@@ -73,12 +73,12 @@ extension Badges {
             "Numbers with a full difficulty meter: the ones few cars carry."),
         "hundred": ("מסיימים את 000 עד 099 ומגיעים ל-100. גם דילוגים מקדמים אתכם.",
             "Finish 000 to 099 and reach 100. Skips move you forward too."),
-        "classic10": ("נספר רק מספר שמצאתם כשלוש ספרות, כמו 12-015-67. זוג ספרות ומתנות לא נספרים.",
-            "Only a number found as three digits counts, like 12-015-67. Pairs and gifts don't."),
+        "classic10": ("נספר מספר שראיתם כשלוש ספרות, כמו 12-015-67. מצאתם אותו כזוג, 15? צלמו אותו שוב בשלוש ספרות, מתי שתרצו.",
+            "A number seen as three digits counts, like 12-015-67. Found it as a pair, 15? Capture it again as three digits, whenever you like."),
         "classic51": ("כמו הדרך הקלאסית, ליותר מחצי מהמאה.",
             "Like The classic way, for more than half the hundred."),
-        "classic100": ("כל המאה הראשונה כמו במשחק המקורי. מי שהולך על זה פשוט לא מצלם זוגות.",
-            "The whole first hundred, as in the original game. If you're going for it, just don't capture pairs."),
+        "classic100": ("מצאתם מספר כזוג, כמו 15? צלמו אותו שוב כשלוש ספרות, כמו 12-015-67, והוא ייחשב כאן. אפשר להשלים מתי שרוצים, גם אחרי שעברתם את 100.",
+            "Found a number as a pair, like 15? Capture it again as three digits, like 12-015-67, and it counts here. Any time, even after you've passed 100."),
         "gaps10": ("דילגתם על מספר ומצאתם אותו אחר כך? הוא נספר כאן.",
             "Skipped a number and found it later? It counts here."),
         "new": ("רכב ששנת הייצור שלו במאגר היא השנה הנוכחית.",
@@ -162,6 +162,7 @@ struct BadgeDetail: View {
     let close: () -> Void
     /// Opens the car's window, where the accessory is.
     let customize: () -> Void
+    @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
@@ -206,6 +207,12 @@ struct BadgeDetail: View {
                     .foregroundColor(Theme.chalk)
                 }
             }
+            if badge.id == "classic100", !badge.earned, let missing = missing(t) {
+                Text(missing)
+                    .font(.footnote)
+                    .foregroundColor(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let gear = Gear.from(badge: badge.id) {
                 if badge.earned {
                     Button(action: customize) {
@@ -240,5 +247,14 @@ struct BadgeDetail: View {
         .padding(20)
         .background(Theme.panel)
         .overlay(Rectangle().stroke(Theme.line, lineWidth: 2))
+    }
+
+    /// Which numbers behind the player are still to be seen as three digits, up to twelve of them.
+    private func missing(_ t: Wording) -> String? {
+        let all = store.classicMissing
+        guard !all.isEmpty else { return nil }
+        let some = "\u{2066}" + all.prefix(12).map { GameStore.label($0) }.joined(separator: ", ") + "\u{2069}"
+        let more = all.count - 12
+        return t("חסרים בשלוש ספרות: \(some)", "Missing as three digits: \(some)") + (more > 0 ? t(" ועוד \(more)", " and \(more) more") : "")
     }
 }

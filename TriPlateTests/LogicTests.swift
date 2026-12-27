@@ -142,6 +142,25 @@ final class LogicTests: XCTestCase {
         for n in 5..<100 { XCTAssertEqual(NumberStats.difficulty(n), 1, "\(n)") }
     }
 
+    /// A number found as a pair counts for the classic badges once it's seen as three digits, at any time, for no points.
+    func testTheClassicHundredLater() {
+        let store = GameStore()
+        store.reset()
+        store.setTarget(15)
+        XCTAssertEqual(store.process(PlateRead(digits: "1548237")).foundNumber, "015")
+        XCTAssertFalse(store.classicNumbers.contains(15))
+        XCTAssertTrue(store.classicMissing.contains(15))
+        let points = store.points
+        // Not reached yet: it stays for its turn.
+        XCTAssertNil(store.process(PlateRead(digits: "4804037")).classic)
+        store.setTarget(150)
+        XCTAssertEqual(store.process(PlateRead(digits: "4801537")).classic, "015")
+        XCTAssertTrue(store.classicNumbers.contains(15))
+        XCTAssertEqual(store.points, points)
+        XCTAssertNil(store.process(PlateRead(digits: "5801537")).classic, "once is enough")
+        XCTAssertEqual(Badges.all(for: store).first { $0.id == "classic100" }?.now, 1)
+    }
+
     /// The album keeps the whole plate, for the player alone.
     func testTheCardKeepsThePlate() {
         let store = GameStore()

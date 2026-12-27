@@ -65,6 +65,8 @@ struct ScanOutcome: Equatable {
     var skipEarned = false
     var rarity: Rarity?
     var rarePoints = 0
+    /// A number up to 099, already behind the player, now seen as three digits: it counts for the classic badges.
+    var classic: String?
     var cardID: UUID?
 }
 
@@ -115,6 +117,8 @@ final class GameStore: ObservableObject {
         var badLuck: Bool?
         /// Plates read without internet, waiting for the registry.
         var kept: [KeptPlate]?
+        /// Numbers up to 099 seen as three digits after they were already found or passed.
+        var classic: [Int]?
     }
 
     @Published private(set) var saved: Saved
@@ -311,6 +315,13 @@ final class GameStore: ObservableObject {
             }
         }
 
+        // The classic badges can be completed at any time, with no points: 015 found as a pair counts once it's seen as three digits.
+        for number in read.countingNumbers.compactMap({ Int($0) })
+        where number < 100 && (number < saved.target || laps > 0) && GameStore.label(number) != out.foundNumber && !classicNumbers.contains(number) {
+            saved.classic = (saved.classic ?? []) + [number]
+            out.classic = GameStore.label(number)
+        }
+
         if keepCard {
             saved.cards.insert(card, at: 0)
             out.cardID = card.id
@@ -466,6 +477,20 @@ final class GameStore: ObservableObject {
         saved.cards[index].color = info.color
         saved.cards[index].year = info.year
         save()
+    }
+
+    // MARK: The classic hundred
+
+    /// Numbers up to 099 seen as three digits: found that way, or seen that way later.
+    var classicNumbers: Set<Int> {
+        let found = cards.filter { $0.from == nil && $0.pair != true }.compactMap { $0.number.flatMap { Int($0) } }.filter { $0 < 100 }
+        return Set(found).union(saved.classic ?? [])
+    }
+
+    /// Those already behind the player and still not seen as three digits.
+    var classicMissing: [Int] {
+        let seen = classicNumbers
+        return (0..<(laps > 0 ? 100 : min(saved.target, 100))).filter { !seen.contains($0) }
     }
 
     // MARK: Without internet

@@ -122,7 +122,7 @@ enum Badges {
         add("colors10", .special, "paintpalette.fill", "קשת בענן", "Rainbow", "10 צבעי רכב", "10 car colours", Set(finds.map(\.color).filter { !$0.isEmpty }).count, 10)
         add("hard10", .special, "mountain.2.fill", "אגוז קשה", "Tough nut", "10 מספרים קשים מאוד", "10 very hard numbers", hard.filter { NumberStats.difficulty($0) == 5 }.count, 10)
         add("hundred", .special, "flag.checkered", "המאה הראשונה", "First hundred", "הגעה ל-100", "Reach 100", store.laps > 0 ? 100 : store.target, 100)
-        let classic = Set(finds.filter { $0.pair != true }.compactMap { $0.number.flatMap { Int($0) } }.filter { $0 < 100 }).count
+        let classic = store.classicNumbers.count
         add("classic10", .special, "3.circle.fill", "הדרך הקלאסית", "The classic way", "10 מספרים עד 099 בשלוש ספרות", "10 numbers up to 099 as three digits", classic, 10)
         add("classic51", .special, "building.columns.fill", "שומרי המסורת", "Keeper of tradition", "יותר מחצי מהמספרים עד 099 בשלוש ספרות", "More than half of the numbers up to 099 as three digits", classic, 51)
         add("classic100", .special, "3.square.fill", "המאה הקלאסית", "The classic hundred", "כל 100 המספרים עד 099 בשלוש ספרות", "All 100 numbers up to 099 as three digits", classic, 100)
