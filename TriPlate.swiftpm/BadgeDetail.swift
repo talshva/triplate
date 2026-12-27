@@ -207,8 +207,8 @@ struct BadgeDetail: View {
                     .foregroundColor(Theme.chalk)
                 }
             }
-            if badge.id == "classic100", !badge.earned, let missing = missing(t) {
-                Text(missing)
+            if badge.id == "classic100", !badge.earned, let list = missing(t) {
+                Text(list)
                     .font(.footnote)
                     .foregroundColor(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
