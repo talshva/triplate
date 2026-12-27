@@ -136,7 +136,7 @@ Note: plates with 000 in them (e.g. `12-000-34`) also match "3 זהות", so the
 | Pasting | Paste the whole invite message in "קוד של חבר": it finds the code |
 
 ## 13. First-run permissions
-The guide has two pages, then the tour starts by itself: capture, collection, board. A tap anywhere (or "המשך") goes on, "הבנתי" ends it, and it finishes on the camera. Settings → "איך משחקים?" plays both again.
+The guide has two pages, then the tour starts by itself: capture, collection, board. Each tab shows for a second, darkens, and lights one part at a time; "המשך" appears after 2 seconds, then a tap anywhere goes on. "דלג על הסיור" (bottom corner) ends it, and it finishes on the camera. Settings → "איך משחקים?" plays both again.
 
 New install: after the terms one screen explains camera and motion; one tap brings up both iOS questions, then the guide.
 

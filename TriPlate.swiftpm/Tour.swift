@@ -1,87 +1,131 @@
 import SwiftUI
 
-/// The tour after the opening screens: it walks through the three tabs by itself, one tap anywhere for each step.
-/// The page goes dark except for the part explained; the tab bar stays lit, with a ring around the open tab.
+/// The tour after the opening screens. Each tab first shows as it is, then goes dark except for the part explained.
+/// Two seconds later "Continue" appears, and a tap anywhere goes on. The tab bar stays lit, with a ring around the open tab.
 enum Tour {
+    enum Spot: Hashable { case number, albumTabs, map, boardTabs }
+
     struct Step {
+        let tab: Int
+        let spot: Spot
+        /// Which part of the spot, from its first side (the right in Hebrew): 0 to 1 is all of it.
+        var part: ClosedRange<CGFloat> = 0...1
         let he: (title: String, text: String)
         let en: (title: String, text: String)
-        /// How far the lit part reaches above and below its spot.
-        let above: CGFloat
-        let below: CGFloat
     }
 
-    /// In the order of the tabs: Capture, Collection, Leaderboard.
-    static let steps = [
-        Step(he: ("זה המספר שמחפשים", "מכוונים את המצלמה ללוחית של רכב, והיא נקראת לבד. בלי ללחוץ על כלום."),
-             en: ("This is the number to find", "Point the camera at a car's plate and it's read by itself. Nothing to press."),
-             above: 6, below: 8),
-        Step(he: ("כל מציאה נשמרת כאן", "הכרטיסים, הקיר עם כל המספרים, הלוחיות הנדירות וההישגים. למעלה: המפה שלכם."),
-             en: ("Every find is kept here", "Your cards, the wall of all the numbers, rare plates and badges. At the top: your map."),
-             above: 66, below: 44),
-        Step(he: ("השיאים, החברים והפרופיל", "הוסיפו חברים ושלחו להם מספרים שחסרים להם. בפרופיל מעצבים את הרכב."),
-             en: ("The board, friends and your profile", "Add friends and send them numbers they need. In your profile you customize your car."),
-             above: 8, below: 8)
+    static let steps: [Step] = [
+        Step(tab: 0, spot: .number,
+             he: ("זה המספר שמחפשים", "מכוונים את המצלמה ללוחית של רכב, והיא נקראת לבד. בלי ללחוץ על כלום."),
+             en: ("This is the number to find", "Point the camera at a car's plate and it's read by itself. Nothing to press.")),
+        Step(tab: 1, spot: .albumTabs, part: 0...0.5,
+             he: ("כל מציאה נשמרת כאן", "כרטיס לכל רכב שמצאתם, וקיר עם כל המספרים מ-000 עד 999."),
+             en: ("Every find is kept here", "A card for each car you found, and a wall of all the numbers from 000 to 999.")),
+        Step(tab: 1, spot: .albumTabs, part: 0.5...1,
+             he: ("לוחיות נדירות והישגים", "לוחיות עם דפוס מיוחד ורכבים נדירים שווים יותר נקודות. הישגים נותנים אביזרים לרכב."),
+             en: ("Rare plates and badges", "Plates with a special pattern and rare cars are worth more points. Badges give car accessories.")),
+        Step(tab: 1, spot: .map,
+             he: ("המפה שלכם", "איפה מצאתם כל לוחית. רק אם תרצו, ורק אתם רואים אותה."),
+             en: ("Your map", "Where you found each plate. Only if you want it, and only you can see it.")),
+        Step(tab: 2, spot: .boardTabs, part: 0...(1.0 / 3),
+             he: ("טבלת השיאים", "מי הכי רחוק בדרך ל-999."),
+             en: ("The leaderboard", "Who is furthest on the way to 999.")),
+        Step(tab: 2, spot: .boardTabs, part: (1.0 / 3)...(2.0 / 3),
+             he: ("חברים", "ראיתם מספר שחסר לחבר? שולחים לו אותו ומקבלים נקודות. והוא יעזור לכם באותה דרך."),
+             en: ("Friends", "Saw a number a friend needs? Send it and get points. They'll help you the same way.")),
+        Step(tab: 2, spot: .boardTabs, part: (2.0 / 3)...1,
+             he: ("הפרופיל שלי", "כאן רואים את ההתקדמות ומעצבים את הרכב."),
+             en: ("My profile", "See your progress and customize your car here."))
     ]
 }
 
-/// Where the explained parts are on the screen. Only the height matters: the lit part is as wide as the screen,
-/// so nothing depends on left and right.
+/// Where the explained parts are on the screen.
 final class TourSpots: ObservableObject {
     static let shared = TourSpots()
-    struct Span: Equatable { var top: CGFloat; var bottom: CGFloat }
-    @Published var spans: [Int: Span] = [:]
+    @Published private var frames: [Tour.Spot: CGRect] = [:]
 
-    fileprivate func set(_ step: Int, _ frame: CGRect) {
-        let span = Span(top: frame.minY, bottom: frame.maxY)
-        if spans[step] != span { spans[step] = span }
+    fileprivate func set(_ spot: Tour.Spot, _ frame: CGRect) {
+        if frames[spot] != frame { frames[spot] = frame }
+    }
+
+    /// The lit part of a step, in the screen's own left and right.
+    func lit(_ step: Tour.Step, width: CGFloat, he: Bool) -> CGRect? {
+        guard var frame = frames[step.spot], frame.width > 0 else { return nil }
+        // The map's button is on the left in Hebrew and on the right in English. A mirrored measure is turned back.
+        if step.spot == .map, (frame.midX < width / 2) != he { frame.origin.x = width - frame.maxX }
+        let from = he ? 1 - step.part.upperBound : step.part.lowerBound
+        let share = step.part.upperBound - step.part.lowerBound
+        let part = CGRect(x: frame.minX + frame.width * from, y: frame.minY, width: frame.width * share, height: frame.height)
+        return part.insetBy(dx: -6, dy: -7)
     }
 }
 
 extension View {
-    /// The part of the page explained at this step of the tour.
-    func tourSpot(_ step: Int) -> some View {
+    /// A part of the page that the tour explains.
+    func tourSpot(_ spot: Tour.Spot) -> some View {
         background(
             GeometryReader { geo in
                 let frame = geo.frame(in: .global)
                 Color.clear
-                    .onAppear { TourSpots.shared.set(step, frame) }
-                    .onChange(of: frame) { TourSpots.shared.set(step, $0) }
+                    .onAppear { TourSpots.shared.set(spot, frame) }
+                    .onChange(of: frame) { TourSpots.shared.set(spot, $0) }
             }
         )
     }
+}
+
+/// Everything dark but one part, which glides from place to place.
+private struct Shade: Shape {
+    var lit: CGRect
+    var animatableData: CGRect.AnimatableData {
+        get { lit.animatableData }
+        set { lit.animatableData = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect)
+        path.addRoundedRect(in: lit, cornerSize: CGSize(width: 14, height: 14))
+        return path
+    }
+}
+
+private struct Frame: Shape {
+    var lit: CGRect
+    var animatableData: CGRect.AnimatableData {
+        get { lit.animatableData }
+        set { lit.animatableData = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path { Path(roundedRect: lit, cornerRadius: 14) }
 }
 
 /// The dark, under the tab bar.
 struct TourShade: View {
     let step: Int
     @ObservedObject private var spots = TourSpots.shared
+    @AppStorage("lang") private var lang = "he"
 
     var body: some View {
         GeometryReader { geo in
-            Path { path in
-                path.addRect(CGRect(origin: .zero, size: geo.size))
-                if let lit = lit(geo.size.width) { path.addRoundedRect(in: lit, cornerSize: CGSize(width: 14, height: 14)) }
-            }
-            .fill(Color.black.opacity(0.72), style: FillStyle(eoFill: true))
-            if let lit = lit(geo.size.width) {
-                Path(roundedRect: lit, cornerRadius: 14).stroke(Theme.plate, lineWidth: 2)
+            let lit = spots.lit(Tour.steps[step], width: geo.size.width, he: lang == "he") ?? .zero
+            ZStack {
+                Shade(lit: lit).fill(Color.black.opacity(0.74), style: FillStyle(eoFill: true))
+                Frame(lit: lit).stroke(Theme.plate, lineWidth: 2.5)
             }
         }
         .ignoresSafeArea()
+        .environment(\.layoutDirection, .leftToRight)
         .accessibilityHidden(true)
-    }
-
-    private func lit(_ width: CGFloat) -> CGRect? {
-        guard let span = spots.spans[step], span.bottom > span.top else { return nil }
-        let part = Tour.steps[step]
-        return CGRect(x: 7, y: span.top - part.above, width: width - 14, height: span.bottom - span.top + part.above + part.below)
     }
 }
 
-/// The words, above everything. A tap anywhere goes on; "Got it" ends the tour.
+/// The words, above everything.
 struct TourCard: View {
     let step: Int
+    /// The page is dark: the words show.
+    let dark: Bool
+    /// "Continue" is up: a tap goes on.
+    let ready: Bool
     let next: () -> Void
     let end: () -> Void
     @ObservedObject private var spots = TourSpots.shared
@@ -89,64 +133,74 @@ struct TourCard: View {
 
     var body: some View {
         let t = Wording(he: lang == "he")
-        let part = Tour.steps[step]
-        let words = lang == "he" ? part.he : part.en
+        let words = lang == "he" ? Tour.steps[step].he : Tour.steps[step].en
         return GeometryReader { screen in
+            let bottom = spots.lit(Tour.steps[step], width: screen.size.width, he: lang == "he")?.maxY ?? 280
             ZStack(alignment: .top) {
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture(perform: next)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(words.title)
-                        .font(.title3.weight(.heavy))
-                        .foregroundColor(Theme.chalk)
-                    Text(words.text)
-                        .font(.subheadline)
-                        .foregroundColor(Theme.chalk.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack {
-                        Button(action: next) {
-                            Text(t("המשך", "Continue"))
-                                .font(.headline)
-                                .foregroundColor(Theme.accent)
-                                .padding(.vertical, 6)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        Spacer()
-                        HStack(spacing: 5) {
-                            ForEach(0..<Tour.steps.count, id: \.self) { i in
-                                Circle()
-                                    .fill(i == step ? Theme.plate : Theme.muted.opacity(0.5))
-                                    .frame(width: 7, height: 7)
+                    .onTapGesture { if ready { next() } }
+                if dark {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(words.title)
+                            .font(.title3.weight(.heavy))
+                            .foregroundColor(Theme.chalk)
+                        Text(words.text)
+                            .font(.subheadline)
+                            .foregroundColor(Theme.chalk.opacity(0.85))
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack {
+                            if ready {
+                                Button(action: next) {
+                                    Text(t("המשך", "Continue"))
+                                        .font(.headline)
+                                        .foregroundColor(Theme.accent)
+                                        .frame(height: 34)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .transition(.opacity)
                             }
+                            Spacer()
+                            HStack(spacing: 5) {
+                                ForEach(0..<Tour.steps.count, id: \.self) { i in
+                                    Circle()
+                                        .fill(i == step ? Theme.plate : Theme.muted.opacity(0.5))
+                                        .frame(width: 6, height: 6)
+                                }
+                            }
+                            .accessibilityHidden(true)
                         }
-                        .accessibilityHidden(true)
+                        .frame(height: 34)
                     }
-                    .padding(.top, 4)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.panel)
+                    .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
+                    .contentShape(Rectangle())
+                    .onTapGesture { if ready { next() } }
+                    .padding(.horizontal, 18)
+                    .padding(.top, max(bottom, 110) + 14)
+                    .transition(.opacity)
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.panel)
-                .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
-                .contentShape(Rectangle())
-                .onTapGesture(perform: next)
-                .padding(.horizontal, 18)
-                .padding(.top, max(spots.spans[step]?.bottom ?? 280, 150) + part.below + 18)
-                Button(action: end) {
-                    Text(t("הבנתי", "Got it"))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(Color.black.opacity(0.75)))
-                        .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1))
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .padding(.top, screen.safeAreaInsets.top + 6)
             }
             .ignoresSafeArea()
+        }
+        // In the bottom corner, just above the tab bar.
+        .overlay(alignment: .bottomLeading) {
+            Button(action: end) {
+                Text(t("דלג על הסיור", "Skip the tour"))
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .background(Capsule().fill(Color.black.opacity(0.75)))
+                    .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 18)
+            .padding(.bottom, 92)
         }
     }
 }

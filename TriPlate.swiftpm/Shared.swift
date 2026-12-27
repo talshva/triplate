@@ -321,7 +321,7 @@ struct TopBar<Title: View>: View {
         HStack(spacing: 8) {
             title
             Spacer()
-            if let map { barButton("map.fill", action: map) }
+            if let map { barButton("map.fill", action: map).tourSpot(.map) }
             barButton("gearshape.fill") { showSettings = true }
         }
         .sheet(isPresented: $showSettings) {

@@ -217,7 +217,7 @@ struct IntroSheet: View {
                     else if page < pages.count - 1 { withAnimation(.easeOut(duration: 0.3)) { page += 1 } }
                     else { done() }
                 } label: {
-                    Text(t("הבא", "Next"))
+                    Text(page < pages.count - 1 ? t("הבא", "Next") : t("בוא נשחק", "Let's play"))
                         .font(.headline)
                         .foregroundColor(Theme.ink)
                         .frame(maxWidth: .infinity)

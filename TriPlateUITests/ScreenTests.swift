@@ -82,15 +82,18 @@ final class ScreenTests: XCTestCase {
         }
         sleep(1); shot("06 guide 0")
         sleep(4)  // the easy start slides in by itself
-        for page in 1...2 { sleep(1); shot("06 guide \(page)"); press("Next") }
-        // The tour of the tabs: a tap anywhere goes on.
-        XCTAssertTrue(app.buttons["Got it"].waitForExistence(timeout: 5), "no tour")
-        sleep(1); shot("08 tour 1, capture")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).tap(); sleep(1); shot("08 tour 2, collection")
-        XCTAssertTrue(app.staticTexts["Every find is kept here"].exists)
-        press("Continue"); sleep(1); shot("08 tour 3, board")
-        press("Continue"); sleep(1)
-        XCTAssertFalse(app.buttons["Got it"].exists, "the tour didn't end")
+        sleep(1); shot("06 guide 1"); press("Next")
+        sleep(1); shot("06 guide 2"); press("Let's play")
+        // The tour: the page as it is, then dark, then "Continue"; a tap anywhere goes on.
+        usleep(400_000); shot("08 tour, before the dark")
+        XCTAssertTrue(app.buttons["Skip the tour"].waitForExistence(timeout: 5), "no tour")
+        for step in 1...7 {
+            XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 8), "step \(step) has no Continue")
+            shot("08 tour \(step)")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
+        }
+        sleep(1)
+        XCTAssertFalse(app.buttons["Skip the tour"].exists, "the tour didn't end")
         XCTAssertTrue(app.staticTexts["Next number"].waitForExistence(timeout: 5))
         shot("07 game")
     }
@@ -235,10 +238,12 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["אפשר למצוא גם 15 במקום 015"].isHittable, "the easy start isn't on the screen")
         app.swipeRight(); sleep(1); shot("57 guide he, album")
         XCTAssertTrue(app.staticTexts["כל מציאה נכנסת לאוסף"].isHittable, "the second page isn't on the screen")
-        press("הבא"); sleep(1); shot("58 tour he 1")
-        press("המשך"); sleep(1); shot("58 tour he 2")
-        press("המשך"); sleep(1); shot("58 tour he 3")
-        press("הבנתי"); sleep(1)
+        press("בוא נשחק")
+        for step in 1...4 {
+            XCTAssertTrue(app.buttons["המשך"].waitForExistence(timeout: 8), "step \(step) has no Continue")
+            shot("58 tour he \(step)"); press("המשך")
+        }
+        sleep(3); shot("58 tour he 5"); press("דלג על הסיור"); sleep(1)
         XCTAssertTrue(app.staticTexts["המספר הבא"].exists)
     }
 

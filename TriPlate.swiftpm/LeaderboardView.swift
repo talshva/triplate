@@ -29,7 +29,7 @@ struct LeaderboardView: View {
                         Text(t("הפרופיל שלי", "My profile")).tag(1)
                     }
                     .pickerStyle(.segmented)
-                    .tourSpot(2)
+                    .tourSpot(.boardTabs)
 
                     if section == 0 {
                     if online.available {
