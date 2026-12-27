@@ -99,6 +99,7 @@ struct SettingsView: View {
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage("nickname") private var nickname = ""
     @AppStorage("introSeen") private var introSeen = false
+    @AppStorage(GameStore.classicKey) private var classicOnly = false
     @AppStorage("welcomeDone") private var welcomeDone = false
     @State private var draft = ""
     @State private var confirmReset = false
@@ -156,6 +157,20 @@ struct SettingsView: View {
                             .foregroundColor(Theme.accent)
                             .disabled(draft.trimmingCharacters(in: .whitespaces) == nickname)
                         }
+                    }
+
+                    box {
+                        Toggle(isOn: $classicOnly) {
+                            Text(t("רק שלוש ספרות", "Three digits only"))
+                                .font(.headline)
+                                .foregroundColor(Theme.chalk)
+                        }
+                        .tint(Theme.go)
+                        Text(t("המשחק המקורי: גם עד 099 זוג ספרות לא נחשב. קשה הרבה יותר, ושווה יותר נקודות.",
+                               "The original game: a pair of digits doesn't count, even up to 099. Much harder, and worth more points."))
+                            .font(.caption)
+                            .foregroundColor(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     Button(action: {

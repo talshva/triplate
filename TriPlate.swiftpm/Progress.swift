@@ -49,9 +49,9 @@ enum Badges {
         let known = store.badgesEarned
         var list: [Badge] = []
         func add(_ id: String, _ group: Badge.Group, _ icon: String, _ he: String, _ en: String,
-                 _ heHow: String, _ enHow: String, _ now: Int, _ goal: Int) {
+                 _ heHow: String, _ enHow: String, _ now: Int, _ goal: Int, done: Bool = false) {
             list.append(Badge(id: id, group: group, icon: icon, he: he, en: en, heHow: heHow, enHow: enHow,
-                              now: min(now, goal), goal: goal, earned: now >= goal || known.contains(id)))
+                              now: min(now, goal), goal: goal, earned: now >= goal || done || known.contains(id)))
         }
 
         // Only what the player found alone: numbers from friends don't count.
@@ -83,10 +83,10 @@ enum Badges {
         add("shared50", .friends, "paperplane.fill", "דוור", "Postman", "50 מספרים לחברים", "50 numbers to friends", store.sharedCount, 50)
         add("shared100", .friends, "heart.fill", "חבר אמת", "True friend", "100 מספרים לחברים", "100 numbers to friends", store.sharedCount, 100)
 
-        add("streak7", .habit, "flame.fill", "שבוע ברצף", "Week streak", "מציאה כל יום, 7 ימים", "A find a day for 7 days", store.bestStreak, 7)
-        add("streak30", .habit, "calendar", "חודש ברצף", "Month streak", "מציאה כל יום, 30 יום", "A find a day for 30 days", store.bestStreak, 30)
-        add("day5", .habit, "hare.fill", "יום טוב", "Good day", "5 מציאות ביום", "5 finds in a day", store.bestDay, 5)
-        add("day10", .habit, "bolt.fill", "יום מטורף", "Crazy day", "10 מציאות ביום", "10 finds in a day", store.bestDay, 10)
+        add("streak7", .habit, "flame.fill", "שבוע ברצף", "Week streak", "מציאה כל יום, 7 ימים", "A find a day for 7 days", store.streak, 7, done: store.bestStreak >= 7)
+        add("streak30", .habit, "calendar", "חודש ברצף", "Month streak", "מציאה כל יום, 30 יום", "A find a day for 30 days", store.streak, 30, done: store.bestStreak >= 30)
+        add("day5", .habit, "hare.fill", "יום טוב", "Good day", "5 מציאות ביום", "5 finds in a day", store.todayFinds, 5, done: store.bestDay >= 5)
+        add("day10", .habit, "bolt.fill", "יום מטורף", "Crazy day", "10 מציאות ביום", "10 finds in a day", store.todayFinds, 10, done: store.bestDay >= 10)
         let dates = finds.map(\.date).sorted()
         let hot = dates.indices.contains { $0 >= 2 && dates[$0].timeIntervalSince(dates[$0 - 2]) <= 3_600 }
         add("hot3", .habit, "timer", "על הגל", "On a roll", "3 מציאות בשעה", "3 finds in an hour", hot ? 1 : 0, 1)
@@ -101,6 +101,8 @@ enum Badges {
         let cars = finds.filter { !$0.make.isEmpty }.map { MakeName.parts($0.make, model: $0.model) }
         let sameBrand = Dictionary(grouping: cars, by: { $0.brand }).values.map { $0.count }.max() ?? 0
         let numbers = Set(finds.compactMap { $0.number.flatMap { Int($0) } })
+        // A pair is never a hard find, whatever the settings say now.
+        let hard = Set(finds.filter { $0.pair != true }.compactMap { $0.number.flatMap { Int($0) } })
         let year = calendar.component(.year, from: Date())
         // From the private map: only the badge itself is ever counted on the board, never the towns.
         let spots = store.cards.filter { $0.from == nil }.compactMap { Places.shared.place(of: $0) }
@@ -118,11 +120,12 @@ enum Badges {
         add("brand10", .special, "heart.circle.fill", "נאמן למותג", "Brand loyal", "10 רכבים מאותו יצרן", "10 cars of one make", sameBrand, 10)
         add("world8", .special, "globe", "מסביב לעולם", "Around the world", "רכבים מ-8 מדינות", "Cars from 8 countries", Set(cars.compactMap { $0.country }).count, 8)
         add("colors10", .special, "paintpalette.fill", "קשת בענן", "Rainbow", "10 צבעי רכב", "10 car colours", Set(finds.map(\.color).filter { !$0.isEmpty }).count, 10)
-        add("hard10", .special, "mountain.2.fill", "אגוז קשה", "Tough nut", "10 מספרים קשים מאוד", "10 very hard numbers", numbers.filter { NumberStats.difficulty($0) == 5 }.count, 10)
+        add("hard10", .special, "mountain.2.fill", "אגוז קשה", "Tough nut", "10 מספרים קשים מאוד", "10 very hard numbers", hard.filter { NumberStats.difficulty($0) == 5 }.count, 10)
         add("hundred", .special, "flag.checkered", "המאה הראשונה", "First hundred", "הגעה ל-100", "Reach 100", store.laps > 0 ? 100 : store.target, 100)
         let classic = Set(finds.filter { $0.pair != true }.compactMap { $0.number.flatMap { Int($0) } }.filter { $0 < 100 }).count
         add("classic10", .special, "3.circle.fill", "הדרך הקלאסית", "The classic way", "10 מספרים עד 099 בשלוש ספרות", "10 numbers up to 099 as three digits", classic, 10)
         add("classic51", .special, "building.columns.fill", "שומרי המסורת", "Keeper of tradition", "יותר מחצי מהמספרים עד 099 בשלוש ספרות", "More than half of the numbers up to 099 as three digits", classic, 51)
+        add("classic100", .special, "3.square.fill", "המאה הקלאסית", "The classic hundred", "כל 100 המספרים עד 099 בשלוש ספרות", "All 100 numbers up to 099 as three digits", classic, 100)
         add("gaps10", .special, "puzzlepiece.fill", "סוגר פינות", "No loose ends", "השלמת 10 מספרים שדילגתם עליהם", "Fill in 10 skipped numbers", finds.filter { $0.recovered == true }.count, 10)
         add("new", .special, "key.fill", "חדש מהניילון", "Fresh off the lot", "רכב משנת הייצור הנוכחית", "A car made this year", finds.contains { ($0.year ?? 0) >= year } ? 1 : 0, 1)
         add("agent", .special, "eyeglasses", "הסוכן", "The agent", "מציאת 007", "Find 007", numbers.contains(7) ? 1 : 0, 1)
@@ -139,16 +142,19 @@ enum Badges {
 struct BadgesView: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
+    /// The badge whose explanation is open.
+    @State private var open: Badge?
 
     var body: some View {
         let badges = Badges.all(for: store)
         let t = Wording(he: lang == "he")
         return VStack(alignment: .leading, spacing: 12) {
-            Text(t("\(badges.filter { $0.earned }.count) מתוך \(badges.count) הישגים · אביזרים שהרווחתם נמצאים ב״עיצוב הרכב״, בפרופיל שלי",
-                   "\(badges.filter { $0.earned }.count) of \(badges.count) badges · accessories you earn are under Customize, in My profile"))
+            Text(t("\(badges.filter { $0.earned }.count) מתוך \(badges.count) הישגים · אביזרים שהרווחתם נמצאים ב״עיצוב הרכב״, בפרופיל שלי. לחצו על הישג להסבר.",
+                   "\(badges.filter { $0.earned }.count) of \(badges.count) badges · accessories you earn are under Customize, in My profile. Tap a badge for more."))
                 .font(.subheadline)
                 .foregroundColor(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
+            nearest(badges, t)
             ForEach(Badge.Group.allCases, id: \.rawValue) { group in
                 let title = Badges.title(group)
                 Text(t(title.he, title.en))
@@ -156,9 +162,58 @@ struct BadgesView: View {
                     .foregroundColor(Theme.chalk)
                     .padding(.top, 6)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 10) {
-                    ForEach(badges.filter { $0.group == group }) { badge in cell(badge, t) }
+                    ForEach(badges.filter { $0.group == group }) { badge in
+                        Button { open = badge } label: { cell(badge, t) }
+                            .buttonStyle(.plain)
+                    }
                 }
             }
+        }
+        .sheet(item: $open) { BadgeDetail(badge: $0) }
+    }
+
+    /// The three badges closest to done, with what is missing.
+    @ViewBuilder
+    private func nearest(_ badges: [Badge], _ t: Wording) -> some View {
+        let close = Badges.nearest(badges)
+        if !close.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(t("כמעט שם", "Almost there"))
+                    .font(.headline)
+                    .foregroundColor(Theme.chalk)
+                ForEach(close) { badge in
+                    Button { open = badge } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: badge.icon)
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundColor(Theme.muted)
+                                .frame(width: 36, height: 36)
+                                .background(Theme.asphalt)
+                                .overlay(Rectangle().stroke(Theme.line, lineWidth: 2))
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(t(badge.he, badge.en))
+                                        .font(.subheadline.weight(.bold))
+                                        .foregroundColor(Theme.chalk)
+                                    Spacer(minLength: 6)
+                                    Text(Badges.left(badge, t))
+                                        .font(.caption)
+                                        .foregroundColor(Theme.muted)
+                                }
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                BadgeMeter(now: badge.now, goal: badge.goal)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.panel)
+            .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
         }
     }
 
@@ -179,6 +234,8 @@ struct BadgesView: View {
                 .foregroundColor(Theme.muted)
                 .multilineTextAlignment(.center)
             if !badge.earned && badge.goal > 1 {
+                BadgeMeter(now: badge.now, goal: badge.goal)
+                    .padding(.horizontal, 4)
                 Text("\(badge.now.formatted())/\(badge.goal.formatted())")
                     .font(.caption2.weight(.bold))
                     .monospacedDigit()

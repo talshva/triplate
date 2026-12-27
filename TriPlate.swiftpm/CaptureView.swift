@@ -38,7 +38,8 @@ struct CaptureView: View {
     private var t: Wording { Wording(he: lang == "he") }
 
     /// Up to 099 the number also counts as a pair: 015 or 15.
-    private var easy: Bool { store.target < 100 && !store.finished }
+    private var easy: Bool { store.target < 100 && !store.finished && !classicOnly }
+    @AppStorage(GameStore.classicKey) private var classicOnly = false
     /// The medal keeps clear of the small plate, which in English is on the right.
     private var medalLeft: Bool { easy && lang != "he" }
 
@@ -380,7 +381,7 @@ struct CaptureView: View {
                 ? (t(rare.he, rare.en), true)
                 : (t("\(rare.he) · כבר קיבלתם עליה נקודות", "\(rare.en) · already scored"), false)
         }
-        let seen = store.target < 100 || store.skipped.contains { $0 < 100 } ? read.shownAllNumbers : read.shownNumbers
+        let seen = !classicOnly && (store.target < 100 || store.skipped.contains(where: { $0 < 100 })) ? read.shownAllNumbers : read.shownNumbers
         return store.finished ? (t("נקרא: \(seen)", "Read: \(seen)"), false)
                               : (t("\(seen) · לא \(wanted)", "\(seen) · not \(wanted)"), false)
     }

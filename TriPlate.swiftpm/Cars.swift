@@ -246,7 +246,7 @@ struct SideCar: View {
 /// Something to put on the car. Cars come from finds; accessories come from the other badges.
 struct Gear: Identifiable {
     /// One accessory at a time in each place.
-    enum Place { case roof, top, wing, tail, under, wheels }
+    enum Place { case roof, top, wing, tail, under, wheels, door }
 
     let id: String
     let he: String
@@ -260,6 +260,7 @@ struct Gear: Identifiable {
         Gear(id: "neon", he: "פסי ניאון", en: "Neon strips", place: .under, badge: "streak7"),
         Gear(id: "balloons", he: "בלונים", en: "Balloons", place: .tail, badge: "friends5"),
         Gear(id: "flag", he: "דגל מרוצים", en: "Racing flag", place: .tail, badge: "hundred"),
+        Gear(id: "goldplate", he: "לוחית זהב", en: "Gold plate", place: .door, badge: "classic100"),
         Gear(id: "spoiler", he: "ספוילר", en: "Spoiler", place: .wing, badge: "points10000"),
         Gear(id: "crown", he: "כתר", en: "Crown", place: .top, badge: "gold1"),
         Gear(id: "donuts", he: "גלגלי דונאט", en: "Donut wheels", place: .wheels, badge: "day5"),
@@ -402,7 +403,7 @@ extension SideCar {
                 let q = (at - 0.5) * 2
                 ctx.translateBy(x: -130 * (1 - q), y: road * (1 - q) - 360 * q * (1 - q))
             }
-        case .top:
+        case .top, .door:
             // Falls from above and bounces once.
             let y: CGFloat = at < 0.6 ? -260 * (1 - (at / 0.6) * (at / 0.6)) : -110 * (at - 0.6) * (1 - at) / 0.16 * 0.4
             ctx.translateBy(x: 0, y: y)
@@ -484,6 +485,15 @@ extension SideCar {
                 oval(&ctx, CGRect(x: b.x + dx - 11, y: b.y + dy - 15, width: 22, height: 27), color)
                 oval(&ctx, CGRect(x: b.x + dx - 6, y: b.y + dy - 10, width: 5, height: 8), Color.white.opacity(0.45))
             }
+        case "goldplate":
+            // A golden plate on the car's side, between the wheels.
+            let plate = CGRect(x: n.midX - 25, y: n.minY - 20, width: 50, height: 16)
+            ctx.fill(Path(plate.insetBy(dx: -2, dy: -2)), with: .color(Color(red: 0.45, green: 0.30, blue: 0.02)))
+            ctx.fill(Path(plate), with: .linearGradient(Gradient(colors: [Color(red: 1.0, green: 0.93, blue: 0.55), Color(red: 0.93, green: 0.70, blue: 0.13), Color(red: 1.0, green: 0.88, blue: 0.42)]),
+                                                        startPoint: plate.origin, endPoint: CGPoint(x: plate.maxX, y: plate.maxY)))
+            ctx.fill(Path(CGRect(x: plate.minX, y: plate.minY, width: 7, height: plate.height)), with: .color(Theme.signBlue))
+            ctx.draw(Text(verbatim: "099").font(.system(size: 14, weight: .heavy)).foregroundColor(Color(red: 0.25, green: 0.16, blue: 0.0)),
+                     at: CGPoint(x: plate.midX + 3.5, y: plate.midY))
         case "flag":
             // A tall pole with a chequered flag blowing back.
             let top = p(b.x - 4, b.y - 82)

@@ -142,6 +142,43 @@ final class LogicTests: XCTestCase {
         for n in 5..<100 { XCTAssertEqual(NumberStats.difficulty(n), 1, "\(n)") }
     }
 
+    /// "Three digits only": pairs don't count, and the find is worth what the harder hunt is worth.
+    func testThreeDigitsOnly() {
+        UserDefaults.standard.set(true, forKey: GameStore.classicKey)
+        defer { UserDefaults.standard.removeObject(forKey: GameStore.classicKey) }
+        let store = GameStore()
+        store.reset()
+        store.setTarget(15)
+        XCTAssertNil(store.process(PlateRead(digits: "1548237")).foundNumber)
+        XCTAssertEqual(store.process(PlateRead(digits: "4801537")).foundNumber, "015")
+        XCTAssertEqual(store.points, 200)
+        UserDefaults.standard.set(false, forKey: GameStore.classicKey)
+        XCTAssertEqual(store.process(PlateRead(digits: "1648237")).foundNumber, "016")
+        XCTAssertEqual(store.points, 250)
+        XCTAssertEqual(Badges.all(for: store).first { $0.id == "classic100" }?.now, 1)
+    }
+
+    /// Every badge has an explanation, and the meters say what is missing.
+    func testBadges() {
+        let store = GameStore()
+        store.reset()
+        for badge in Badges.all(for: store) {
+            XCTAssertNotNil(Badges.about(badge), badge.id)
+            XCTAssertFalse(badge.earned, badge.id)
+        }
+        XCTAssertTrue(Badges.nearest(Badges.all(for: store)).isEmpty, "nothing has begun")
+        store.setTarget(345)
+        for (i, plate) in ["4834571", "4834671", "4834771"].enumerated() {
+            XCTAssertNotNil(store.process(PlateRead(digits: plate)).foundNumber, "\(i)")
+        }
+        let near = Badges.nearest(Badges.all(for: store))
+        XCTAssertEqual(near.count, 3)
+        XCTAssertTrue(near.contains { $0.id == "day5" && $0.now == 3 })
+        let day = near.first { $0.id == "day5" }!
+        XCTAssertEqual(Badges.left(day, Wording(he: true)), "עוד 2 מציאות היום")
+        XCTAssertEqual(Badges.all(for: store).first { $0.id == "streak7" }?.now, 1)
+    }
+
     func testAYellowCar() {
         let store = GameStore()
         store.reset()

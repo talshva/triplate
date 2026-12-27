@@ -104,6 +104,9 @@ final class ScreenTests: XCTestCase {
 
         press("Collection"); sleep(1); shot("20 cards")
         for name in ["Wall", "Rare", "Badges"] { press(name); sleep(1); shot("21 \(name)") }
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Week streak'")).firstMatch.tap(); sleep(1); shot("24 badge explained")
+        press("Close"); sleep(1)
+        app.swipeDown(); app.swipeDown()
         press("Map"); sleep(1); shot("22 map, why")
         if app.buttons["Continue"].exists { press("Continue"); answerSystem(wait: 4) }
         sleep(2); shot("23 map")
@@ -207,7 +210,16 @@ final class ScreenTests: XCTestCase {
             answerSystem()
         }
         shot("50 capture he")
-        for name in ["אוסף", "טבלה"] { press(name); sleep(2); shot("51 \(name)") }
+        read("123-00-801"); sleep(6)
+        for name in ["אוסף", "טבלה"] {
+            press(name); sleep(2); shot("51 \(name)")
+            if name == "אוסף" {
+                press("הישגים"); sleep(1); shot("55 badges he")
+                app.buttons.matching(NSPredicate(format: "label CONTAINS 'הדרך הקלאסית' OR label CONTAINS 'צופה'")).firstMatch.tap()
+                sleep(1); shot("56 badge explained he"); press("סגירה"); sleep(1)
+                app.swipeDown(); app.swipeDown()
+            }
+        }
         press("הפרופיל שלי"); sleep(1); shot("52 profile he")
         press("עיצוב הרכב"); sleep(1); shot("54 customize he")
         press("סגירה"); sleep(1)

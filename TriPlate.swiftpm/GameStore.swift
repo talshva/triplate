@@ -58,6 +58,10 @@ struct ScanOutcome: Equatable {
 final class GameStore: ObservableObject {
     /// A full lap's finds come to about 110,000; finishing it adds this. The real prize is the medal.
     static let lapBonus = 9_999
+    /// Settings: only three digits count, also up to 099. Off for everyone at first.
+    static let classicKey = "classicOnly"
+    static var classicOnly: Bool { UserDefaults.standard.bool(forKey: classicKey) }
+
     /// A number found on a yellow car.
     static let yellowBonus = 50
 
@@ -195,7 +199,7 @@ final class GameStore: ObservableObject {
             rarity = Rarity(points: kind.points, oneIn: kind.oneIn, he: kind.he, en: kind.en)
         }
         let car = fingerprint(read.digits)
-        let numbers = read.allNumbers
+        let numbers = GameStore.classicOnly ? read.countingNumbers : read.allNumbers
         let yellow = info?.isYellow == true
         var card = CarCard()
         var keepCard = false
@@ -534,6 +538,9 @@ final class GameStore: ObservableObject {
         for date in findDates { days[calendar.startOfDay(for: date), default: 0] += 1 }
         return days
     }
+
+    /// Finds since midnight.
+    var todayFinds: Int { findDays[Calendar.current.startOfDay(for: Date())] ?? 0 }
 
     /// The most finds in a single day.
     var bestDay: Int { findDays.values.max() ?? 0 }
