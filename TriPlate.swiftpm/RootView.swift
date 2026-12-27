@@ -126,9 +126,16 @@ struct RootView: View {
             lab.showCar = nil
             withAnimation(.easeInOut(duration: 0.3)) { newCar = car }
         }
-        .onAppear { CatchUp.shared.start(store) }
+        .onAppear {
+            CatchUp.shared.start(store)
+            Control.shared.start(store)
+        }
+        .overlay { if splashDone { ControlView() } }
         .onChange(of: lab.registry) { _ in CatchUp.shared.run() }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in CatchUp.shared.run() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            CatchUp.shared.run()
+            Control.shared.check()
+        }
         .onAppear {
             // Keep the player's choice, unless it isn't earned (or no longer exists): then the newest earned car.
             if !CarStyle.named(carStyle).unlocked(finds: store.totalFinds, laps: store.laps) || CarStyle.named(carStyle).id != carStyle {

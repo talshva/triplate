@@ -50,6 +50,8 @@ struct DevLabSection: View {
     @AppStorage("lang") private var lang = "he"
     @AppStorage("nickname") private var nickname = ""
     @AppStorage("termsAccepted") private var termsAccepted = false
+    /// The reset last tried here, for undoing it.
+    @AppStorage("labReset") private var labReset = ""
     let close: () -> Void
 
     var body: some View {
@@ -145,6 +147,17 @@ struct DevLabSection: View {
             labButton(t("פיזור כל הכרטיסים על המפה", "Scatter all cards on the map")) { Places.shared.labScatter(store.cards) }
             #endif
 
+            #if DEBUG
+            Text(t("מתג לכולם (רק בטלפון הזה)", "The switch for everyone (this phone only)"))
+                .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
+            HStack {
+                labButton(t("איפוס", "Reset")) { control { $0.reset = ISO8601DateFormatter().string(from: Date()); labReset = $0.reset ?? "" } }
+                labButton(t("ביטול איפוס", "Undo it")) { control { $0.reset = labReset; $0.restore = labReset } }
+                labButton(t("חישוב נקודות", "Recount")) { control { $0.points = (store.saved.counted ?? 0) + 1 } }
+                labButton(t("חובת עדכון", "Must update")) { control { $0.minBuild = Control.build + 1 } }
+            }
+            #endif
+
             Text(t("כניסה מחדש", "First launch"))
                 .font(.caption.weight(.semibold)).foregroundColor(Theme.muted)
             HStack {
@@ -153,6 +166,17 @@ struct DevLabSection: View {
             }
         }
     }
+
+    #if DEBUG
+    private func control(_ change: @escaping (inout ControlFile) -> Void) {
+        close()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            var file = ControlFile()
+            change(&file)
+            Control.shared.take(file)
+        }
+    }
+    #endif
 
     private func labButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {

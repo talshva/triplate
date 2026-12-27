@@ -25,7 +25,7 @@ final class Places: NSObject, ObservableObject, CLLocationManagerDelegate {
     /// Finds waiting for the phone's answer.
     private var waiting: [UUID] = []
 
-    private static var file: URL {
+    static var file: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("places.json")
     }
 
@@ -38,6 +38,12 @@ final class Places: NSObject, ObservableObject, CLLocationManagerDelegate {
            let saved = try? JSONDecoder().decode([String: Place].self, from: data) {
             all = saved
         }
+    }
+
+    /// Reads the map again after its file was put back.
+    func reload() {
+        waiting = []
+        all = (try? Data(contentsOf: Places.file)).flatMap { try? JSONDecoder().decode([String: Place].self, from: $0) } ?? [:]
     }
 
     var allowed: Bool { status == .authorizedWhenInUse || status == .authorizedAlways }

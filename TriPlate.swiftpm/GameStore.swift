@@ -119,6 +119,18 @@ final class GameStore: ObservableObject {
         var kept: [KeptPlate]?
         /// Numbers up to 099 seen as three digits after they were already found or passed.
         var classic: [Int]?
+        /// When this game began. Missing in games from before build 11.
+        var started: Date?
+        /// The last reset for everyone this game went through (Control.swift).
+        var resetSeen: String?
+        /// The last time points were counted again for everyone.
+        var counted: Int?
+
+        static func new() -> Saved {
+            var game = Saved()
+            game.started = Date()
+            return game
+        }
     }
 
     @Published private(set) var saved: Saved
@@ -138,7 +150,7 @@ final class GameStore: ObservableObject {
            let value = try? JSONDecoder().decode(Saved.self, from: data) {
             saved = value
         } else {
-            saved = Saved()
+            saved = Saved.new()
         }
         written = saved
         RareSeen.shared.start(with: saved.cards)
@@ -156,6 +168,7 @@ final class GameStore: ObservableObject {
         // Plates found on another phone aren't news here.
         RareSeen.shared.read(other.cards)
         save()
+        Task { @MainActor in Control.shared.obey() }
     }
 
     private func save() {
@@ -623,8 +636,72 @@ final class GameStore: ObservableObject {
         Places.shared.deleteAll()
         RareSeen.shared.reset()
         UserDefaults.standard.removeObject(forKey: "plateFlipShown")
-        saved = Saved()
+        // The better cars have to be earned again.
+        UserDefaults.standard.set("truck", forKey: "carStyle")
+        newGear = []
+        var game = Saved.new()
+        game.resetSeen = saved.resetSeen
+        game.counted = saved.counted
+        saved = game
         save()
+    }
+
+    // MARK: Asked of everyone (Control.swift)
+
+    /// Does what the file asks, each thing once, and returns what to tell the player.
+    func obey(_ file: ControlFile) -> ControlNotice? {
+        if let undo = file.restore, !undo.isEmpty, saved.resetSeen == undo, let before = BeforeReset.bringBack(reset: undo) {
+            if before.started != saved.started {
+                var game = before
+                game.resetSeen = undo
+                adopt(game)
+                return ControlNotice(kind: .restored)
+            }
+        }
+        if let reset = file.reset, !reset.isEmpty, reset != file.restore, reset != saved.resetSeen, let moment = ISO8601DateFormatter().date(from: reset) {
+            // Marked first: a phone with a wrong clock must not start over again and again.
+            let old = (saved.started ?? .distantPast) < moment && Date() >= moment
+            if old && !isFresh {
+                BeforeReset.keep(saved, reset: reset)
+                saved.resetSeen = reset
+                self.reset()
+                return ControlNotice(kind: .reset, he: file.he, en: file.en)
+            }
+            if Date() >= moment {
+                saved.resetSeen = reset
+                save()
+            }
+        }
+        if let round = file.points, round > (saved.counted ?? 0) {
+            saved.counted = round
+            let change = countAgain()
+            save()
+            if change != 0 { return ControlNotice(kind: .points(change), he: file.he, en: file.en) }
+        }
+        return nil
+    }
+
+    /// Every card's points by today's rules, oldest first, because the first of a rare kind is worth more.
+    /// Points without a card, such as numbers sent to friends, stay as they are.
+    private func countAgain() -> Int {
+        var change = 0
+        var seen = Set<String>()
+        for index in saved.cards.indices.sorted(by: { saved.cards[$0].date < saved.cards[$1].date }) {
+            let card = saved.cards[index]
+            guard card.from == nil, card.unverified != true else { continue }
+            var worth = card.number.flatMap { Int($0) }.map { GameStore.findPoints($0) } ?? 0
+            if card.yellow == true { worth += GameStore.yellowBonus }
+            if card.lap != nil { worth += GameStore.lapBonus }
+            if let name = card.rareHe {
+                guard let kind = PlateLogic.kinds.first(where: { $0.he == name }) else { continue }
+                let which = PlateLogic.isCarKind(name) ? RemoteStats.rareCar(make: card.make, model: card.model)?.he ?? "" : ""
+                worth += seen.insert(name + "|" + which).inserted ? kind.award : kind.award / 10
+            }
+            change += worth - card.points
+            saved.cards[index].points = worth
+        }
+        saved.points = max(0, saved.points + change)
+        return change
     }
 
     // MARK: Pace, activity and records

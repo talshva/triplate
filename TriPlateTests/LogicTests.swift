@@ -224,6 +224,73 @@ final class LogicTests: XCTestCase {
         XCTAssertTrue(store.kept.isEmpty)
     }
 
+    /// The switch for everyone: old games start over once, new ones don't, and a reset can be taken back.
+    func testTheSwitchForEveryone() {
+        let store = GameStore()
+        store.reset()
+        store.setTarget(345)
+        XCTAssertNotNil(store.process(PlateRead(digits: "4834571")).foundNumber)
+        let points = store.points
+        let iso = ISO8601DateFormatter()
+        // A reset from before this game began, or one still to come: nothing happens.
+        XCTAssertNil(store.obey(ControlFile(reset: iso.string(from: Date().addingTimeInterval(-3600)))))
+        XCTAssertNil(store.obey(ControlFile(reset: iso.string(from: Date().addingTimeInterval(3600)))))
+        XCTAssertNil(store.obey(ControlFile(reset: "nonsense")))
+        XCTAssertNil(store.obey(ControlFile()))
+        XCTAssertEqual(store.points, points)
+        Thread.sleep(forTimeInterval: 2.1)
+        let now = iso.string(from: Date())
+        XCTAssertEqual(store.obey(ControlFile(reset: now))?.kind.isReset, true)
+        XCTAssertTrue(store.isFresh)
+        XCTAssertNil(store.obey(ControlFile(reset: now)), "only once")
+        _ = store.process(PlateRead(digits: "4800071"))
+        XCTAssertFalse(store.isFresh)
+        XCTAssertNil(store.obey(ControlFile(reset: now)), "not after playing again either")
+        // A mistake: back to where it was, and the same reset doesn't come again.
+        XCTAssertNotNil(store.obey(ControlFile(reset: now, restore: now)))
+        XCTAssertEqual(store.target, 346)
+        XCTAssertEqual(store.points, points)
+        XCTAssertNil(store.obey(ControlFile(reset: now, restore: now)))
+        XCTAssertNil(store.obey(ControlFile(reset: now)))
+        XCTAssertEqual(store.target, 346)
+    }
+
+    /// Clearing by hand after a reset doesn't bring the reset back, and an old game without a start date does start over.
+    func testAResetReachesOldGames() {
+        let store = GameStore()
+        store.reset()
+        var old = GameStore.Saved()
+        old.target = 50
+        old.points = 5_000
+        store.adopt(old)
+        let reset = "2026-01-01T00:00:00Z"
+        XCTAssertNotNil(store.obey(ControlFile(reset: reset)))
+        XCTAssertEqual(store.target, 0)
+        store.setTarget(9)
+        store.reset()
+        store.setTarget(3)
+        XCTAssertNil(store.obey(ControlFile(reset: reset)))
+        XCTAssertEqual(store.target, 3)
+    }
+
+    /// Counting again takes back what a bug gave, and leaves an honest game as it is.
+    func testCountingPointsAgain() {
+        let store = GameStore()
+        store.reset()
+        store.setTarget(345)
+        for plate in ["4834571", "4834671", "1234790", "4834871"] { _ = store.process(PlateRead(digits: plate)) }
+        let honest = store.points
+        XCTAssertNil(store.obey(ControlFile(points: 1)), "nothing to change")
+        XCTAssertEqual(store.points, honest)
+        var broken = store.saved
+        broken.cards[0].points += 7_000
+        broken.points += 7_000
+        store.adopt(broken)
+        XCTAssertNotNil(store.obey(ControlFile(points: 2)))
+        XCTAssertEqual(store.points, honest)
+        XCTAssertNil(store.obey(ControlFile(points: 2)), "once")
+    }
+
     /// Every badge has an explanation, and the meters say what is missing.
     func testBadges() {
         let store = GameStore()
@@ -465,4 +532,8 @@ enum Drawing {
         context.render(image, to: buffer, bounds: area, colorSpace: CGColorSpaceCreateDeviceRGB())
         return buffer
     }
+}
+
+private extension ControlNotice.Kind {
+    var isReset: Bool { if case .reset = self { return true } else { return false } }
 }
