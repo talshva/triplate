@@ -456,7 +456,8 @@ final class Friends: ObservableObject {
                 return Line(he: "\(label) כבר נשלח ל\(friend.name.afterPrefix) ומחכה לאישור", en: "\(label) was already sent to \(friend.name) and is waiting")
             }
             if !store.canSend(read) {
-                return Line(he: "הרכב הזה כבר נשלח לחבר, אז אי אפשר לשלוח אותו ל\(friend.name.afterPrefix)", en: "This car was already sent to a friend, so it can't be sent to \(friend.name)")
+// No name: several friends may need it, and picking the first of them only confused.
+                return Line(he: "הרכב הזה כבר נשלח לחבר. כל רכב נשלח לחבר אחד בלבד.", en: "This car was already sent to a friend. Each car goes to one friend only.")
             }
         }
         return nil
