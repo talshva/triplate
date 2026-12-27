@@ -235,8 +235,9 @@ final class ScreenTests: XCTestCase {
         press("סגירה"); sleep(1)
         press("הגדרות"); sleep(1); shot("53 settings he")
         // The guide in Hebrew: swipes to the right go forward, first inside the panel and then the page.
-        press("איך משחקים?"); sleep(2); shot("57 guide he")
-        app.swipeRight(); sleep(1); shot("57 guide he, easy start")
+        press("איך משחקים?"); sleep(1); shot("57 guide he")
+        // The easy start slides in by itself after three seconds; then back and forth by hand.
+        sleep(4); app.swipeLeft(); sleep(1); app.swipeRight(); sleep(1); shot("57 guide he, easy start")
         XCTAssertTrue(app.staticTexts["אפשר למצוא גם 15 במקום 015"].isHittable, "the easy start isn't on the screen")
         app.swipeRight(); sleep(1); shot("57 guide he, album")
         XCTAssertTrue(app.staticTexts["כל מציאה נכנסת לאוסף"].isHittable, "the second page isn't on the screen")

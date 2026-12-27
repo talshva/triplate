@@ -201,15 +201,22 @@ struct RootView: View {
         guard let heading = tourHeading else { return }
         try? await Task.sleep(nanoseconds: 380_000_000)
         guard !Task.isCancelled else { return }
-        tab = Tour.steps[heading].tab
+        open(tab: Tour.steps[heading].tab)
         // A moment for the new page to take its place.
         try? await Task.sleep(nanoseconds: 90_000_000)
         guard !Task.isCancelled else { return }
         arrive(at: heading)
     }
 
+    private func open(tab page: Int) {
+        guard tab != page else { return }
+        tab = page
+        // As if its button was tapped: the board opens on the leaderboard itself.
+        NotificationCenter.default.post(name: .tabTapped, object: page)
+    }
+
     private func arrive(at step: Int) {
-        tab = Tour.steps[step].tab
+        open(tab: Tour.steps[step].tab)
         withAnimation(.easeInOut(duration: 0.4)) {
             tourHeading = nil
             tourStep = step
