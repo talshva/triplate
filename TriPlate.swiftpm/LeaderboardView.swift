@@ -90,6 +90,15 @@ struct LeaderboardView: View {
                     boardRow("\(place + 1)", online.board[place], mine: true)
                         .onTapGesture { section = 1 }
                         .padding(.bottom, 8)
+                } else if let uid = online.uid, !online.board.contains(where: { $0.id == uid }) {
+                    // Just joined, or below the 100 rows shown: your row opens the list, or it would never be found.
+                    let ahead = online.board.filter { ($0.laps, $0.target, $0.points ?? 0) > (store.laps, store.target, store.points) }.count
+                    boardRow(ahead >= 99 ? "100+" : "\(ahead + 1)",
+                             BoardRow(id: uid, nickname: nickname, car: carStyle, target: store.target,
+                                      laps: store.laps, tiers: RareTierCounts.online(store.cards),
+                                      points: store.points), mine: true)
+                        .onTapGesture { section = 1 }
+                        .padding(.bottom, 8)
                 }
                 ForEach(Array(online.board.enumerated()), id: \.element.id) { i, row in
                     if row.id == online.uid {
@@ -100,13 +109,6 @@ struct LeaderboardView: View {
                         boardRow("\(i + 1)", row, mine: false)
                             .onTapGesture { if online.signedIn { openPlayer = row } }
                     }
-                }
-                // Joined, but below the 100 rows shown: your own row still closes the list.
-                if let uid = online.uid, !online.board.contains(where: { $0.id == uid }) {
-                    boardRow("100+", BoardRow(id: uid, nickname: nickname, car: carStyle, target: store.target,
-                                                  laps: store.laps, tiers: RareTierCounts.online(store.cards),
-                                                  points: store.points), mine: true)
-                    .onTapGesture { section = 1 }
                 }
             }
         }
