@@ -263,7 +263,7 @@ def scan(resource, fields, handle):
 def main(out_path):
     cars = [0] * 1000
     num_brand = [collections.Counter() for _ in range(1000)]
-    # 000-099 as the game counts them: also the middle pair of an 8-digit plate (123-07-801 is 007).
+    # 000-099 as the game counts them: also any pair between the dashes (15-482-37 and 123-15-801 are 015).
     early = [0] * 100
     eight = [0]
     yellow, coloured = [0], [0]
@@ -302,7 +302,8 @@ def main(out_path):
         small = {int(n) for n in nums if int(n) < 100}
         if len(s) == 8:
             eight[0] += 1
-            pair = int(s[3:5])
+        for text in {5: [s[:2]], 7: [s[:2], s[5:]], 8: [s[3:5]]}.get(len(s), []):
+            pair = int(text)
             if pair not in small:
                 small.add(pair)
                 num_brand[pair][brand] += 1
