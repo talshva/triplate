@@ -135,6 +135,8 @@ struct RootView: View {
     /// Apple allows no home-made one, and shows nothing in TestFlight, so there it isn't counted as asked.
     private func askForRating() {
         guard !ratingAsked, store.target >= 10 || store.laps > 0 else { return }
+        // Never over another moment: then it waits for the next find.
+        guard !store.hundredDue, store.newGear.isEmpty else { return }
         #if !DEBUG
         guard Bundle.main.appStoreReceiptURL?.lastPathComponent != "sandboxReceipt" else { return }
         #endif

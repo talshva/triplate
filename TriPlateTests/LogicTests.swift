@@ -141,7 +141,7 @@ final class LogicTests: XCTestCase {
         store.reset()
         store.setTarget(345)
         let yellow = CarInfo(make: "A", model: "B", color: "צהוב מטלי", year: 2020)
-        _ = store.process(PlateRead(digits: "1234567"), info: yellow)
+        _ = store.process(PlateRead(digits: "4834571"), info: yellow)
         XCTAssertEqual(store.points, GameStore.findPoints(345) + 50)
         XCTAssertEqual(store.cards.first?.yellow, true)
         let before = store.points
