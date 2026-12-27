@@ -113,7 +113,7 @@ struct NicknameView: View {
                     if value.count > 16 { draft = String(value.prefix(16)) }
                 }
                 .onSubmit(save)
-            Text(t("אפשר לשנות אחר כך בהגדרות.", "You can change it later in Settings."))
+            Text(t("אפשר לשנות אחר כך בפרופיל שלי.", "You can change it later in My profile."))
                 .font(.footnote)
                 .foregroundColor(Theme.muted)
             Button(action: save) {

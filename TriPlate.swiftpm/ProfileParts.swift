@@ -46,11 +46,11 @@ struct ProfileHeader: View {
                 .padding(.top, -8)
             }
 
-            Text(name)
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
-                .foregroundColor(Theme.chalk)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            if customize != nil {
+                NameEditor(name: name)
+            } else {
+                ProfileName(name: name)
+            }
 
             // Level: the number being hunted, with a medal for each full lap.
             HStack(spacing: 10) {
@@ -83,6 +83,96 @@ struct ProfileHeader: View {
     }
 
     private func figure(_ value: Int?) -> String { value.map { $0.formatted() } ?? "—" }
+}
+
+private struct ProfileName: View {
+    let name: String
+
+    var body: some View {
+        Text(name)
+            .font(.system(size: 30, weight: .heavy, design: .rounded))
+            .foregroundColor(Theme.chalk)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+}
+
+/// Your own name, with a pencil: a tap turns it into a field, right there.
+private struct NameEditor: View {
+    let name: String
+    @AppStorage("nickname") private var nickname = ""
+    @AppStorage("lang") private var lang = "he"
+    @State private var editing = false
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    private var trimmed: String { draft.trimmingCharacters(in: .whitespaces) }
+
+    var body: some View {
+        let t = Wording(he: lang == "he")
+        if editing {
+            VStack(spacing: 10) {
+                TextField(t("כינוי", "Nickname"), text: $draft)
+                    .font(.title3.weight(.bold))
+                    .multilineTextAlignment(.center)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .focused($focused)
+                    .foregroundColor(Theme.chalk)
+                    .padding(12)
+                    .background(Theme.panel)
+                    .overlay(Rectangle().stroke(Theme.plate, lineWidth: 2))
+                    .onChange(of: draft) { value in
+                        if value.count > 16 { draft = String(value.prefix(16)) }
+                    }
+                    .onSubmit(save)
+                HStack(spacing: 10) {
+                    Button(action: save) {
+                        Text(t("שמירה", "Save"))
+                            .font(.headline)
+                            .foregroundColor(Theme.ink)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(trimmed.isEmpty ? Theme.line : Theme.plate)
+                    }
+                    .disabled(trimmed.isEmpty)
+                    Button { editing = false } label: {
+                        Text(t("ביטול", "Cancel"))
+                            .font(.headline)
+                            .foregroundColor(Theme.chalk)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .overlay(Rectangle().stroke(Theme.line, lineWidth: 1.5))
+                            .contentShape(Rectangle())
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            .onAppear { focused = true }
+        } else {
+            Button {
+                draft = nickname
+                editing = true
+            } label: {
+                HStack(spacing: 10) {
+                    ProfileName(name: name)
+                    Image(systemName: "pencil")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundColor(Theme.accent)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(t("החלפת כינוי", "Change the nickname"))
+        }
+    }
+
+    private func save() {
+        guard !trimmed.isEmpty else { return }
+        nickname = trimmed
+        editing = false
+    }
 }
 
 /// The rare plates of a profile, one tier at a time: the four symbols choose the tier, and under
