@@ -237,6 +237,16 @@ struct TermsView: View {
     @AppStorage("lang") private var lang = "he"
     @AppStorage("termsAccepted") private var termsAccepted = false
 
+    /// Each point's gist, so the box says what matters at a glance and the details are a scroll away.
+    private static let titles: [String: (he: String, en: String)] = [
+        "car.fill": ("לא משתמשים בזמן נהיגה", "Never while driving"),
+        "camera.fill": ("לוחיות נדירות שלכם גלויות לשחקנים מחוברים", "Signed-in players see your rare plates"),
+        "face.smiling": ("משחקים הוגן, ברחוב", "Play fair, on the street"),
+        "hand.raised.fill": ("מכבדים אנשים ורכוש", "Respect people and property"),
+        "doc.text": ("בלי התחייבות", "No guarantees")
+    ]
+    private static let order = ["car.fill", "camera.fill", "face.smiling", "hand.raised.fill", "doc.text"]
+
     private var points: [(icon: String, he: String, en: String)] {
         [
             ("face.smiling", "המשחק נועד להנאה בלבד. הכיף הוא למצוא את הלוחיות בעצמכם, ברחוב.\nצילום מסך, תמונות של אחרים או תמונות שנוצרו בבינה מלאכותית לא יעזרו לכם לנצח, רק יקלקלו את המשחק לכולם.\nרמאות מאומתת בטבלה המקוונת מאפסת את הנקודות.",
@@ -262,25 +272,42 @@ struct TermsView: View {
             Text(t("לפני שמתחילים", "Before we start"))
                 .font(.largeTitle.weight(.heavy))
                 .foregroundColor(Theme.chalk)
+            Spacer(minLength: 0)
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    ForEach(points.indices, id: \.self) { i in
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: points[i].icon)
-                                .font(.system(size: 18, weight: .bold))
-                                .foregroundColor(Theme.accent)
-                                .frame(width: 26)
-                            Text(lang == "he" ? points[i].he : points[i].en)
-                                .font(.subheadline)
-                                .foregroundColor(Theme.chalk)
+                VStack(alignment: .leading, spacing: 16) {
+                    ForEach(TermsView.order, id: \.self) { icon in
+                        if let point = points.first(where: { $0.icon == icon }), let title = TermsView.titles[icon] {
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: icon)
+                                    .font(.system(size: 16, weight: .bold))
+                                    .foregroundColor(Theme.accent)
+                                    .frame(width: 24)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(t(title.he, title.en))
+                                        .font(.subheadline.weight(.bold))
+                                        .foregroundColor(Theme.chalk)
+                                    Text(t(point.he, point.en))
+                                        .font(.footnote)
+                                        .foregroundColor(Theme.chalk.opacity(0.75))
+                                }
                                 .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                 }
                 .padding(16)
-                .background(Theme.panel)
-                .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+                .padding(.bottom, 14)
             }
+            .frame(maxHeight: 300)
+            .background(Theme.panel)
+            // The text fades at the edge: there is more below.
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [Theme.panel.opacity(0), Theme.panel], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 34)
+                    .allowsHitTesting(false)
+            }
+            .overlay(Rectangle().stroke(Theme.line, lineWidth: 1))
+            Spacer(minLength: 0)
             Button(action: { withAnimation(.easeInOut(duration: 0.35)) { termsAccepted = true } }) {
                 Text(t("מסכים/ה, יאללה!", "I agree, let's go!"))
                     .font(.title3.weight(.bold))
