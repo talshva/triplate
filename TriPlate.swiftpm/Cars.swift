@@ -842,6 +842,8 @@ struct GearUnlockView: View {
         .contentShape(Rectangle())
         .onTapGesture {}
         .task {
+            // An open keyboard would cover the answers.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             start = Date()
             if !calm { try? await Task.sleep(nanoseconds: UInt64((GearUnlockView.wait + GearUnlockView.travel) * 1_000_000_000)) }
             guard !Task.isCancelled else { return }

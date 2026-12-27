@@ -234,6 +234,8 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(on.waitForExistence(timeout: 15), "the hundred screen didn't come")
         shot("66 hundred"); sleep(2); shot("67 hundred, pair gone")
         on.tap()
+        // The car was a veteran, so the duck comes first.
+        press("לא עכשיו", "the duck didn't ask")
         XCTAssertTrue(app.staticTexts["הישג חדש: המאה הראשונה"].waitForExistence(timeout: 25), "no flag")
         sleep(2); shot("68 flag"); press("להרכיב על הרכב"); sleep(2); shot("69 hunting 100")
     }
