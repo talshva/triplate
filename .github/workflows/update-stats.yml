@@ -21,6 +21,8 @@ jobs:
           python-version: "3.12"
       - name: Scan the registry
         run: python3 tools/update_stats.py data/stats.json
+        env:
+          PLATES_OUT: /tmp/plates.bin
       - name: Commit if changed
         run: |
           git config user.name "triplate-bot"
@@ -32,3 +34,10 @@ jobs:
             git commit -m "Update registry stats ($(date -u +%Y-%m-%d))"
             git pull --rebase origin main && git push
           fi
+      # The plate list goes to a branch of its own, replaced every night, so the repo doesn't grow.
+      - name: Publish the plate list
+        run: |
+          mkdir /tmp/plates && cp /tmp/plates.bin /tmp/plates/ && cd /tmp/plates
+          git init -q -b plates && git add plates.bin
+          git -c user.name=triplate-bot -c user.email=triplate-bot@users.noreply.github.com commit -qm "Plate list $(date -u +%Y-%m-%d)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" plates

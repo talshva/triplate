@@ -15,6 +15,7 @@ import time
 import urllib.parse
 import urllib.request
 
+from plate_list import PlateList
 from rare_cars import RareCars
 
 API = "https://data.gov.il/api/3/action/datastore_search"
@@ -271,9 +272,11 @@ def main(out_path):
     cand = collections.Counter()  # what-if: candidate rare kinds, reported to the log only
     rare_count = [0] * len(RARE_NAMES)
     rare_cars = RareCars()
+    plates = PlateList()
 
     def count_number(r):
         s = str(r.get("mispar_rechev") or "")
+        plates.add(s)
         if len(s) == 5:  # historic plate, 12-345
             nums = [s[2:5]]
         elif len(s) == 6:  # collector plate, 750-834
@@ -579,6 +582,8 @@ def main(out_path):
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
+    if os.environ.get("PLATES_OUT"):
+        print(plates.write(os.environ["PLATES_OUT"]), file=sys.stderr)
     rest = sorted(cars[100:])
     for name, c in sorted(cand.items(), key=lambda x: -x[1]):
         print(f"what-if kind: {name} | {c} | 1 in {round(counted[0] / max(c, 1))}", file=sys.stderr)
