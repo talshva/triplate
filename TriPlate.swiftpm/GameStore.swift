@@ -373,9 +373,8 @@ final class GameStore: ObservableObject {
     /// Accessories just won, waiting for their moment on the screen.
     @Published var newGear: [GearWin] = []
 
-    /// A new accessory goes straight onto the car, in place of whatever was there.
     /// Shown one by one, each with the question whether to put it on. Until then it waits in the garage.
-    func win(_ wins: [GearWin]) { newGear += wins }
+    func win(_ wins: [GearWin]) { newGear += wins.filter { win in !newGear.contains { $0.id == win.id } } }
 
     func wear(_ item: Gear) {
         saved.gear = gear.filter { Gear.named($0)?.place != item.place } + [item.id]

@@ -607,26 +607,29 @@ struct FriendHooks: ViewModifier {
                         if store.newGear.first?.id == win.id { store.newGear.removeFirst() }
                     }
                     .id(win.id)
-                    .transition(.opacity)
+                    .transition(.identity)  // it fades by itself
                 }
             }
             .overlay(alignment: .bottom) {
-                // Waits for the opening screen to finish.
-                if playing, !covered, let news = friends.news {
-                    Text(lang == "he" ? news.he : news.en)
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .foregroundColor(Theme.ink)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(news.good ? Theme.go : Theme.plate)
-                        .padding(.bottom, 100)  // above the tab bar, clear of the buttons at the top
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                        .allowsHitTesting(false)
+                // Waits for the opening screen to finish. The animation is only on this line: on the whole page it also
+                // held on to the moment that had just ended, unseen, and that swallowed every tap.
+                let news = playing && !covered ? friends.news : nil
+                ZStack(alignment: .bottom) {
+                    if let news {
+                        Text(lang == "he" ? news.he : news.en)
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .foregroundColor(Theme.ink)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(news.good ? Theme.go : Theme.plate)
+                            .padding(.bottom, 100)  // above the tab bar, clear of the buttons at the top
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                 }
+                .animation(.easeInOut(duration: 0.3), value: news)
+                .allowsHitTesting(false)
             }
-            .animation(.easeInOut(duration: 0.3), value: friends.news)
-            .animation(.easeInOut(duration: 0.3), value: covered)
             .task(id: "\(playing) \(covered) \(friends.news?.he ?? "")") {
                 guard playing, !covered, friends.news != nil else { return }
                 try? await Task.sleep(nanoseconds: 6_000_000_000)

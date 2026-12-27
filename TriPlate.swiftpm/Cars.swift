@@ -767,6 +767,8 @@ struct GearUnlockView: View {
     @State private var start = Date()
     @State private var leaving = false
     @State private var landed = false
+    /// The car has stopped moving: nothing more to draw.
+    @State private var settled = false
 
     private static let wait = 0.25
     private static let travel = 0.9
@@ -778,7 +780,7 @@ struct GearUnlockView: View {
             ZStack {
                 Color.black.opacity(0.85)
                 if landed && !calm { ConfettiView(count: 70).allowsHitTesting(false) }
-                TimelineView(.animation) { timeline in
+                TimelineView(.animation(paused: settled)) { timeline in
                     let elapsed = timeline.date.timeIntervalSince(start)
                     let at = calm ? 1 : min(max((elapsed - GearUnlockView.wait) / GearUnlockView.travel, 0), 1)
                     // The car sinks a little under what lands on it, and springs back.
@@ -836,6 +838,7 @@ struct GearUnlockView: View {
         .ignoresSafeArea()
         .environment(\.layoutDirection, .leftToRight)
         .opacity(leaving ? 0 : 1)
+        .allowsHitTesting(!leaving)
         .contentShape(Rectangle())
         .onTapGesture {}
         .task {
@@ -844,6 +847,8 @@ struct GearUnlockView: View {
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.25)) { landed = true }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            settled = true
         }
     }
 
