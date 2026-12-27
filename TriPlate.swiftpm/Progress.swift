@@ -143,7 +143,7 @@ struct BadgesView: View {
     @EnvironmentObject private var store: GameStore
     @AppStorage("lang") private var lang = "he"
     /// The badge whose explanation is open.
-    @State private var open: Badge?
+    @Binding var open: Badge?
 
     var body: some View {
         let badges = Badges.all(for: store)
@@ -169,7 +169,6 @@ struct BadgesView: View {
                 }
             }
         }
-        .sheet(item: $open) { BadgeDetail(badge: $0) }
     }
 
     /// The three badges closest to done, with what is missing.

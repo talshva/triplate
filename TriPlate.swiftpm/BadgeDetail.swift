@@ -159,75 +159,69 @@ struct BadgeMeter: View {
 /// A tapped badge: what it is, how to get it and how far along it is.
 struct BadgeDetail: View {
     let badge: Badge
-    @Environment(\.dismiss) private var dismiss
+    let close: () -> Void
     @AppStorage("lang") private var lang = "he"
 
     var body: some View {
         let t = Wording(he: lang == "he")
         let about = Badges.about(badge)
-        return ZStack {
-            Theme.panel.ignoresSafeArea()
-            VStack(spacing: 14) {
-                Image(systemName: badge.icon)
-                    .font(.system(size: 30, weight: .bold))
-                    .foregroundColor(badge.earned ? Theme.ink : Theme.muted)
-                    .frame(width: 68, height: 68)
-                    .background(badge.earned ? Theme.plate : Theme.asphalt)
-                    .overlay(Rectangle().stroke(badge.earned ? Theme.ink : Theme.line, lineWidth: 2))
-                Text(t(badge.he, badge.en))
-                    .font(.title2.weight(.heavy))
+        return VStack(spacing: 14) {
+            Image(systemName: badge.icon)
+                .font(.system(size: 30, weight: .bold))
+                .foregroundColor(badge.earned ? Theme.ink : Theme.muted)
+                .frame(width: 68, height: 68)
+                .background(badge.earned ? Theme.plate : Theme.asphalt)
+                .overlay(Rectangle().stroke(badge.earned ? Theme.ink : Theme.line, lineWidth: 2))
+            Text(t(badge.he, badge.en))
+                .font(.title2.weight(.heavy))
+                .foregroundColor(Theme.chalk)
+            VStack(spacing: 6) {
+                Text(t(badge.heHow, badge.enHow))
+                    .font(.headline)
                     .foregroundColor(Theme.chalk)
-                VStack(spacing: 6) {
-                    Text(t(badge.heHow, badge.enHow))
-                        .font(.headline)
-                        .foregroundColor(Theme.chalk)
-                    if let about {
-                        Text(t(about.he, about.en))
-                            .font(.subheadline)
-                            .foregroundColor(Theme.muted)
-                    }
+                if let about {
+                    Text(t(about.he, about.en))
+                        .font(.subheadline)
+                        .foregroundColor(Theme.muted)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                if badge.earned {
-                    Label(t("הושג", "Earned"), systemImage: "checkmark.circle.fill")
-                        .font(.headline)
-                        .foregroundColor(Theme.go)
-                } else if badge.goal > 1 {
-                    VStack(spacing: 6) {
-                        BadgeMeter(now: badge.now, goal: badge.goal, height: 10)
-                        HStack {
-                            Text("\(badge.now.formatted())/\(badge.goal.formatted())")
-                                .monospacedDigit()
-                                .environment(\.layoutDirection, .leftToRight)
-                            Spacer()
-                            Text(Badges.left(badge, t))
-                        }
-                        .font(.subheadline.weight(.bold))
-                        .foregroundColor(Theme.chalk)
-                    }
-                }
-                if let gear = Gear.from(badge: badge.id) {
-                    Label(badge.earned ? t(gear.he, gear.en) : t("נותן אביזר לרכב", "Gives a car accessory"), systemImage: "gift.fill")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundColor(badge.earned ? Theme.go : Theme.accent)
-                }
-                Button { dismiss() } label: {
-                    Text(t("סגירה", "Close"))
-                        .font(.headline)
-                        .foregroundColor(Theme.ink)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Theme.plate)
-                }
-                .buttonStyle(.plain)
             }
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 24)
-            .padding(.top, 26)
-            .padding(.bottom, 10)
+            .fixedSize(horizontal: false, vertical: true)
+            if badge.earned {
+                Label(t("הושג", "Earned"), systemImage: "checkmark.circle.fill")
+                    .font(.headline)
+                    .foregroundColor(Theme.go)
+            } else if badge.goal > 1 {
+                VStack(spacing: 6) {
+                    BadgeMeter(now: badge.now, goal: badge.goal, height: 10)
+                    HStack {
+                        Text("\(badge.now.formatted())/\(badge.goal.formatted())")
+                            .monospacedDigit()
+                            .environment(\.layoutDirection, .leftToRight)
+                        Spacer()
+                        Text(Badges.left(badge, t))
+                    }
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(Theme.chalk)
+                }
+            }
+            if let gear = Gear.from(badge: badge.id) {
+                Label(badge.earned ? t(gear.he, gear.en) : t("נותן אביזר לרכב", "Gives a car accessory"), systemImage: "gift.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(badge.earned ? Theme.go : Theme.accent)
+            }
+            Button { close() } label: {
+                Text(t("סגירה", "Close"))
+                    .font(.headline)
+                    .foregroundColor(Theme.ink)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Theme.plate)
+            }
+            .buttonStyle(.plain)
         }
-        .presentationDetents([.height(430)])
-        .presentationDragIndicator(.visible)
-        .environment(\.layoutDirection, lang == "he" ? .rightToLeft : .leftToRight)
+        .multilineTextAlignment(.center)
+        .padding(20)
+        .background(Theme.panel)
+        .overlay(Rectangle().stroke(Theme.line, lineWidth: 2))
     }
 }

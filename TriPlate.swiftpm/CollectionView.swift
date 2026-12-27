@@ -6,6 +6,7 @@ struct CollectionView: View {
     @AppStorage("lang") private var lang = "he"
     @State private var section = 0
     @State private var showMap = false
+    @State private var badge: Badge?
     @ObservedObject private var seen = RareSeen.shared
 
     var body: some View {
@@ -39,7 +40,7 @@ struct CollectionView: View {
                         }
                     }
                     // Opening the tab always starts at the cards.
-                    .onAppear { section = 0 }
+                    .onAppear { section = 0; badge = nil }
 
                     if section == 0 {
                         Text(finds.isEmpty ? t("עוד אין כרטיסים. מצאו את 000 כדי להתחיל.", "No cards yet. Find 000 to begin.")
@@ -52,12 +53,24 @@ struct CollectionView: View {
                     } else if section == 2 {
                         WallView()
                     } else {
-                        BadgesView()
+                        BadgesView(open: $badge)
                     }
                 }
                 .padding(16)
             }
+            // Drawn here and not as a system sheet: iOS sometimes ignored the sheet's height and filled the screen.
+            if let badge {
+                Color.black.opacity(0.6)
+                    .ignoresSafeArea()
+                    .onTapGesture { self.badge = nil }
+                    .accessibilityHidden(true)
+                BadgeDetail(badge: badge) { self.badge = nil }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 60)
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+            }
         }
+        .animation(.easeOut(duration: 0.18), value: badge?.id)
     }
 
     /// A place in the album: a found number, or a skipped one still waiting.
