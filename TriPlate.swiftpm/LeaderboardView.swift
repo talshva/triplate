@@ -55,7 +55,7 @@ struct LeaderboardView: View {
                     .background(Theme.panel)
                     }
                     } else if section == 2 {
-                        if online.signedIn { FriendsSection { openPlayer = $0 } } else { joinCard(t) }
+                        if online.signedIn { FriendsSection { openPlayer = $0 } } else { joinCard(t, friends: true) }
                     } else {
                     MyProfileSection()
                     }
@@ -112,12 +112,14 @@ struct LeaderboardView: View {
         }
     }
 
-    private func joinCard(_ t: Wording) -> some View {
+    private func joinCard(_ t: Wording, friends: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(t("הטבלה המקוונת", "The online board"), systemImage: "globe")
+            Label(friends ? t("משחקים עם חברים", "Play with friends") : t("הטבלה המקוונת", "The online board"), systemImage: friends ? "person.2.fill" : "globe")
                 .font(.headline)
                 .foregroundColor(Theme.accent)
-            Text(t("התחברו כדי להצטרף לטבלת השיאים המקוונת.", "Sign in to join the online leaderboard."))
+            Text(friends ? t("התחברו כדי להוסיף חברים, לראות אילו מספרים חסרים להם ולשלוח להם אותם.",
+                             "Sign in to add friends, see which numbers they need and send them.")
+                         : t("התחברו כדי להצטרף לטבלת השיאים המקוונת.", "Sign in to join the online leaderboard."))
                 .font(.footnote)
                 .foregroundColor(Theme.chalk)
                 .fixedSize(horizontal: false, vertical: true)
